@@ -1,1 +1,1 @@
-{"appId":"com.stlworkshop.app","appName":"STL Workshop","webDir":"dist"}
+{"appId":"com.stlworkshop.app","appName":"STL Workshop","webDir":"dist","server":{"androidScheme":"http","cleartext":true}}

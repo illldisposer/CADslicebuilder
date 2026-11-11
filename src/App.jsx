@@ -4,7 +4,7 @@ import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js'
 import { useRef, useState } from 'react'
 import * as THREE from 'three'
-import { subtract } from 'three-bvh-csg'
+import { Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg'
 
 export default function App(){
   const [mesh, setMesh] = useState(null)
@@ -47,10 +47,15 @@ export default function App(){
   const cut = () => {
     if(!ref.current) return
     const mesh = ref.current
-    const cutter = new THREE.Mesh(new THREE.BoxGeometry(2,0.1,2), new THREE.MeshBasicMaterial())
+    const base = new Brush(mesh.geometry)
+    base.updateMatrixWorld()
+    const cutter = new Brush(new THREE.BoxGeometry(2,0.1,2))
     cutter.position.y = 0
+    cutter.updateMatrixWorld()
     try {
-      const result = subtract(mesh, cutter)
+      const evaluator = new Evaluator()
+      evaluator.attributes = ['position','normal']
+      const result = evaluator.evaluate(base, cutter, SUBTRACTION)
       mesh.geometry.dispose()
       mesh.geometry = result.geometry
     } catch(e){ alert('Cut failed: '+e.message) }
