@@ -1,0 +1,5 @@
+Kromacut 4.2.0
+Upstream: https://github.com/vycdev/Kromacut/tree/94874755426ee7f33b3684a5544e7fab0e2e73f7
+Release: https://github.com/vycdev/Kromacut/releases/tag/v4.2.0
+Android integration: third_party/kromacut-patches/android-integration.patch
+License: AGPL-3.0-only; see KROMACUT-LICENSE.txt

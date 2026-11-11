@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+        <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+        <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png" />
+        <link rel="manifest" href="./site.webmanifest" />
+        <link rel="shortcut icon" href="./favicon.ico" />
+        <meta name="color-scheme" content="dark light" />
+        <meta name="theme-color" content="#ffffff" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="application-name" content="Kromacut" />
+        <meta name="description" content="Build the model, inspect it, export files, and copy print instructions." />
+        <meta
+            name="keywords"
+            content="Kromacut, free image to 3D print, color lithophane, filament swaps, palette quantization, STL export, 3MF export"
+        />
+        <meta name="author" content="vycdev" />
+        <meta name="robots" content="index,follow" />
+        <link rel="canonical" href="https://kromacut.com/docs/generating-exporting-output" />
+
+        <!-- Open Graph / social -->
+        <meta property="og:title" content="Generating And Exporting Output | Kromacut Docs" />
+        <meta property="og:description" content="Build the model, inspect it, export files, and copy print instructions." />
+        <meta property="og:type" content="article" />
+        <meta property="og:url" content="https://kromacut.com/docs/generating-exporting-output" />
+        <meta property="og:site_name" content="Kromacut" />
+        <meta property="og:locale" content="en_US" />
+        <meta property="og:image" content="https://kromacut.com/android-chrome-512x512.png" />
+        <meta property="og:image:secure_url" content="https://kromacut.com/android-chrome-512x512.png" />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="512" />
+        <meta property="og:image:height" content="512" />
+        <meta property="og:image:alt" content="Kromacut logo" />
+
+        <!-- Twitter -->
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="Generating And Exporting Output | Kromacut Docs" />
+        <meta name="twitter:description" content="Build the model, inspect it, export files, and copy print instructions." />
+        <meta name="twitter:image" content="https://kromacut.com/android-chrome-512x512.png" />
+        <meta name="twitter:image:alt" content="Kromacut logo" />
+        <title>Generating And Exporting Output | Kromacut Docs</title>
+        <script type="application/ld+json">
+            {
+                "@context": "https://schema.org",
+                "@graph": [
+                    {
+                        "@type": "WebSite",
+                        "@id": "https://kromacut.com/#website",
+                        "url": "https://kromacut.com/",
+                        "name": "Kromacut",
+                        "description": "Turn 2D images into stacked, color-layered 3D prints.",
+                        "potentialAction": {
+                            "@type": "CreateAction",
+                            "target": "https://kromacut.com/app"
+                        }
+                    },
+                    {
+                        "@type": "SoftwareApplication",
+                        "@id": "https://kromacut.com/#application",
+                        "name": "Kromacut",
+                        "applicationCategory": "DesignApplication",
+                        "operatingSystem": "Web, Windows, macOS, Linux",
+                        "url": "https://kromacut.com/",
+                        "description": "Browser-first image-to-3D color-layer print generator with STL and 3MF export.",
+                        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+                    }
+                ]
+            }
+        </script>
+      <script type="module" crossorigin src="./assets/index-1yjEWcvn.js"></script>
+      <link rel="stylesheet" crossorigin href="./assets/index-DUUVHawr.css">
+    </head>
+    <body>
+        <div id="root">
+            <main class="seo-doc-page">
+                <nav aria-label="Documentation">
+                    <a href="/">Kromacut home</a>
+                    <a href="/app">Open Kromacut</a>
+                    <ul><li><a href="/docs/overview">Overview</a></li><li><a href="/docs/quick-start">Quick Start</a></li><li><a href="/docs/loading-images">Loading Images</a></li><li><a href="/docs/image-adjustments">Image Adjustments</a></li><li><a href="/docs/reducing-colors">Reducing Colors</a></li><li><a href="/docs/dedithering-cleanup">Dedithering And Cleanup</a></li><li><a href="/docs/3d-mode">3D Mode</a></li><li><a href="/docs/auto-paint">Auto-paint Controls</a></li><li><a href="/docs/calibration-theory">Calibration Theory</a></li><li><a href="/docs/flat-paint">Flat Paint</a></li><li><a href="/docs/calibration-workflows">Calibration Workflows</a></li><li><a href="/docs/generating-exporting-output">Generating And Exporting Output</a></li><li><a href="/docs/settings-and-controls">Settings And Controls</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li><li><a href="/docs/faq">FAQ</a></li></ul>
+                </nav>
+                <article>
+                    <h1 id="generating-and-exporting-output">Generating And Exporting Output</h1>
+<p>The export workflow starts after your 2D image and 3D controls are ready.</p>
+<p><a href="/assets/40_build_export_snapshot-Dtw9vdyp.svg" target="_blank" rel="noopener noreferrer" aria-label="Open illustration at full size: Prepare the image and settings, build a snapshot, inspect it, then export the complete stack. Changing a setting requires another build; trimming the preview does not trim the export."><img src="/assets/40_build_export_snapshot-Dtw9vdyp.svg" alt="Prepare the image and settings, build a snapshot, inspect it, then export the complete stack. Changing a setting requires another build; trimming the preview does not trim the export." loading="lazy"></a></p>
+<h2 id="before-you-export">Before You Export</h2>
+<p>Check these items:</p>
+<ol><li>In 2D mode, reduce the image to a practical number of colors.</li><li>In <strong>3D Print Settings</strong>, choose the physical dimensions with <strong>Pixel Size (XY)</strong>. Match <strong>Layer Height</strong> and <strong>First Layer Height</strong> to your slicer, and <strong>Effective line width</strong> to the planned extrusion width for Auto-paint's printable-detail checks and height dithering.</li><li>Choose <strong>Manual</strong> or <strong>Auto-paint</strong>.</li><li>Click <strong>Build 3D Model</strong>.</li><li>Inspect the model and the <strong>Layer Preview</strong>.</li></ol>
+<p>If Kromacut shows a <strong>Performance Warning</strong>, the build may be slow because of image size, pixel count, layer count, or similar workload. You can continue with <strong>Build Anyway</strong> or cancel and simplify the job.</p>
+<h2 id="build-3d-model">Build 3D Model</h2>
+<p>Click <strong>Build 3D Model</strong> whenever you want the preview and export geometry to reflect current 3D settings.</p>
+<p>While building, Kromacut shows progress such as reading image color layers, mapping image colors, or building color layers. Export controls become useful again once the overlay disappears and the updated model is ready to inspect.</p>
+<p>Auto-paint calculating a new stack is not the same as building a new mesh. Export uses the last built model, and Print Instructions stays tied to that build. After editing the image, changing a profile, saving calibration, or changing print settings, wait for the current calculation and build again before exporting. A previous preview can remain visible while new settings are being computed or rejected; its presence does not prove that the new settings succeeded.</p>
+<h2 id="choose-stl-or-3mf">Choose STL Or 3MF</h2>
+<p>Open the 3D download menu and choose:</p>
+<table><thead><tr><th>Format</th><th>Use it when</th></tr></thead><tbody><tr><td>STL</td><td>You want a widely supported single-geometry model and will handle filament swaps manually.</td></tr><tr><td>3MF</td><td>You want color-aware output for slicers that can preserve multiple colored objects.</td></tr></tbody></table>
+<p>3MF export preserves physical filament colors in Auto-paint where possible. Still review slicer assignments before printing.</p>
+<p>An Auto-paint preview may show dozens of blended colors made from only a few real spools. The 3MF assigns those real filaments to the physical layers, not one material per predicted blend. A slicer's ordinary filament-color view can therefore look different from Kromacut's <strong>Simulated</strong> view without the material assignments being wrong. Compare against <strong>Physical</strong> colors when checking assignments.</p>
+<p>STL does not carry filament colors or automatic spool assignments. Use the copied swap plan with the slicer's color-change controls. A 3MF is still a model, not ready-to-run G-code: choose your own printer, nozzle, filament profiles, temperatures and speeds, then slice it.</p>
+<p>For <strong>Flat Paint</strong> models the download menu offers only 3MF: the model contains one object per physical filament and, in the default face-down layout, a transparent carrier object. The optional face-up layout omits that carrier. An uncolored single-geometry STL of either flat slab would be useless. Both orientations support every <strong>Smooth Meshing</strong> strength. Rebuild after changing the strength to apply it to the preview and exported geometry.</p>
+<h2 id="print-instructions">Print Instructions</h2>
+<p>The <strong>Print Instructions</strong> panel gives you:</p>
+<ul><li>Recommended wall loops, infill, layer height, and first-layer height.</li><li><strong>Start with Color</strong>.</li><li><strong>Color Swap Plan</strong> with layer numbers and approximate heights.</li><li>A <strong>Copy</strong> button for the full plain-text plan.</li></ul>
+<p>Use the copied plan beside your slicer preview. The layer numbers depend on <strong>Layer Height</strong> and <strong>First Layer Height</strong>, so keep those values consistent.</p>
+<p><a href="/assets/41_swap_layers-BeoT3rL6.svg" target="_blank" rel="noopener noreferrer" aria-label="Open illustration at full size: A 0.10 mm first layer followed by 0.04 mm layers. A change before layer 4 sits at a 0.18 mm material boundary, while the new layer ends at 0.22 mm."><img src="/assets/41_swap_layers-BeoT3rL6.svg" alt="A 0.10 mm first layer followed by 0.04 mm layers. A change before layer 4 sits at a 0.18 mm material boundary, while the new layer ends at 0.22 mm." loading="lazy"></a></p>
+<p><strong>Swap at layer N</strong> means the new filament prints layer N. For example, with a 0.10 mm first layer and 0.04 mm regular layers, layers 1, 2 and 3 finish at 0.10, 0.14 and 0.18 mm. To start the next filament at layer 4, change it after layer 3, before extruding layer 4. That new layer finishes at 0.22 mm.</p>
+<p>The approximate height in the plan needs care: the Manual path shows the new layer's top Z, while Auto-paint shows the material-change boundary. Use the layer number and inspect the actual sliced material transition, not just a matching-looking Z number. Slicers can label the selected layer and the insertion point differently.</p>
+<p>In Flat Paint mode there is no manual swap plan. The panel instead summarizes the selected multi-material workflow: assign each 3MF object to its filament, then either use clear filament and flip the default face-down print or print the carrier-free layout face-up. Neither layout should be mirrored in the slicer.</p>
+<h2 id="recommended-slicer-setup">Recommended Slicer Setup</h2>
+<p>Kromacut recommends:</p>
+<ul><li>Wall loops: <code>1</code></li><li>Infill: <code>100%</code></li><li>Layer height: the value shown in <strong>Print Instructions</strong></li><li>First layer height: the value shown in <strong>Print Instructions</strong></li></ul>
+<p>Always inspect the slicer preview before printing. Heights are approximate, and slicers can display layer changes differently depending on first-layer settings.</p>
+<p>Keep the export at <strong>100% Z scale</strong> and use a constant layer height matching the model. Changing Z scale or enabling variable layer height moves the physical transitions and invalidates the copied plan. If you need a different layer height, set it in Kromacut and rebuild. Changing XY scale also changes printable detail relative to the nozzle; set the intended size in Kromacut so its line-width check uses that size.</p>
+<p>Review small islands, text, disconnected transparent cutouts, foundations and the purge/prime arrangement in the slicer. Smoothing contours cannot make every narrow stroke printable. The app does not calibrate your printer's flow, retraction, temperature or mechanical setup.</p>
+<h2 id="saving-and-cancelling">Saving And Cancelling</h2>
+<p>Desktop file exports open a <strong>Save As</strong> dialog. In a browser they use the browser's download settings, so whether you see a location prompt depends on the browser. Cancelling a file dialog does not send anything to the printer. During export, geometry writing and archive compression can take time; wait for saving to finish before closing the app.</p>
+<h2 id="export-tips">Export Tips</h2>
+<ul><li>Build the model after changing 3D settings.</li><li>Do not rely only on the visible layer preview trim; export includes the full model.</li><li>If the mesh is too heavy to build or slice, crop or downsample the source in 2D and reduce unnecessary color regions. Increasing <strong>Pixel Size (XY)</strong> enlarges the same pixels; it does not reduce their number or simplify the mesh.</li><li>If swap instructions are disabled because there are too many colors, return to <a href="/docs/reducing-colors#image-colors">Reducing colors</a>.</li></ul>
+<p>Next: <a href="/docs/settings-and-controls">Settings and controls</a>.</p>
+                </article>
+            </main>
+        </div>
+    </body>
+</html>

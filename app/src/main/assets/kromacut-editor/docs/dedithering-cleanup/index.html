@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+        <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+        <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png" />
+        <link rel="manifest" href="./site.webmanifest" />
+        <link rel="shortcut icon" href="./favicon.ico" />
+        <meta name="color-scheme" content="dark light" />
+        <meta name="theme-color" content="#ffffff" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="application-name" content="Kromacut" />
+        <meta name="description" content="Exact-color neighborhood cleanup, with its effects on speckles, edges, transparency, and printable islands." />
+        <meta
+            name="keywords"
+            content="Kromacut, free image to 3D print, color lithophane, filament swaps, palette quantization, STL export, 3MF export"
+        />
+        <meta name="author" content="vycdev" />
+        <meta name="robots" content="index,follow" />
+        <link rel="canonical" href="https://kromacut.com/docs/dedithering-cleanup" />
+
+        <!-- Open Graph / social -->
+        <meta property="og:title" content="Dedithering And Cleanup | Kromacut Docs" />
+        <meta property="og:description" content="Exact-color neighborhood cleanup, with its effects on speckles, edges, transparency, and printable islands." />
+        <meta property="og:type" content="article" />
+        <meta property="og:url" content="https://kromacut.com/docs/dedithering-cleanup" />
+        <meta property="og:site_name" content="Kromacut" />
+        <meta property="og:locale" content="en_US" />
+        <meta property="og:image" content="https://kromacut.com/android-chrome-512x512.png" />
+        <meta property="og:image:secure_url" content="https://kromacut.com/android-chrome-512x512.png" />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="512" />
+        <meta property="og:image:height" content="512" />
+        <meta property="og:image:alt" content="Kromacut logo" />
+
+        <!-- Twitter -->
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="Dedithering And Cleanup | Kromacut Docs" />
+        <meta name="twitter:description" content="Exact-color neighborhood cleanup, with its effects on speckles, edges, transparency, and printable islands." />
+        <meta name="twitter:image" content="https://kromacut.com/android-chrome-512x512.png" />
+        <meta name="twitter:image:alt" content="Kromacut logo" />
+        <title>Dedithering And Cleanup | Kromacut Docs</title>
+        <script type="application/ld+json">
+            {
+                "@context": "https://schema.org",
+                "@graph": [
+                    {
+                        "@type": "WebSite",
+                        "@id": "https://kromacut.com/#website",
+                        "url": "https://kromacut.com/",
+                        "name": "Kromacut",
+                        "description": "Turn 2D images into stacked, color-layered 3D prints.",
+                        "potentialAction": {
+                            "@type": "CreateAction",
+                            "target": "https://kromacut.com/app"
+                        }
+                    },
+                    {
+                        "@type": "SoftwareApplication",
+                        "@id": "https://kromacut.com/#application",
+                        "name": "Kromacut",
+                        "applicationCategory": "DesignApplication",
+                        "operatingSystem": "Web, Windows, macOS, Linux",
+                        "url": "https://kromacut.com/",
+                        "description": "Browser-first image-to-3D color-layer print generator with STL and 3MF export.",
+                        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+                    }
+                ]
+            }
+        </script>
+      <script type="module" crossorigin src="./assets/index-1yjEWcvn.js"></script>
+      <link rel="stylesheet" crossorigin href="./assets/index-DUUVHawr.css">
+    <link rel="alternate" hreflang="en" href="https://kromacut.com/docs/dedithering-cleanup">
+<link rel="alternate" hreflang="fr" href="https://kromacut.com/fr/docs/dedithering-cleanup">
+<link rel="alternate" hreflang="de" href="https://kromacut.com/de/docs/dedithering-cleanup">
+<link rel="alternate" hreflang="it" href="https://kromacut.com/it/docs/dedithering-cleanup">
+<link rel="alternate" hreflang="ro" href="https://kromacut.com/ro/docs/dedithering-cleanup">
+<link rel="alternate" hreflang="es" href="https://kromacut.com/es/docs/dedithering-cleanup">
+<link rel="alternate" hreflang="ja" href="https://kromacut.com/ja/docs/dedithering-cleanup">
+<link rel="alternate" hreflang="zh-CN" href="https://kromacut.com/zh-CN/docs/dedithering-cleanup">
+<link rel="alternate" hreflang="hi" href="https://kromacut.com/hi/docs/dedithering-cleanup">
+<link rel="alternate" hreflang="pt-PT" href="https://kromacut.com/pt-PT/docs/dedithering-cleanup">
+<link rel="alternate" hreflang="uk" href="https://kromacut.com/uk/docs/dedithering-cleanup">
+<link rel="alternate" hreflang="bn" href="https://kromacut.com/bn/docs/dedithering-cleanup">
+<link rel="alternate" hreflang="x-default" href="https://kromacut.com/docs/dedithering-cleanup">
+</head>
+    <body>
+        <div id="root">
+            <main class="seo-doc-page">
+                <nav aria-label="Documentation">
+                    <a href="/">Kromacut home</a>
+                    <a href="/app">Open Kromacut</a>
+                    <ul><li><a href="/docs/overview">Overview</a></li><li><a href="/docs/quick-start">Quick Start</a></li><li><a href="/docs/loading-images">Loading Images</a></li><li><a href="/docs/image-adjustments">Image Adjustments</a></li><li><a href="/docs/reducing-colors">Reducing Colors</a></li><li><a href="/docs/dedithering-cleanup">Dedithering And Cleanup</a></li><li><a href="/docs/3d-mode">3D Mode</a></li><li><a href="/docs/auto-paint">Auto-paint Controls</a></li><li><a href="/docs/calibration-theory">Calibration Theory</a></li><li><a href="/docs/flat-paint">Flat Paint</a></li><li><a href="/docs/calibration-workflows">Calibration Workflows</a></li><li><a href="/docs/generating-exporting-output">Generating And Exporting Output</a></li><li><a href="/docs/settings-and-controls">Settings And Controls</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li><li><a href="/docs/faq">FAQ</a></li></ul>
+                </nav>
+                <article>
+                    <h1 id="dedithering-and-cleanup">Dedithering And Cleanup</h1>
+<p><strong>Dedither</strong> replaces locally unsupported pixels with neighboring colors. It is a separate image-cleanup pass, not a quantization algorithm or a simulation of what your nozzle can print.</p>
+<p>Use it on repeated-color dither patterns or a reduced image with isolated speckles. It can work before quantization when the source already contains such patterns, or afterward on reduced regions. It is not a photographic noise-reduction filter: neighboring photo pixels often have slightly different exact colors.</p>
+<h2 id="how-a-pixel-is-chosen">How A Pixel Is Chosen</h2>
+<p><a href="/assets/36_dedither_neighbors-DYli_hx0.svg" target="_blank" rel="noopener noreferrer" aria-label="Open illustration at full size: Eight surrounding pixels vote by exact color. Weight sets the matching neighbors needed to keep the center; repeated passes use each preceding result."><img src="/assets/36_dedither_neighbors-DYli_hx0.svg" alt="Eight surrounding pixels vote by exact color. Weight sets the matching neighbors needed to keep the center; repeated passes use each preceding result." loading="lazy"></a></p>
+<p>Each pixel checks its eight immediate neighbors, including diagonals. If enough match its <strong>exact RGB and alpha</strong>, it stays. Otherwise, it adopts the most frequent different neighboring color. Ties are chosen randomly, so identical settings need not produce identical runs.</p>
+<p>Only existing neighboring colors, including transparent pixels, are used. They are not averaged into a new shade.</p>
+<h2 id="weight">Weight</h2>
+<p><strong>Weight</strong> is the matching-neighbor count needed to keep the original pixel. Range <strong>1 to 9</strong>; default <strong>4</strong>.</p>
+<table><thead><tr><th>Example</th><th>Result</th></tr></thead><tbody><tr><td>No matching neighbors</td><td>Changes if another neighbor color exists, even at Weight 1.</td></tr><tr><td>Three matching neighbors</td><td>Stays at Weight 3; eligible for replacement at Weight 4.</td></tr><tr><td>Center and all eight neighbors match</td><td>Stays even at Weight 9 because no different neighbor exists.</td></tr></tbody></table>
+<p>Lower values tend to preserve details; higher values make more pixels eligible for replacement. With only eight neighbors, Weight 9 cannot meet the keep threshold. It is an aggressive boundary setting, not a larger radius. Border pixels also have fewer neighbors available.</p>
+<h2 id="passes">Passes</h2>
+<p><strong>Passes</strong> repeats cleanup from <strong>1 to 10</strong> times, default <strong>1</strong>. Each pass reads the complete preceding result. Extra passes may remove stubborn speckles, but also move edges, break narrow connections, or remove small text.</p>
+<p>Per-field reset arrows restore Weight 4 or Passes 1. The panel reset restores both. None restores the earlier image; use Undo for that.</p>
+<h2 id="apply-and-inspect">Apply And Inspect</h2>
+<ol><li><strong>Apply</strong> any active adjustments first. Dedither reads the adjusted view, and baking first avoids leaving live adjustments active over the cleaned result.</li><li>Start with one pass. Weight defaults to 4; try lower values when fine features matter.</li><li>Click <strong>Apply</strong>, then inspect outlines, lettering, and transparent edges at high zoom.</li><li>Undo before comparing another setting on the same starting image.</li></ol>
+<p>Repeated Apply clicks continue cleaning the already-cleaned image. They are not independent comparisons with the original.</p>
+<h2 id="effect-on-the-print">Effect On The Print</h2>
+<p>Removing isolated off-color pixels can eliminate tiny color islands, but also remove wanted details. Alpha participates in the vote, so Dedither can expand or shrink the silhouette and open or close holes.</p>
+<p>It works in <strong>image pixels</strong>, not millimeters. A three-pixel detail at 0.1 mm/pixel spans 0.3 mm before later meshing or slicer decisions. Dedither has no nozzle-diameter input. Use the <a href="/docs/3d-mode">3D printable-detail controls</a> and slicer preview to check physical features.</p>
+<h2 id="dedither-versus-height-dithering">Dedither Versus Height Dithering</h2>
+<table><thead><tr><th>Tool</th><th>Where</th><th>What changes</th></tr></thead><tbody><tr><td>Dedither</td><td>2D</td><td>Exact-color regions and potentially the transparent outline of the source image.</td></tr><tr><td>Height dithering</td><td>Auto-paint in 3D</td><td>The generated surface-height pattern used to approximate target colors.</td></tr></tbody></table>
+<p>Using one does not enable the other. Leave Dedither unapplied when preserving intentional pixel art or stippling.</p>
+<p>Next: <a href="/docs/3d-mode">3D mode</a>.</p>
+                </article>
+            </main>
+        </div>
+    </body>
+</html>

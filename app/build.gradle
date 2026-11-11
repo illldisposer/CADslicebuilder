@@ -1,0 +1,198 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.kotlin.kapt'
+}
+
+def commit = getGitCommitHash(file('.'))
+def usePrebuiltNative = (project.findProperty("usePrebuiltNative") ?: "false").toString().toBoolean()
+// Keep the native engine build identity separate from the Android package version.
+// Bumping an app-only release should not invalidate every C++ compilation unit.
+def nativeSlicerVersion = "0.8.408"
+def nativeSlicerBuildId = 443
+
+android {
+    namespace 'ru.ytkab0bp.slicebeam'
+    compileSdk 36
+    testBuildType "sliceTest"
+
+    defaultConfig {
+        applicationId "com.codemastercody3d.orcaslicermobile"
+        minSdk 23
+        targetSdk 36
+        versionCode 444
+        versionName "0.8.409"
+        buildConfigField "boolean", "USE_PREBUILT_NATIVE", usePrebuiltNative.toString()
+
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders = [fileProviderAuthority: "${applicationId}.slicermore.files"]
+
+        if (!usePrebuiltNative) {
+            externalNativeBuild {
+                cmake {
+                    arguments '-DANDROID_STL=c++_shared', '-DANDROID_PLATFORM=21',
+                            '-DCMAKE_BUILD_TYPE=Release', // Disabling this results in drastically degradation of slicing times on debug builds
+                            "-DSLIC3R_VERSION=\"${nativeSlicerVersion}\"",
+                            "-DSLIC3R_BUILD_ID=\"${nativeSlicerBuildId}\""
+                }
+            }
+        }
+    }
+    sourceSets {
+        main {
+            assets.exclude '**/kromacut/**'
+            if (usePrebuiltNative) {
+                jniLibs.srcDirs += file('src/prebuiltNative/jniLibs')
+            } else {
+                jniLibs.srcDirs += file('src/main/occt/jniLibs')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            buildConfigField "boolean", "IS_GOOGLE_PLAY", "false"
+            buildConfigField "String", "COMMIT", "\"" + commit + "\""
+            ndk {
+                //noinspection ChromeOsAbiSupport
+                abiFilters "arm64-v8a"
+            }
+        }
+        debug {
+            buildConfigField "boolean", "IS_GOOGLE_PLAY", "false"
+            buildConfigField "String", "COMMIT", "\"" + commit + "\""
+            ndk {
+                debugSymbolLevel 'NONE'
+                //noinspection ChromeOsAbiSupport
+                abiFilters "arm64-v8a"
+            }
+        }
+        sliceTest {
+            initWith debug
+            resValue "string", "AppName", "OrkanSlicer Tests"
+            applicationIdSuffix ".slicetest"
+            manifestPlaceholders = [fileProviderAuthority: "${defaultConfig.applicationId}.slicetest.slicermore.files"]
+            matchingFallbacks = ['debug']
+        }
+    }
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    ndkVersion "23.1.7779620"
+
+    if (!usePrebuiltNative) {
+        externalNativeBuild {
+            cmake {
+                path file('CMakeLists.txt')
+            }
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+        compose true
+    }
+
+    lint {
+        // The inherited SliceBeam translations are intentionally partial; untranslated
+        // values fall back to the complete default resource set.
+        disable 'MissingTranslation'
+    }
+
+    applicationVariants.all { variant ->
+        variant.outputs.all {
+            outputFileName = "OrkanSlicer_" + commit + ".apk"
+        }
+    }
+}
+
+if (usePrebuiltNative) {
+    tasks.register('verifyPrebuiltNativeBundle') {
+        doLast {
+            def verificationOutput = new ByteArrayOutputStream()
+            def pythonCommand = System.getenv('PYTHON') ?: 'python'
+            def verification = exec {
+                workingDir rootProject.projectDir
+                commandLine pythonCommand, 'scripts/sync_native_cache.py', 'check'
+                standardOutput = verificationOutput
+                errorOutput = verificationOutput
+                ignoreExitValue = true
+            }
+            logger.lifecycle(verificationOutput.toString('UTF-8').trim())
+            if (verification.exitValue != 0) {
+                throw new GradleException('Refusing to package unverified native libraries. Run a successful source-native build first.')
+            }
+        }
+    }
+    tasks.named('preBuild').configure {
+        dependsOn tasks.named('verifyPrebuiltNativeBundle')
+    }
+}
+
+kotlin {
+    jvmToolchain(17)
+}
+
+static String getGitCommitHash(File dir) {
+    try {
+        return Runtime.getRuntime().exec("git rev-parse HEAD", null, dir).inputStream.readLines().get(0).substring(0, 10)
+    } catch (Exception e){
+        println("Unable to get git commit hash:")
+        e.printStackTrace()
+        return "non-git build"
+    }
+}
+
+// Kromacut's upstream web bundle is retained under third_party for reference,
+// but the Android app uses the native generator and must not package the site.
+tasks.configureEach { mergeTask ->
+    if (mergeTask.name in ['mergeDebugAssets', 'mergeReleaseAssets', 'mergeSliceTestAssets']) {
+        def variantName = mergeTask.name.substring('merge'.length(), mergeTask.name.length() - 'Assets'.length())
+        variantName = variantName.substring(0, 1).toLowerCase() + variantName.substring(1)
+        mergeTask.doLast {
+            delete(layout.buildDirectory.dir("intermediates/assets/${variantName}/${mergeTask.name}/kromacut"))
+        }
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
+    // Compose 1.12 requires API 37 / AGP 9.1; keep the app on API 36 / AGP 8.9 for Android 16.
+    implementation platform('androidx.compose:compose-bom:2026.06.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    implementation 'androidx.compose.material3:material3'
+    debugImplementation 'androidx.compose.ui:ui-tooling'
+    testImplementation 'junit:junit:4.13.2'
+
+    implementation project(":eventbus")
+    implementation project(":eventbus_api")
+    kapt project(":eventbus_processor")
+    implementation project(":sapil")
+
+    implementation 'com.google.code.gson:gson:2.11.0'
+    implementation 'com.github.instacart:truetime-android:4.0.0.alpha'
+    implementation 'com.github.bumptech.glide:glide:4.16.0'
+    // Stay on the latest releases that retain minSdk 21 support.
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'com.google.android.material:material:1.13.0'
+    implementation 'com.loopj.android:android-async-http:1.4.11'
+    implementation 'androidx.activity:activity:1.11.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    // Espresso 3.5.0 reflects InputManager.getInstance(), which no longer exists on API 36.
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
+    androidTestImplementation platform('androidx.compose:compose-bom:2026.06.01')
+    androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
+    sliceTestImplementation 'androidx.compose.ui:ui-test-manifest'
+
+}

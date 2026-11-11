@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+        <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png" />
+        <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png" />
+        <link rel="manifest" href="./site.webmanifest" />
+        <link rel="shortcut icon" href="./favicon.ico" />
+        <meta name="color-scheme" content="dark light" />
+        <meta name="theme-color" content="#ffffff" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="application-name" content="Kromacut" />
+        <meta name="description" content="Physical dimensions, manual color stacks, meshing, and preview controls." />
+        <meta
+            name="keywords"
+            content="Kromacut, free image to 3D print, color lithophane, filament swaps, palette quantization, STL export, 3MF export"
+        />
+        <meta name="author" content="vycdev" />
+        <meta name="robots" content="index,follow" />
+        <link rel="canonical" href="https://kromacut.com/docs/3d-mode" />
+
+        <!-- Open Graph / social -->
+        <meta property="og:title" content="3D Mode | Kromacut Docs" />
+        <meta property="og:description" content="Physical dimensions, manual color stacks, meshing, and preview controls." />
+        <meta property="og:type" content="article" />
+        <meta property="og:url" content="https://kromacut.com/docs/3d-mode" />
+        <meta property="og:site_name" content="Kromacut" />
+        <meta property="og:locale" content="en_US" />
+        <meta property="og:image" content="https://kromacut.com/android-chrome-512x512.png" />
+        <meta property="og:image:secure_url" content="https://kromacut.com/android-chrome-512x512.png" />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="512" />
+        <meta property="og:image:height" content="512" />
+        <meta property="og:image:alt" content="Kromacut logo" />
+
+        <!-- Twitter -->
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content="3D Mode | Kromacut Docs" />
+        <meta name="twitter:description" content="Physical dimensions, manual color stacks, meshing, and preview controls." />
+        <meta name="twitter:image" content="https://kromacut.com/android-chrome-512x512.png" />
+        <meta name="twitter:image:alt" content="Kromacut logo" />
+        <title>3D Mode | Kromacut Docs</title>
+        <script type="application/ld+json">
+            {
+                "@context": "https://schema.org",
+                "@graph": [
+                    {
+                        "@type": "WebSite",
+                        "@id": "https://kromacut.com/#website",
+                        "url": "https://kromacut.com/",
+                        "name": "Kromacut",
+                        "description": "Turn 2D images into stacked, color-layered 3D prints.",
+                        "potentialAction": {
+                            "@type": "CreateAction",
+                            "target": "https://kromacut.com/app"
+                        }
+                    },
+                    {
+                        "@type": "SoftwareApplication",
+                        "@id": "https://kromacut.com/#application",
+                        "name": "Kromacut",
+                        "applicationCategory": "DesignApplication",
+                        "operatingSystem": "Web, Windows, macOS, Linux",
+                        "url": "https://kromacut.com/",
+                        "description": "Browser-first image-to-3D color-layer print generator with STL and 3MF export.",
+                        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+                    }
+                ]
+            }
+        </script>
+      <script type="module" crossorigin src="./assets/index-1yjEWcvn.js"></script>
+      <link rel="stylesheet" crossorigin href="./assets/index-DUUVHawr.css">
+    </head>
+    <body>
+        <div id="root">
+            <main class="seo-doc-page">
+                <nav aria-label="Documentation">
+                    <a href="/">Kromacut home</a>
+                    <a href="/app">Open Kromacut</a>
+                    <ul><li><a href="/docs/overview">Overview</a></li><li><a href="/docs/quick-start">Quick Start</a></li><li><a href="/docs/loading-images">Loading Images</a></li><li><a href="/docs/image-adjustments">Image Adjustments</a></li><li><a href="/docs/reducing-colors">Reducing Colors</a></li><li><a href="/docs/dedithering-cleanup">Dedithering And Cleanup</a></li><li><a href="/docs/3d-mode">3D Mode</a></li><li><a href="/docs/auto-paint">Auto-paint Controls</a></li><li><a href="/docs/calibration-theory">Calibration Theory</a></li><li><a href="/docs/flat-paint">Flat Paint</a></li><li><a href="/docs/calibration-workflows">Calibration Workflows</a></li><li><a href="/docs/generating-exporting-output">Generating And Exporting Output</a></li><li><a href="/docs/settings-and-controls">Settings And Controls</a></li><li><a href="/docs/troubleshooting">Troubleshooting</a></li><li><a href="/docs/faq">FAQ</a></li></ul>
+                </nav>
+                <article>
+                    <h1 id="3d-mode">3D Mode</h1>
+<p>3D mode turns image colors into physical layers. Prepare the image in 2D, choose dimensions and a print method, then click <strong>Build 3D Model</strong>. Changing a setting does not rebuild the displayed model automatically.</p>
+<p>Use <strong>Manual</strong> to choose color order and thickness yourself. Use <strong>Auto-paint</strong> to predict blends from your real filaments and find a stack for the image. Neither method operates the printer: export the model and check it in your slicer.</p>
+<h2 id="3d-print-settings">3D Print Settings</h2>
+<table><thead><tr><th>Control</th><th>Effect on the model</th><th>What to check</th></tr></thead><tbody><tr><td><strong>Pixel Size (XY)</strong></td><td>Millimetres per image pixel in both horizontal directions.</td><td>The <strong>Model</strong> badge estimates physical width, height, and depth before building.</td></tr><tr><td><strong>Layer Height</strong></td><td>The regular vertical step used for heights and swaps.</td><td>Match the slicer. Smaller layers give finer height choices, not narrower extrusion lines.</td></tr><tr><td><strong>First Layer Height</strong></td><td>The first step above the plate.</td><td>Match this separately. The first color must be at least the greater of regular and first-layer heights.</td></tr><tr><td><strong>Effective line width</strong></td><td>The extrusion width used for Auto-paint's printable-detail checks and height dithering.</td><td>Match your slicer's intended line width, not nozzle diameter or Pixel Size. It does not change the printer profile.</td></tr><tr><td><strong>Smooth Meshing</strong></td><td>Changes pixel-stepped boundaries to smoothed connected contours.</td><td>Changes exported geometry, not just lighting. It does not add image detail or iron the surface.</td></tr><tr><td><strong>Reset</strong></td><td>Restores 0.1 mm/pixel, 0.12 mm regular layers, 0.2 mm first layer, 0.42 mm effective line width, and smoothing off.</td><td>Also resets manual thicknesses to minimums, preserving current color order.</td></tr></tbody></table>
+<h3 id="pixel-size-is-not-nozzle-size">Pixel size is not nozzle size</h3>
+<p>A 1,000-pixel-wide image at <strong>0.1 mm/pixel</strong> produces a model about <strong>100 mm</strong> wide. At <strong>0.2 mm/pixel</strong>, it becomes about <strong>200 mm</strong> wide with exactly the same image pixels. Transparent outer margins are excluded from model bounds.</p>
+<p><a href="/assets/10_physical_size-BKvRzoVV.svg" target="_blank" rel="noopener noreferrer" aria-label="Open illustration at full size: The same image grid becomes physically larger when pixel size increases; image resizing instead changes pixel count."><img src="/assets/10_physical_size-BKvRzoVV.svg" alt="The same image grid becomes physically larger when pixel size increases; image resizing instead changes pixel count." loading="lazy"></a></p>
+<p><em>Schematic. XY size, image resolution, and extrusion width are separate controls.</em></p>
+<p>To keep a 100 mm width with 2,000 image pixels, use <strong>0.05 mm/pixel</strong>. More pixels can describe finer edges, but the printer still has an extrusion-width limit. Set <strong>Effective line width</strong> in <strong>3D Print Settings</strong>, then use Auto-paint's <a href="/docs/auto-paint#printable-detail">printable-detail preview</a> to inspect that limitation.</p>
+<p>Increasing pixel size does not reduce pixel count or make the mesh inherently cheaper to generate. For a lighter build, resize or crop in <a href="/docs/loading-images">2D mode</a>, or simplify its palette.</p>
+<h3 id="effective-line-width">Effective line width</h3>
+<p>Copy the slicer's intended extrusion width into <strong>Effective line width</strong>. It accepts 0.1 to 2 mm. Resetting <strong>3D Print Settings</strong> restores it to 0.42 mm along with the section's other defaults. Editing this field does not change the printer profile.</p>
+<p>Auto-paint uses this width for its width-warning preview, optional isolated-color-speck cleanup, and height-dither block size. The controls for inspecting warnings or omitting isolated specks remain in <a href="/docs/auto-paint#printable-detail">Auto-paint</a>. Warnings do not mean that a feature will be removed or cannot print.</p>
+<h3 id="layer-heights-and-valid-boundaries">Layer heights and valid boundaries</h3>
+<p>With a <strong>0.20 mm first layer</strong> and <strong>0.08 mm regular layers</strong>, layer tops are at 0.20, 0.28, 0.36, and 0.44 mm. They are not 0.08, 0.16, 0.24, and 0.32 mm. Kromacut reconciles color thicknesses to this grid.</p>
+<p>Changing <strong>Layer Height</strong> resets manual thicknesses to the new regular step, then applies the first-color minimum. Changing <strong>First Layer Height</strong> resets the first color to its new minimum. Set these before tuning sliders and recheck the plan if they change.</p>
+<p>The fields accept broad application ranges: 0.01–10 mm/pixel for Pixel Size, 0.01–10 mm for Layer Height, and 0–10 mm for First Layer Height. These are input limits, not recommended printer settings; the first color is still reconciled to its physical minimum. Use values your nozzle, material, and slicer support. A finer height changes Auto-paint's available recipes; it does not automatically make existing calibration compatible.</p>
+<h2 id="manual-mode">Manual Mode</h2>
+<p><strong>Color Slice Heights</strong> lists nontransparent <strong>Image colors</strong>. Each row has a drag handle, color swatch, thickness slider, and millimetre readout. That value is the color run's thickness, not its absolute top height. One run can span several slicer layers.</p>
+<p><a href="/assets/11_manual_layers-ChsNWhi_.svg" target="_blank" rel="noopener noreferrer" aria-label="Open illustration at full size: Three manual runs form cumulative heights; increasing a lower run raises every later surface."><img src="/assets/11_manual_layers-ChsNWhi_.svg" alt="Three manual runs form cumulative heights; increasing a lower run raises every later surface." loading="lazy"></a></p>
+<p><em>Schematic cross-section. A later-color surface contains earlier runs beneath it.</em></p>
+<p>For example, set black to <strong>0.20 mm</strong>, red to <strong>0.16 mm</strong>, and white to <strong>0.08 mm</strong>, with 0.08 mm regular layers. Black regions stop at 0.20 mm, red at 0.36 mm, and white at 0.44 mm. Red begins on slicer layer 2; white begins on layer 4. Confirm the generated instructions and the slicer's interpretation before printing.</p>
+<h3 id="reorder-colors">Reorder colors</h3>
+<p>Drag rows top to bottom in printing order. The top row starts on the plate. Later rows print on earlier ones only where the image needs them, forming stepped relief. Moving a color changes its backing material, surface height, and swap sequence. A row moved into first place is raised to the first-layer minimum when needed.</p>
+<p>Manual preview and export use image colors, not the Auto-paint HD model. Thin red over black can print darker than its swatch even when the manual preview looks red. Choose materials and thicknesses accordingly.</p>
+<h3 id="adjust-and-reset-thicknesses">Adjust and reset thicknesses</h3>
+<p>Drag a slider and release to commit. Later runs step by <strong>Layer Height</strong>. The first starts at its minimum and adds regular steps. Increasing a lower run raises all later surfaces and moves their swaps, not just regions where the lower color remains visible.</p>
+<p>The <strong>Color Slice Heights</strong> reset sorts dark to light by luminance and assigns minimum thicknesses. It differs from resetting <strong>3D Print Settings</strong>, which also changes physical print parameters but preserves order.</p>
+<p>Manual controls and swap instructions support <strong>64 colors</strong>. Reduce larger palettes in 2D. Fully transparent pixels create no material, not white backing. Disconnected opaque islands remain separate pieces unless the image connects them.</p>
+<h2 id="smooth-meshing">Smooth Meshing</h2>
+<p>Choose a smoothing strength for the physical model. The selected strength applies to the 3D preview, STL, and 3MF when you click <strong>Build 3D Model</strong>.</p>
+<table><thead><tr><th>Strength</th><th>Use it for</th></tr></thead><tbody><tr><td><strong>None</strong></td><td>Pixel art, exact square-grid edges, or the fastest generation. Matches the previous disabled setting.</td></tr><tr><td><strong>Minimal</strong></td><td>A light cleanup of jagged corners while retaining more pixel detail.</td></tr><tr><td><strong>Medium</strong></td><td>The familiar result from the previous enabled setting.</td></tr><tr><td><strong>Aggressive</strong></td><td>Stronger smoothing along curved or diagonal outlines, including remaining stair steps. Keeps the same bounded movement as Medium.</td></tr></tbody></table>
+<p>All smoothing presets keep boundary movement below half a source pixel and preserve welded caps and walls. Smoothing changes exported geometry; it does not add image detail or repair unprintably small features. Rebuild and inspect the slicer preview after changing the strength. Existing saved on/off settings load as Medium/None.</p>
+<p><a href="/assets/12_smooth_boundaries-BbIjYxMQ.svg" target="_blank" rel="noopener noreferrer" aria-label="Open illustration at full size: Pixel-stepped and smoothed diagonal contours compared against the same source grid."><img src="/assets/12_smooth_boundaries-BbIjYxMQ.svg" alt="Pixel-stepped and smoothed diagonal contours compared against the same source grid." loading="lazy"></a></p>
+<p><em>Schematic contour comparison, not a slicer simulation.</em></p>
+<p>Use it for curved or diagonal outlines that look too stair-stepped. Leave it off for deliberate pixel art or exact grid edges. Neither choice repairs unprintably small details or invents missing source resolution.</p>
+<p>Smooth Meshing also works with <a href="/docs/flat-paint">Flat Paint</a>. Both orientations keep a flat slab and shared color boundaries; choose a strength and rebuild to apply it.</p>
+<h2 id="auto-paint">Auto-paint</h2>
+<p>Auto-paint accepts real filament colors and <strong>Hiding Distance (HD)</strong>, predicts blends, and maps image colors onto printable heights. Read <a href="/docs/auto-paint">Auto-paint controls</a> for every filament, matching, detail, and confidence control.</p>
+<h2 id="calibrating-filament-hiding-distance">Calibrating Filament Hiding Distance</h2>
+<p><strong>Calibrate</strong> below the filament list opens <strong>Hiding Distance</strong>, <strong>Palette Proof</strong>, and <strong>Stack Matrix</strong>. Follow <a href="/docs/calibration-workflows">Calibration workflows</a> for printing and recording results, or <a href="/docs/calibration-theory">Calibration theory</a> for the optical model.</p>
+<h2 id="filament-profiles">Filament Profiles</h2>
+<p>Profiles store named filament sets and compatible evidence. Unsaved edits are not automatically written back to the selected profile. See <a href="/docs/auto-paint#filament-profiles">Filaments and profiles</a> and <a href="/docs/settings-and-controls#filament-profile-files">profile files</a>.</p>
+<h3 id="templates">Templates</h3>
+<p>Templates are read-only supplier reference sets, not measurements of your spools. Load, adjust, calibrate, then <strong>Save as new profile</strong>. See <a href="/docs/auto-paint#templates">Templates</a>.</p>
+<h2 id="max-height">Max Height</h2>
+<p>The cap shortens Auto-paint transitions on valid layer boundaries but cannot remove the opaque foundation. Read <a href="/docs/auto-paint#max-height">Max Height</a>, including the Flat Paint carrier caveat.</p>
+<h2 id="printable-detail">Printable Detail</h2>
+<p>Set <strong>Effective line width</strong> in <strong>3D Print Settings</strong>, then use <strong>Open preview</strong> in Auto-paint to inspect thin source-color regions. <strong>Omit isolated color specks</strong> optionally replaces colors used only in tiny enclosed specks, while preserving thin lines and connected detail. Warnings and actual omitted-pixel counts are shown separately. See <a href="/docs/auto-paint#printable-detail">Printable detail</a>.</p>
+<h2 id="enhanced-color-matching">Enhanced Color Matching</h2>
+<p>Search material orders with repeats, distinct-color requirements, or spatial height dithering. These trade color coverage, thickness, swaps, and computation. See <a href="/docs/auto-paint#enhanced-color-matching">Enhanced color matching</a>.</p>
+<h2 id="flat-paint">Flat Paint</h2>
+<p>Make a multi-material slab instead of stepped relief, either face-down with a clear carrier or carrier-free face-up. Read <a href="/docs/flat-paint">Flat Paint</a> before exporting because viewing direction and object assignments matter.</p>
+<h2 id="optimizer-settings">Optimizer Settings</h2>
+<p><strong>Algorithm</strong>, <strong>Region priority</strong>, <strong>Transition detail</strong>, and <strong>Seed</strong> tune matching, not printer speed. See <a href="/docs/auto-paint#optimizer-settings">Optimizer settings</a>.</p>
+<h2 id="transition-zones-and-confidence">Transition Zones And Confidence</h2>
+<p>Zones describe physical runs; confidence describes evidence and modeling limitations, not measured print accuracy. See <a href="/docs/auto-paint#transition-zones-and-confidence">Reading the result</a>.</p>
+<h2 id="palette-proof">Palette Proof</h2>
+<p>Compare a printed coupon against selected image colors and record which candidates match. See <a href="/docs/calibration-workflows#palette-proof-compare-artwork-colors">Calibration workflows</a>.</p>
+<h2 id="stack-matrix">Stack Matrix</h2>
+<p>Photograph a saved recipe board, verify alignment, and save measured colors for compatible stacks. See <a href="/docs/calibration-workflows#stack-matrix-photograph-known-recipes">Calibration workflows</a>.</p>
+<h2 id="preview-controls">Preview Controls</h2>
+<p>Drag with the primary mouse button to orbit, use the wheel to zoom, and drag with the secondary button to pan. Camera movement never changes physical dimensions.</p>
+<table><thead><tr><th>Toolbar control</th><th>Use it for</th><th>Effect on the print</th></tr></thead><tbody><tr><td><strong>Color accurate</strong></td><td>Compare selected swatches without scene lighting or filmic tone mapping.</td><td>Preview only. Still depends on the model and display; not calibration validation.</td></tr><tr><td><strong>Shaded</strong></td><td>Inspect lit relief and shape.</td><td>Preview only; lighting changes apparent color.</td></tr><tr><td><strong>Transparent</strong></td><td>See overlapping layers.</td><td>Preview only; does not make filament transparent.</td></tr><tr><td><strong>Wireframe</strong></td><td>Inspect layer-colored feature edges.</td><td>Preview only; not extrusion toolpaths.</td></tr><tr><td><strong>Preview colors</strong></td><td>Toggle Auto-paint simulated blends versus physical filament colors.</td><td>Preview only. Exports keep real material assignments.</td></tr><tr><td><strong>Camera toggle</strong></td><td>Perspective depth versus orthographic alignment without foreshortening.</td><td>Preview only. Camera position is retained.</td></tr><tr><td><strong>Undo / Redo</strong></td><td>Step through shared image-edit history.</td><td>Not an undo stack for 3D fields or filament edits. Rebuild after an image change.</td></tr><tr><td><strong>Download</strong></td><td>Export the built STL or 3MF.</td><td>Uses the last built model, not unapplied sidebar settings.</td></tr></tbody></table>
+<p>View mode and simulated/physical choices are remembered. <strong>Preview colors</strong> appears only for a built Auto-paint model.</p>
+<h2 id="layer-preview">Layer Preview</h2>
+<p>Drag the bottom bar's lower and upper handles to isolate a height range. Positions snap to the layer grid. Hover over material segments for start or swap information.</p>
+<p><a href="/assets/19_preview_only-BdG_Fuw8.svg" target="_blank" rel="noopener noreferrer" aria-label="Open illustration at full size: Cutoff handles hide layers for inspection but the export still contains the complete model."><img src="/assets/19_preview_only-BdG_Fuw8.svg" alt="Cutoff handles hide layers for inspection but the export still contains the complete model." loading="lazy"></a></p>
+<p><em>Schematic. Hiding a layer on screen never deletes it from the export.</em></p>
+<p>Flat Paint has a plain track because several materials can occupy one printed layer. Orbit underneath the default face-down layout to see its artwork.</p>
+<p>A failed Auto-paint calculation can leave the previous successful build visible. Do not treat it as proof the new settings worked. Print instructions use the built snapshot when one exists. Resolve the error, build again, then inspect and export.</p>
+<p>Next: <a href="/docs/auto-paint">Auto-paint controls</a>, <a href="/docs/flat-paint">Flat Paint</a>, or <a href="/docs/generating-exporting-output">Generating and exporting output</a>.</p>
+                </article>
+            </main>
+        </div>
+    </body>
+</html>
