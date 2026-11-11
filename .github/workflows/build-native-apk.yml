@@ -1,0 +1,58 @@
+name: Build Native APK
+
+on:
+  push:
+    branches: [ native ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      # Native engine binaries (libslic3r, OCCT, ...) are taken from the upstream
+      # release APK that was built from this exact source snapshot. Building them
+      # from source needs Boost/oneTBB/OCCT/GMP/MPFR for Android, which are not in Git.
+      UPSTREAM_REPO: Exa201/OrkanSlicer
+      UPSTREAM_TAG: v0.8.409
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Download upstream release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p vendor/upstream-apk
+          gh release download "$UPSTREAM_TAG" --repo "$UPSTREAM_REPO" --pattern '*.apk' --dir vendor/upstream-apk
+          ls -la vendor/upstream-apk
+          sha256sum vendor/upstream-apk/*.apk
+
+      - name: Sync native libraries from release APK
+        run: |
+          APK=$(ls vendor/upstream-apk/*debug*.apk 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then APK=$(ls vendor/upstream-apk/*.apk | head -1); fi
+          echo "Using $APK"
+          python3 scripts/sync_native_cache.py sync --apk "$APK"
+
+      - name: Build debug APK
+        env:
+          PYTHON: python3
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug -PusePrebuiltNative=true --no-daemon --stacktrace -Dorg.gradle.jvmargs="-Xmx4g -Dfile.encoding=UTF-8"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadslicebuilder-native-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
