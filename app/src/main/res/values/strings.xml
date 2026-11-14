@@ -1529,4 +1529,8 @@
     <string name="QuickToolShape">Shape</string>
     <string name="QuickToolDrill">Drill</string>
     <string name="QuickToolUndo">Undo</string>
+
+    <!-- CADslicebuilder: Elegoo Centauri Carbon 2 upload -->
+    <string name="ElegooCc2Uploaded">Sent to the printer as %1$s. It is in the printer\'s local files.</string>
+    <string name="ElegooCc2UploadedStartOnPrinter">Sent to the printer as %1$s. Start the print on the printer; starting from the app is not available yet.</string>
 </resources>

@@ -31,6 +31,7 @@ import ru.ytkab0bp.slicebeam.fragment.BedFragment
 import ru.ytkab0bp.slicebeam.slic3r.Model
 import ru.ytkab0bp.slicebeam.utils.AnycubicGCodeProcessor
 import ru.ytkab0bp.slicebeam.utils.AnycubicAceRoutingPolicy
+import ru.ytkab0bp.slicebeam.utils.ElegooCc2Uploader
 import ru.ytkab0bp.slicebeam.utils.GCodeIntegrityValidator
 import ru.ytkab0bp.slicebeam.utils.IOUtils
 import ru.ytkab0bp.slicebeam.utils.MmuFilamentSync
@@ -105,6 +106,7 @@ object SliceUploadController {
         val modelInstances = currentModel?.objectsCount?.coerceAtLeast(1) ?: 1
         val qidiQ2 = QidiGCode3mfPackager.isQidiQ2(printer)
         val anycubicKobra3 = isAnycubicKobra3(printer)
+        val elegooCc2 = ElegooCc2Uploader.isCentauriCarbon2(printer.get("printer_model"))
         val aceBefore = if (anycubicKobra3) MmuFilamentSync.assignedGates(
             printer.title.orEmpty(), activeTools) else null
         val uploadName = if (qidiQ2) QidiGCode3mfPackager.uploadName(name) else name
@@ -172,7 +174,7 @@ object SliceUploadController {
                     showPreparationFailure(fragment, failure.message)
                 } else if (preparedFile != null) {
                     progress.setProgress(0, fragment.getContext()!!.getString(R.string.UploadProgressPercent, 0))
-                    uploadPrepared(fragment, type, host, apiKey, uploadName, print, preparedFile, progress, qidiQ2)
+                    uploadPrepared(fragment, type, host, apiKey, uploadName, print, preparedFile, progress, qidiQ2, elegooCc2)
                 } else {
                     dismissSendProgress(fragment, progress)
                 }
@@ -226,10 +228,15 @@ object SliceUploadController {
         uploadFile: File,
         progress: PrinterUploadProgressDialog,
         qidiQ2: Boolean,
+        elegooCc2: Boolean = false,
     ) {
         if (!UploadFileValidator.isReadyForUpload(uploadFile)) {
             dismissSendProgress(fragment, progress)
             showPreparationFailure(fragment)
+            return
+        }
+        if (elegooCc2) {
+            uploadElegooCc2(fragment, host, apiKey, name, print, uploadFile, progress)
             return
         }
         if (type == "moonraker" || type == "klipper") {
@@ -314,6 +321,47 @@ object SliceUploadController {
         } catch (error: RuntimeException) {
             showUploadFailure(fragment, 0, null, error, progress)
         }
+    }
+
+    /**
+     * CADslicebuilder: the Centauri Carbon 2 takes files as chunked HTTP PUT on port 80 with its
+     * access code. Printing is started on the printer; a remote start is not sent from here.
+     */
+    private fun uploadElegooCc2(
+        fragment: BedFragment,
+        host: String,
+        accessCode: String?,
+        name: String,
+        print: Boolean,
+        uploadFile: File,
+        progress: PrinterUploadProgressDialog,
+    ) {
+        val uploadUrl = PrinterUploadUrl.endpoint(host, "/upload")
+        if (uploadUrl == null) {
+            showUploadFailure(fragment, 0, null, IOException("Die Druckeradresse ist ungültig. Prüfe Hostname und Port."), progress)
+            return
+        }
+        Thread({
+            try {
+                val remoteName = ElegooCc2Uploader.upload(uploadUrl, accessCode, uploadFile, name) { sent, total ->
+                    updateSendProgress(fragment, progress, sent, total)
+                }
+                // The other upload paths finish on the main thread; keep the same contract here.
+                ViewUtils.postOnMainThread {
+                    dismissSendProgress(fragment, progress)
+                    SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(
+                        if (print) SnackbarsLayout.Type.INFO else SnackbarsLayout.Type.DONE,
+                        if (print) R.string.ElegooCc2UploadedStartOnPrinter else R.string.ElegooCc2Uploaded,
+                        remoteName,
+                    ))
+                }
+            } catch (error: Exception) {
+                Log.e("SliceMenu", "Centauri Carbon 2 upload failed", error)
+                ViewUtils.postOnMainThread {
+                    showUploadFailure(fragment, 0, null, error, progress)
+                }
+            }
+        }, "ElegooCc2Upload").start()
     }
 
     private fun uploadMoonraker(
