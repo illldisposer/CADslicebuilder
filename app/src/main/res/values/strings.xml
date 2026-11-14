@@ -1519,4 +1519,14 @@
     <string name="DrillFailed">The hole could not be cut. The object was left unchanged.</string>
     <string name="DrillUnavailable">Select exactly one object first.</string>
     <string name="DrillErrorRange">Diameter 0.1–200 mm, depth 0.1–1000 mm.</string>
+
+    <!-- CADslicebuilder: quick toolbar captions -->
+    <string name="QuickToolMove">Move</string>
+    <string name="QuickToolRotate">Rotate</string>
+    <string name="QuickToolScale">Scale</string>
+    <string name="QuickToolCut">Cut</string>
+    <string name="QuickToolBoolean">Bool.</string>
+    <string name="QuickToolShape">Shape</string>
+    <string name="QuickToolDrill">Drill</string>
+    <string name="QuickToolUndo">Undo</string>
 </resources>

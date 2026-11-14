@@ -56,6 +56,7 @@ import ru.ytkab0bp.slicebeam.components.bed_menu.ModelMenu
 import ru.ytkab0bp.slicebeam.components.bed_menu.OptionsMenu
 import ru.ytkab0bp.slicebeam.components.bed_menu.SliceMenu
 import ru.ytkab0bp.slicebeam.components.bed_menu.TransformMenu
+import ru.ytkab0bp.slicebeam.components.bed_menu.WorkspaceQuickTools
 import ru.ytkab0bp.slicebeam.config.ConfigObject
 import ru.ytkab0bp.slicebeam.config.ProfileSettingsRepository
 import ru.ytkab0bp.slicebeam.events.FlattenModeResetEvent
@@ -84,6 +85,7 @@ import ru.ytkab0bp.slicebeam.ui.workspace.PlateTabsPolicy
 import ru.ytkab0bp.slicebeam.ui.workspace.PlateFootprint
 import ru.ytkab0bp.slicebeam.ui.workspace.PlateThumbnail
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceProfileStatus
+import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceQuickToolbar
 import ru.ytkab0bp.slicebeam.ui.workspace.PrinterWebOpenButton
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceFilamentButton
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceShell
@@ -124,6 +126,7 @@ var overlayLayout: FrameLayout? = null
 private val snackbarController = WorkspaceSnackbarController()
 var glView: GLView? = null
 private var rendererAdapter: RendererAdapter? = null
+private var quickTools: WorkspaceQuickTools? = null
 private var rendererVisibilityBeforeKromacut: Int? = null
 private var workspaceThemeRevision by mutableIntStateOf(0)
 private val workspaceController = WorkspaceController()
@@ -788,6 +791,15 @@ fun onObjectSurfacePlacementTap(event: ObjectSurfacePlacementTapEvent) {
             ))
         }
     }
+}
+/** CADslicebuilder: keep the quick toolbar's enabled states in sync with the selection. */
+@EventHandler(runOnMainThread = true)
+fun onQuickToolsSelectionChanged(event: ru.ytkab0bp.slicebeam.events.SelectedObjectChangedEvent) {
+    quickTools?.invalidate()
+}
+@EventHandler(runOnMainThread = true)
+fun onQuickToolsObjectsChanged(event: ru.ytkab0bp.slicebeam.events.ObjectsListChangedEvent) {
+    quickTools?.invalidate()
 }
 /** CADslicebuilder: completes the drill action after the user tapped the target surface. */
 @EventHandler(runOnMainThread = true)
@@ -1838,6 +1850,8 @@ panelWebViewContainer!!.setVisibility(View.GONE)
 // Compose composition. Otherwise FileMenu builds an empty action list until the
 // user navigates away and back to this route.
 menuMap.get(currentMenuSlot).onSetBed(this)
+// CADslicebuilder: the quick toolbar reuses the menu handlers, so it needs the GL view above.
+quickTools = WorkspaceQuickTools(this).also { it.invalidate() }
 contentView = createWorkspaceContent(ctx, portrait)
 overlayLayout!!.addView(contentView, FrameLayout.LayoutParams(
 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -2008,6 +2022,17 @@ private fun createWorkspaceContent(ctx: Context, portrait: Boolean): View {
                     printerWebButtonContent = {
                         BeamComposeTheme(themeRevision = printerWebThemeRevision) {
                             PrinterWebOpenButton(hostConfigured = printerWebAvailable, onOpen = ::openPrinterWebView)
+                        }
+                    },
+                    quickToolsContent = {
+                        // CADslicebuilder: editing shortcuts stay visible but inactive while a tool
+                        // panel owns the workspace or the G-code preview is shown.
+                        BeamComposeTheme {
+                            WorkspaceQuickToolbar(
+                                actions = quickTools?.actions?.value.orEmpty(),
+                                toolsEnabled = workspaceController.activeToolId == null &&
+                                    workspaceController.selectedDestinationSlot != WorkspaceDestination.SLICE.ordinal,
+                            )
                         }
                     },
                     modePanelContent = workspaceController.activeToolPanelContent,

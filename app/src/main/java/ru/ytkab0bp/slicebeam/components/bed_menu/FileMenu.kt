@@ -62,7 +62,6 @@ import ru.ytkab0bp.slicebeam.events.ObjectsListChangedEvent
 import ru.ytkab0bp.slicebeam.events.SelectedObjectChangedEvent
 import ru.ytkab0bp.slicebeam.fragment.BedFragment
 import ru.ytkab0bp.slicebeam.slic3r.Model
-import ru.ytkab0bp.slicebeam.utils.IOUtils
 import ru.ytkab0bp.slicebeam.utils.Prefs
 import ru.ytkab0bp.slicebeam.utils.ViewUtils
 import ru.ytkab0bp.slicebeam.view.GLView
@@ -309,35 +308,7 @@ class FileMenu : ListBedMenu() {
     /** CADslicebuilder: dimensioned basic solid, written as STL and added to the current plate. */
     private fun showPrimitiveDialog(view: View) {
         val bed = fragment ?: return
-        if (!bed.canShowWorkspaceComposeDialog()) return
-        bed.showWorkspaceComposeDialog { dismiss ->
-            PrimitiveDialog(
-                onDismiss = dismiss,
-                onCreate = { spec, shapeLabel ->
-                    dismiss()
-                    val cacheDir = bed.getContext()?.cacheDir
-                    if (cacheDir != null) {
-                        IOUtils.IO_POOL.execute {
-                            val directory = File(cacheDir, "primitives/" + System.currentTimeMillis())
-                            val output = File(directory, spec.fileStem(shapeLabel) + ".stl")
-                            try {
-                                if (!directory.mkdirs() && !directory.isDirectory) {
-                                    throw IOException("Could not create " + directory)
-                                }
-                                spec.write(output)
-                                ViewUtils.postOnMainThread { bed.loadModel(output) }
-                            } catch (error: Exception) {
-                                android.util.Log.e("FileMenu", "Could not create basic shape", error)
-                                if (output.exists()) output.delete()
-                                ViewUtils.postOnMainThread {
-                                    SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.PrimitiveFailed))
-                                }
-                            }
-                        }
-                    }
-                },
-            )
-        }
+        showPrimitiveShapeDialog(bed)
     }
 
     private fun showProfileExportDialog(view: View) {

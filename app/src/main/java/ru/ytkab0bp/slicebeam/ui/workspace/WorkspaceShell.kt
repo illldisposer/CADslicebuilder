@@ -71,6 +71,7 @@ internal fun WorkspaceShell(
     platePickerContent: @Composable () -> Unit,
     viewCubeContent: @Composable () -> Unit,
     printerWebButtonContent: @Composable () -> Unit,
+    quickToolsContent: @Composable () -> Unit = {},
     modePanelContent: (@Composable () -> Unit)?,
     modePanelSize: WorkspacePanelSize?,
     modePanelDocked: Boolean,
@@ -162,6 +163,7 @@ internal fun WorkspaceShell(
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().heightIn(min = 0.dp).testTag("workspace-project-settings-area")) { projectSettingsContent() }
             header(Modifier)
+            quickToolsContent()
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val availableHeightDp = maxHeight.value.toInt()
                 val dockHeight = if (modePanelDocked && modePanelContent != null) {
@@ -241,6 +243,7 @@ internal fun WorkspaceShell(
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Box(Modifier.fillMaxWidth().heightIn(min = 0.dp)) { projectSettingsContent() }
                 header(Modifier)
+                quickToolsContent()
                 BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                     val dockWidth = if (modePanelDocked && modePanelContent != null) {
                         WorkspaceShellLayoutPolicy.dockedLandscapePanelWidthDp(maxWidth.value.toInt(), modePanelSize?.landscape)

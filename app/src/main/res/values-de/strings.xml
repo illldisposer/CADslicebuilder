@@ -1621,4 +1621,14 @@
     <string name="DrillFailed">Die Bohrung konnte nicht erstellt werden. Das Objekt blieb unverändert.</string>
     <string name="DrillUnavailable">Wähle zuerst genau ein Objekt aus.</string>
     <string name="DrillErrorRange">Durchmesser 0,1–200 mm, Tiefe 0,1–1000 mm.</string>
+
+    <!-- CADslicebuilder: Kurzbeschriftungen der Werkzeugleiste -->
+    <string name="QuickToolMove">Bewegen</string>
+    <string name="QuickToolRotate">Drehen</string>
+    <string name="QuickToolScale">Größe</string>
+    <string name="QuickToolCut">Schnitt</string>
+    <string name="QuickToolBoolean">Bool.</string>
+    <string name="QuickToolShape">Körper</string>
+    <string name="QuickToolDrill">Bohren</string>
+    <string name="QuickToolUndo">Zurück</string>
 </resources>

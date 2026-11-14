@@ -22,10 +22,50 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ru.ytkab0bp.slicebeam.R
+import ru.ytkab0bp.slicebeam.SliceBeam
 import ru.ytkab0bp.slicebeam.components.GeneratorDimensionField
+import ru.ytkab0bp.slicebeam.events.NeedSnackbarEvent
+import ru.ytkab0bp.slicebeam.fragment.BedFragment
 import ru.ytkab0bp.slicebeam.utils.DrillSpec
+import ru.ytkab0bp.slicebeam.utils.IOUtils
 import ru.ytkab0bp.slicebeam.utils.PrimitiveShape
 import ru.ytkab0bp.slicebeam.utils.PrimitiveSpec
+import ru.ytkab0bp.slicebeam.utils.ViewUtils
+import java.io.File
+import java.io.IOException
+
+/** CADslicebuilder: asks for a basic solid, writes it as STL and adds it to the current plate. */
+internal fun showPrimitiveShapeDialog(bed: BedFragment) {
+    if (!bed.canShowWorkspaceComposeDialog()) return
+    bed.showWorkspaceComposeDialog { dismiss ->
+        PrimitiveDialog(
+            onDismiss = dismiss,
+            onCreate = { spec, shapeLabel ->
+                dismiss()
+                val cacheDir = bed.getContext()?.cacheDir
+                if (cacheDir != null) {
+                    IOUtils.IO_POOL.execute {
+                        val directory = File(cacheDir, "primitives/" + System.currentTimeMillis())
+                        val output = File(directory, spec.fileStem(shapeLabel) + ".stl")
+                        try {
+                            if (!directory.mkdirs() && !directory.isDirectory) {
+                                throw IOException("Could not create " + directory)
+                            }
+                            spec.write(output)
+                            ViewUtils.postOnMainThread { bed.loadModel(output) }
+                        } catch (error: Exception) {
+                            android.util.Log.e("PrimitiveDialog", "Could not create basic shape", error)
+                            if (output.exists()) output.delete()
+                            ViewUtils.postOnMainThread {
+                                SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.PrimitiveFailed))
+                            }
+                        }
+                    }
+                }
+            },
+        )
+    }
+}
 
 private fun primitiveShapeLabel(shape: PrimitiveShape): Int = when (shape) {
     PrimitiveShape.BOX -> R.string.PrimitiveBox
