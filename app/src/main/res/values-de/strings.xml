@@ -336,7 +336,7 @@
     <string name="WorkspaceMore">Mehr</string>
     <string name="WorkspaceMoreTitle">Weitere Werkzeuge</string>
     <string name="WorkspaceProfilesTitle">Druck vorbereiten</string>
-    <string name="WorkspaceProfilesDescription">Profile für diesen Arbeitsbereich auswählen. OrkanSlicer prüft die Druckerkompatibilität vor dem Slicen.</string>
+    <string name="WorkspaceProfilesDescription">Profile für diesen Arbeitsbereich auswählen. CADslicebuilder prüft die Druckerkompatibilität vor dem Slicen.</string>
     <string name="WorkspaceProfilePrinter">Druckerprofil</string>
     <string name="WorkspaceProfileFilament">Filamentprofil</string>
     <string name="WorkspaceProfileProcess">Druckprofil</string>
@@ -362,10 +362,10 @@
     <string name="ObjectActionShow">Aktionen</string>
     <string name="ObjectActionHide">Schließen</string>
     <string name="MenuFileKromacut">Farbbild erstellen</string>
-    <string name="KromacutEditorClose">Zurück zu OrkanSlicer</string>
+    <string name="KromacutEditorClose">Zurück zu CADslicebuilder</string>
     <string name="KromacutOpenInBrowser">Im Browser öffnen</string>
     <string name="KromacutBrowserUnavailable">Auf diesem Gerät ist kein Browser verfügbar, um KromaCut zu öffnen.</string>
-    <string name="KromacutWebGlUnavailable">Die KromaCut-3D-Vorschau benötigt WebGL 2. Diese Android-WebView konnte keinen WebGL-2-Grafikkontext erstellen. Aktualisiere Android System WebView und die Systemsoftware des Telefons und starte OrkanSlicer neu. Bleibt die Ansicht schwarz, sende uns bitte dein Telefonmodell und die Version von Android System WebView.</string>
+    <string name="KromacutWebGlUnavailable">Die KromaCut-3D-Vorschau benötigt WebGL 2. Diese Android-WebView konnte keinen WebGL-2-Grafikkontext erstellen. Aktualisiere Android System WebView und die Systemsoftware des Telefons und starte CADslicebuilder neu. Bleibt die Ansicht schwarz, sende uns bitte dein Telefonmodell und die Version von Android System WebView.</string>
     <string name="KromacutWebGlCreationFailed">KromaCut konnte den 3D-Grafikkontext nicht erstellen: %1$s</string>
     <string name="KromacutWebGlDeviceDetails">Gerät: %1$s %2$s · Android %3$s (API %4$s) · WebView: %5$s</string>
     <string name="KromacutWebViewUnknown">unbekannt</string>
@@ -407,7 +407,7 @@
     <string name="LithophaneCreateBase">Separate runde LED-Basis erzeugen</string>
     <string name="LithophaneBaseThickness">Dicke der Basis (mm)</string>
     <string name="LithophaneCableDiameter">Kabeldurchführung (mm)</string>
-    <string name="LithophaneStudioClose">Zurück zu OrkanSlicer</string>
+    <string name="LithophaneStudioClose">Zurück zu CADslicebuilder</string>
     <string name="GeneratedOutputTitle">Modell erstellt</string>
     <string name="GeneratedOutputQuestion">Möchtest du das Ergebnis direkt im Slicer verwenden oder als Datei speichern?</string>
     <string name="LithophanePairQuestion">Lithophane und LED-Basis wurden als zwei STL-Modelle erzeugt. Sollen beide Teile auf die Druckplatte geladen werden?</string>
@@ -995,7 +995,7 @@
     <string name="IntroConfigured">Alles ist eingerichtet.\nTippe auf „Fertig“.</string>
     <string name="IntroFinish">Fertig</string>
     <string name="IntroEarlyAccess">Vorabversion</string>
-    <string name="IntroEarlyAccessMessage">Sie verwenden eine frühe Android-Version von OrkanSlicer.\nEinige Funktionen werden noch weiterentwickelt.</string>
+    <string name="IntroEarlyAccessMessage">Sie verwenden eine frühe Android-Version von CADslicebuilder.\nEinige Funktionen werden noch weiterentwickelt.</string>
     <string name="SettingsResetToDefault">Zurücksetzen</string>
     <string name="SettingsResetToDefaultTitle">Sind Sie sicher?</string>
     <string name="SettingsResetToDefaultDescription">Diese Aktion kann nicht rückgängig gemacht werden.</string>
@@ -1039,7 +1039,7 @@
     <string name="SettingsInterfaceResolutionScaleDescription">Kann die Leistung verbessern, indem die Auflösung gesenkt wird</string>
     <string name="SettingsAbout">Über die App</string>
     <string name="SettingsAddPrinter">Drucker aus Presets hinzufügen</string>
-    <string name="SettingsAboutVersion">OrkanSlicer für Android · Version %s\n\nApp und Weiterentwicklung: CodeMasterCody3D\nAndroid-Grundlage: SliceBeam von utkabobr (YTKAB0BP)\nSlicing-Kern: OrcaSlicer von SoftFever und Mitwirkenden\nTechnische Grundlagen: Bambu Studio, PrusaSlicer und Slic3r\nFarbmodell-Werkzeug: Kromacut von vycdev\n\nDank an alle Open-Source-Mitwirkenden. Lizenzen und Quellverweise stehen im Projekt.</string>
+    <string name="SettingsAboutVersion">CADslicebuilder · Version %s\n\nBasiert auf OrkanSlicer von Exa201\nApp und Weiterentwicklung: CodeMasterCody3D\nAndroid-Grundlage: SliceBeam von utkabobr (YTKAB0BP)\nSlicing-Kern: OrcaSlicer von SoftFever und Mitwirkenden\nTechnische Grundlagen: Bambu Studio, PrusaSlicer und Slic3r\nFarbmodell-Werkzeug: Kromacut von vycdev\n\nDank an alle Open-Source-Mitwirkenden. Lizenzen und Quellverweise stehen im Projekt.</string>
     <string name="SettingsProfileCopy">%s – Kopie</string>
     <string name="SettingsCloneProfile">Profil duplizieren</string>
     <string name="SettingsDeleteProfile">Profil löschen</string>
@@ -1050,11 +1050,11 @@
     <string name="SettingsCloudManageTitle">Cloud-Konto nicht verfügbar</string>
     <string name="SettingsCloudManageDescription">Bietet folgende Vorteile:</string>
     <string name="SettingsCloudManageFeatureEarlyAccess">Frühzugang</string>
-    <string name="SettingsCloudManageFeatureEarlyAccessDescription">In dieser OrkanSlicer-Version nicht verfügbar</string>
+    <string name="SettingsCloudManageFeatureEarlyAccessDescription">In dieser CADslicebuilder-Version nicht verfügbar</string>
     <string name="SettingsCloudManageFeatureCloudSync">Cloud-Profilsynchronisierung</string>
     <string name="SettingsCloudManageFeatureCloudSyncDescription">Cloud Sync ist in Bootstrap Builds deaktiviert</string>
     <string name="SettingsCloudManageFeatureAIGenerator">KI-Modellgenerator</string>
-    <string name="SettingsCloudManageFeatureFreeForAll">OrkanSlicer speichert vorrangig lokal</string>
+    <string name="SettingsCloudManageFeatureFreeForAll">CADslicebuilder speichert vorrangig lokal</string>
     <string name="SettingsCloudManageFeatureFreeForAllDescription">Ihr Spitzname wird in der Liste der Unterstützer geschrieben. \n Vielen Dank für Ihre Unterstützung!</string>
     <string name="SettingsCloudManageLevelRedirectMessage">Indem Sie dieses Niveau abonnieren, akzeptieren Sie die Nutzungsbedingungen.</string>
     <string name="SettingsCloudManageLevelRedirectAlreadySubscribed">Schon abonniert?</string>

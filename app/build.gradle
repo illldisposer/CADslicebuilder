@@ -18,7 +18,7 @@ android {
     testBuildType "sliceTest"
 
     defaultConfig {
-        applicationId "com.codemastercody3d.orcaslicermobile"
+        applicationId "com.illldisposer.cadslicebuilder"
         minSdk 23
         targetSdk 36
         versionCode 444
@@ -107,7 +107,7 @@ android {
 
     applicationVariants.all { variant ->
         variant.outputs.all {
-            outputFileName = "OrkanSlicer_" + commit + ".apk"
+            outputFileName = "CADslicebuilder_" + commit + ".apk"
         }
     }
 }

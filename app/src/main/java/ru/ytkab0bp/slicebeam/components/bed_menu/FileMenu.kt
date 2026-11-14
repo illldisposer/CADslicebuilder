@@ -273,9 +273,9 @@ class FileMenu : ListBedMenu() {
                         if (activity != null) {
                             val isMultiPlate = bed.plateCount > 1
                             val fileName = if (isMultiPlate) {
-                                "OrkanSlicer_plate_${bed.currentPlateIndex + 1}.3mf"
+                                "CADslicebuilder_plate_${bed.currentPlateIndex + 1}.3mf"
                             } else {
-                                "OrkanSlicer_project.3mf"
+                                "CADslicebuilder_project.3mf"
                             }
                             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                                 type = "application/3mf"

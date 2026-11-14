@@ -1,5 +1,11 @@
 # Changelog
 
+## CADslicebuilder (fork) – 2026-11-14
+
+- Fork of OrkanSlicer 0.8.409 for the CADslicebuilder project.
+- Renamed the app to CADslicebuilder and changed the application ID to `com.illldisposer.cadslicebuilder`.
+- First-run setup preselects the Elegoo Centauri Carbon 2.
+
 ## 0.8.409
 
 - Reduce printer upload preparation overhead for Kobra 3 V2 and Qidi Q2; avoid redundant native mesh conversions while packing Qidi preview files.

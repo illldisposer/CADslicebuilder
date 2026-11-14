@@ -94,8 +94,8 @@ open class Slic3rLocalization private constructor(strings: Map<String, String>) 
         private fun replaceString(value: String?): String {
             if (value == null) return ""
             val escaped = escapedCharacterPattern.matcher(value.replace("\\n", "\n")).replaceAll("\$1")
-            val slic3rReplaced = slic3rNamePattern.matcher(escaped).replaceAll("OrkanSlicer")
-            return prusaSlicerNamePattern.matcher(slic3rReplaced).replaceAll("OrkanSlicer")
+            val slic3rReplaced = slic3rNamePattern.matcher(escaped).replaceAll("CADslicebuilder")
+            return prusaSlicerNamePattern.matcher(slic3rReplaced).replaceAll("CADslicebuilder")
         }
     }
 }

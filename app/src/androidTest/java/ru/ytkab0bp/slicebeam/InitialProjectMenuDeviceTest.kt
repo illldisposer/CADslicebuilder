@@ -4161,7 +4161,7 @@ class InitialProjectMenuDeviceTest {
             val cancelledRequest = requireNotNull(capturedIntent.get())
             assertEquals(Intent.ACTION_CREATE_DOCUMENT, cancelledRequest.action)
             assertEquals("application/3mf", cancelledRequest.type)
-            assertEquals("OrkanSlicer_project.3mf", cancelledRequest.getStringExtra(Intent.EXTRA_TITLE))
+            assertEquals("CADslicebuilder_project.3mf", cancelledRequest.getStringExtra(Intent.EXTRA_TITLE))
             activity.runOnUiThread {
                 MainActivity::class.java.getDeclaredMethod(
                     "dispatchActivityResult", Int::class.javaPrimitiveType,
@@ -4668,7 +4668,7 @@ class InitialProjectMenuDeviceTest {
             val request = requireNotNull(capturedIntent.get())
             assertEquals(Intent.ACTION_CREATE_DOCUMENT, request.action)
             assertEquals("application/3mf", request.type)
-            assertEquals("OrkanSlicer_plate_1.3mf", request.getStringExtra(Intent.EXTRA_TITLE))
+            assertEquals("CADslicebuilder_plate_1.3mf", request.getStringExtra(Intent.EXTRA_TITLE))
 
             activity.runOnUiThread {
                 MainActivity::class.java.getDeclaredMethod(

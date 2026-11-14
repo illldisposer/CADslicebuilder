@@ -122,6 +122,7 @@ private var cloudImport:Boolean = false
 private var addPrinter:Boolean = false
 private var enabledPrinters = ArrayList<ConfigObject>()
 private var enabledFilaments = ArrayList<ConfigObject>()
+private var defaultPrinterApplied:Boolean = false
 init{
 client.setUserAgent(String.format(Locale.ROOT, "SliceBeam/%s-%d", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
 client.setEnableRedirects(true)
@@ -1157,6 +1158,16 @@ profileByKey[key] = printer
 options.add(key to printer)
 }
 }
+// CADslicebuilder: preselect the Elegoo Centauri Carbon 2 once during first-run setup.
+if (!defaultPrinterApplied && !addPrinter && enabledPrinters.isEmpty()) {
+val preferred = profileByKey.values.firstOrNull {
+(it.get("name") ?: it.title).orEmpty().equals(DEFAULT_PRINTER_MODEL, ignoreCase = true)
+}
+if (preferred != null) {
+enabledPrinters.add(preferred)
+defaultPrinterApplied = true
+}
+}
 sections = grouped.entries.mapIndexed { sectionIndex, (vendor, options) ->
 SetupProfileSection(
 key = "printer_vendor_$sectionIndex",
@@ -1579,6 +1590,7 @@ val EXTRA_ADD_PRINTER = "add_printer"
 private val TAG = "SetupActivity"
 private const val STATE_CURRENT_SETUP_PAGE = "setup_current_page"
 private const val STATE_LIMIT_SETUP_PAGES = "setup_limit_page_count"
+private const val DEFAULT_PRINTER_MODEL = "Elegoo Centauri Carbon 2"
 private val REQUEST_CODE_IMPORT_SETUP_PROFILE = 1001
 private val ORCA_ASSET_DIR = "orca_profiles"
 private val PROFILES_INDEX = 2

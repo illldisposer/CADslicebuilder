@@ -8,7 +8,7 @@ import org.junit.Test
 class TextTagFormLogicTest {
     @Test fun defaultTextTagIsValidAndKeepsExistingDefaults() {
         val values = TextTagFormLogic.defaults()
-        assertEquals("OrkanSlicer", values.text)
+        assertEquals("CADslicebuilder", values.text)
         assertEquals("80", TextTagFormLogic.normalized(values).width)
         assertNull(TextTagFormLogic.validate(values))
     }

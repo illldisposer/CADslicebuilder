@@ -102,7 +102,7 @@ object FastenerGenerator {
             val dimensions = if (type == 0) "-${FastenerStandards.fileNumber(a)}mm"
                 else if (type == 2) "-A${FastenerStandards.fileNumber(a)}-I${FastenerStandards.fileNumber(b)}-D${FastenerStandards.fileNumber(c)}mm"
                 else ""
-            val output = File(activity.cacheDir, "OrkanSlicer-$part-$nominalName$dimensions-${System.currentTimeMillis()}.stl")
+            val output = File(activity.cacheDir, "CADslicebuilder-$part-$nominalName$dimensions-${System.currentTimeMillis()}.stl")
             progress.setOutputFile(output)
             progress.setStage(15, activity.getString(R.string.FastenerBuilding))
             try {
@@ -128,7 +128,7 @@ object FastenerGenerator {
         val progress = ConverterProgressDialog.show(activity, activity.getString(R.string.ConverterWorking), bed)
         IOUtils.IO_POOL.execute {
             val output = File(activity.cacheDir,
-                "OrkanSlicer-Passprobe-M${FastenerStandards.fileNumber(diameter)}-${System.currentTimeMillis()}.stl")
+                "CADslicebuilder-Passprobe-M${FastenerStandards.fileNumber(diameter)}-${System.currentTimeMillis()}.stl")
             progress.setOutputFile(output)
             progress.setStage(12, activity.getString(R.string.FastenerBuilding))
             try {

@@ -46,7 +46,7 @@ msgstr "Dateiende"
         val localization = parse("")
 
         assertEquals("Nicht übersetzt", localization.get("Nicht übersetzt"))
-        assertEquals("OrkanSlicer", localization.get("PrusaSlicer"))
+        assertEquals("CADslicebuilder", localization.get("PrusaSlicer"))
     }
 
     @Test

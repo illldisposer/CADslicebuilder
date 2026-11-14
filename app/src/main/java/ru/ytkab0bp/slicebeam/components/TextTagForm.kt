@@ -31,7 +31,7 @@ import java.util.Locale
 
 @Immutable
 internal data class TextTagFormValues(
-    val text: String = "OrkanSlicer",
+    val text: String = "CADslicebuilder",
     val bold: Boolean = true,
     val width: String = "80",
     val height: String = "28",

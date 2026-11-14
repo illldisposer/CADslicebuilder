@@ -8,7 +8,7 @@ import ru.ytkab0bp.slicebeam.slic3r.Slic3rConfigWrapper
 
 /** Applies a Quick Slice profile as one recoverable write. */
 internal object QuickSliceProfileTransaction {
-    const val PROFILE_NAME = "OrkanSlicer Quick Slice"
+    const val PROFILE_NAME = "CADslicebuilder Quick Slice"
 
     enum class Result {
         SAVED,
