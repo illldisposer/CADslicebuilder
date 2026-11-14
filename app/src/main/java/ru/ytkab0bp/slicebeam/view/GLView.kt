@@ -43,6 +43,7 @@ import ru.ytkab0bp.slicebeam.events.ObjectsListChangedEvent
 import ru.ytkab0bp.slicebeam.theme.IThemeView
 import ru.ytkab0bp.slicebeam.theme.ThemesRepo
 import ru.ytkab0bp.slicebeam.utils.Prefs
+import ru.ytkab0bp.slicebeam.utils.DrillSpec
 import ru.ytkab0bp.slicebeam.utils.Vec3d
 import ru.ytkab0bp.slicebeam.utils.ViewUtils
 class GLView(context:Context):GLSurfaceView(context), IThemeView {
@@ -526,6 +527,34 @@ internal fun beginSurfaceBoolean(
         val started = renderer.beginSurfaceBoolean(targetIndex, operation, expectedSelection)
         requestRender()
         ViewUtils.postOnMainThread { onStarted(started) }
+    }
+}
+/** CADslicebuilder: arms a surface tap that drills a hole into the single selected object. */
+internal fun beginSurfaceDrill(
+    targetIndex: Int,
+    spec: DrillSpec,
+    expectedSelection: ModelSelectionSnapshot? = null,
+    onStarted: (Int) -> Unit,
+) {
+    queueEvent {
+        val started = renderer.beginSurfaceDrill(targetIndex, spec, expectedSelection)
+        requestRender()
+        ViewUtils.postOnMainThread { onStarted(started) }
+    }
+}
+/** CADslicebuilder: cuts the armed hole at a tapped surface point. */
+internal fun drillTargetAtSurface(
+    targetIndex: Int,
+    position: Vec3d,
+    normal: Vec3d,
+    spec: DrillSpec,
+    onComplete: (Int) -> Unit,
+) {
+    val toolDirectory = context.cacheDir
+    queueEvent {
+        val result = renderer.drillTargetAtSurface(targetIndex, position, normal, spec, toolDirectory)
+        requestRender()
+        ViewUtils.postOnMainThread { onComplete(result) }
     }
 }
 fun cancelSurfacePlacement() {

@@ -121,6 +121,7 @@ internal object ModelMenuActionScope {
         R.string.ModelMenuPlaceGroupOnBed,
         R.string.ModelMenuCombineSelected,
         R.string.ModelMenuBoolean,
+        R.string.ModelMenuDrill,
         R.string.ModelMenuFillBed,
         R.string.ModelMenuAutoOrientSelected,
         R.string.ModelMenuFlatten,

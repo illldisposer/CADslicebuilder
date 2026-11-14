@@ -1589,4 +1589,36 @@
     <string name="WorkspaceToolsClosed">Werkzeugmenü geschlossen</string>
     <string name="NavigationScrollMoreBelow">Weitere Navigationspunkte unten</string>
     <string name="NavigationScrollMoreAbove">Weitere Navigationspunkte oben</string>
+
+    <!-- CADslicebuilder: Grundkörper und Bohrung -->
+    <string name="PrimitiveMenu">Grundkörper</string>
+    <string name="PrimitiveTitle">Grundkörper erstellen</string>
+    <string name="PrimitiveBox">Quader</string>
+    <string name="PrimitiveCylinder">Zylinder</string>
+    <string name="PrimitiveSphere">Kugel</string>
+    <string name="PrimitiveCone">Kegel</string>
+    <string name="PrimitiveTube">Rohr</string>
+    <string name="PrimitiveSizeX">Länge X (mm)</string>
+    <string name="PrimitiveSizeY">Breite Y (mm)</string>
+    <string name="PrimitiveHeight">Höhe Z (mm)</string>
+    <string name="PrimitiveDiameter">Durchmesser (mm)</string>
+    <string name="PrimitiveBottomDiameter">Durchmesser unten (mm)</string>
+    <string name="PrimitiveTopDiameter">Durchmesser oben (mm) · 0 = Spitze</string>
+    <string name="PrimitiveOuterDiameter">Außendurchmesser (mm)</string>
+    <string name="PrimitiveInnerDiameter">Innendurchmesser (mm)</string>
+    <string name="PrimitiveCreate">Erstellen</string>
+    <string name="PrimitiveErrorRange">Gib Werte von 0,1 bis 1000 mm ein.</string>
+    <string name="PrimitiveErrorTube">Der Innendurchmesser muss mindestens 0,2 mm kleiner sein als der Außendurchmesser.</string>
+    <string name="PrimitiveFailed">Der Körper konnte nicht erstellt werden.</string>
+    <string name="ModelMenuDrill">Bohrung</string>
+    <string name="DrillTitle">Bohrung</string>
+    <string name="DrillHelp">Maße eingeben, dann die Fläche des ausgewählten Objekts antippen. Das Loch wird senkrecht zu dieser Fläche abgezogen.</string>
+    <string name="DrillDepth">Tiefe (mm)</string>
+    <string name="DrillThrough">Durchgehend</string>
+    <string name="DrillStart">Weiter</string>
+    <string name="DrillInstruction">Tippe auf die Stelle des ausgewählten Objekts, an der das Loch sitzen soll.</string>
+    <string name="DrillDone">Bohrung erstellt</string>
+    <string name="DrillFailed">Die Bohrung konnte nicht erstellt werden. Das Objekt blieb unverändert.</string>
+    <string name="DrillUnavailable">Wähle zuerst genau ein Objekt aus.</string>
+    <string name="DrillErrorRange">Durchmesser 0,1–200 mm, Tiefe 0,1–1000 mm.</string>
 </resources>

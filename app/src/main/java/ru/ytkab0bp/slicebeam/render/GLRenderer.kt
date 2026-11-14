@@ -36,8 +36,11 @@ import ru.ytkab0bp.slicebeam.slic3r.PaintSession
 import ru.ytkab0bp.slicebeam.slic3r.Slic3rUtils
 import ru.ytkab0bp.slicebeam.theme.ThemesRepo
 import ru.ytkab0bp.slicebeam.utils.DoubleMatrix
+import ru.ytkab0bp.slicebeam.utils.DrillPlacement
+import ru.ytkab0bp.slicebeam.utils.DrillSpec
 import ru.ytkab0bp.slicebeam.utils.FillBedPlanner
 import ru.ytkab0bp.slicebeam.utils.Prefs
+import ru.ytkab0bp.slicebeam.utils.PrimitiveStlWriter
 import ru.ytkab0bp.slicebeam.utils.Vec3d
 import ru.ytkab0bp.slicebeam.utils.ViewUtils
 import ru.ytkab0bp.slicebeam.view.GLView
@@ -47,6 +50,9 @@ internal const val MODEL_EDIT_STALE_SELECTION = -2
 internal const val MODEL_EDIT_SURFACE_NEEDS_SIMPLIFICATION = -3
 internal const val MODEL_EDIT_OPERATION_FAILED = -4
 internal const val MODEL_EDIT_ROLLBACK_FAILED = -5
+// CADslicebuilder drill results. Native Boolean statuses (-1..-7) pass through unchanged, so these stay clear of them.
+internal const val MODEL_DRILL_STALE_SELECTION = -100
+internal const val MODEL_DRILL_FAILED = -101
 
 class GLRenderer(glView:GLView):GLSurfaceView.Renderer {
 var camera = Camera()
@@ -71,6 +77,7 @@ set(model) {
 field = model
 surfacePlacementTargetObject = -1
 surfacePlacementSelection = null
+surfaceDrillSpec = null
 if (previewPaletteModel !== model) {
     previewPaletteModel = null
     previewPalette = null
@@ -106,6 +113,7 @@ private val selectedObjects = LinkedHashSet<Int>()
 @Volatile private var surfacePlacementTargetObject = -1
 private var surfacePlacementSelection: ModelSelectionSnapshot? = null
 private var surfacePlacementBooleanOperation: BooleanOperation? = null
+private var surfaceDrillSpec: DrillSpec? = null
 val isSurfacePlacementActive: Boolean
     get() = surfacePlacementTargetObject >= 0
 private var selX:Double = 0.toDouble()
@@ -681,6 +689,107 @@ internal fun cancelSurfacePlacement() {
     surfacePlacementTargetObject = -1
     surfacePlacementSelection = null
     surfacePlacementBooleanOperation = null
+    surfaceDrillSpec = null
+}
+
+/** CADslicebuilder: starts a tap workflow that drills a hole into the single selected object. */
+internal fun beginSurfaceDrill(
+    targetIndex: Int,
+    spec: DrillSpec,
+    expectedSelection: ModelSelectionSnapshot? = null,
+): Int {
+    cancelSurfacePlacement()
+    val activeModel = model ?: return 0
+    if (!spec.isValid()) return 0
+    if (expectedSelection != null && !isSelectionSnapshotCurrent(expectedSelection)) return MODEL_EDIT_STALE_SELECTION
+    if (targetIndex !in 0 until activeModel.objectsCount) return 0
+    if (!LargeModelPick.canUsePreciseSurfaceTools(activeModel.getTriangleCount(targetIndex))) {
+        return MODEL_EDIT_SURFACE_NEEDS_SIMPLIFICATION
+    }
+    val selected = selectedObjectIndices()
+    if (selected.size != 1 || selected[0] != targetIndex || isInEmbossMode || isInMeasureMode || isPaintMode) return 0
+    surfacePlacementSelection = expectedSelection ?: captureSelectionSnapshot() ?: return 0
+    surfacePlacementTargetObject = targetIndex
+    surfacePlacementBooleanOperation = null
+    surfaceDrillSpec = spec
+    return 1
+}
+
+/**
+ * CADslicebuilder: cuts a cylindrical hole at a tapped surface point, perpendicular to that surface.
+ * Returns the index of the resulting object, [MODEL_DRILL_STALE_SELECTION], [MODEL_DRILL_FAILED],
+ * or the negative status of the native Boolean. The target is left unchanged on every failure.
+ */
+internal fun drillTargetAtSurface(
+    targetIndex: Int,
+    position: Vec3d,
+    normal: Vec3d,
+    spec: DrillSpec,
+    toolDirectory: java.io.File,
+    expectedSelection: ModelSelectionSnapshot? = surfacePlacementSelection,
+): Int {
+    try {
+        val activeModel = model ?: return MODEL_DRILL_FAILED
+        if (expectedSelection != null && !isSelectionSnapshotCurrent(expectedSelection)) return MODEL_DRILL_STALE_SELECTION
+        if (!spec.isValid() || targetIndex !in 0 until activeModel.objectsCount) return MODEL_DRILL_FAILED
+        val normalLength = kotlin.math.sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z)
+        if (!normalLength.isFinite() || normalLength <= 1e-9) return MODEL_DRILL_FAILED
+        val nx = normal.x / normalLength
+        val ny = normal.y / normalLength
+        val nz = normal.z / normalLength
+        val min = Vec3d()
+        val max = Vec3d()
+        activeModel.getBoundingBoxExact(targetIndex, min, max)
+        val sizeX = max.x - min.x
+        val sizeY = max.y - min.y
+        val sizeZ = max.z - min.z
+        val diagonal = kotlin.math.sqrt(sizeX * sizeX + sizeY * sizeY + sizeZ * sizeZ)
+        if (!diagonal.isFinite() || diagonal <= 0.0) return MODEL_DRILL_FAILED
+        val toolHeight = DrillPlacement.toolHeight(spec, diagonal)
+        val center = DrillPlacement.toolCenter(position.x, position.y, position.z, nx, ny, nz, toolHeight)
+        val objectCountBefore = activeModel.objectsCount
+        val toolFile = java.io.File(toolDirectory, "cadslicebuilder-drill-" + System.nanoTime() + ".stl")
+        var toolModel: Model? = null
+        var result = MODEL_DRILL_FAILED
+        try {
+            PrimitiveStlWriter.writeAxisCylinder(toolFile, spec.diameterMm / 2.0, toolHeight, nx, ny, nz)
+            val loaded = Model(toolFile)
+            toolModel = loaded
+            if (loaded.objectsCount >= 1) {
+                activeModel.addObject(loaded, 0)
+                if (activeModel.objectsCount == objectCountBefore + 1) {
+                    val toolIndex = objectCountBefore
+                    // The importer may re-centre the mesh, so seat the tool by its bounding-box centre.
+                    activeModel.getBoundingBoxExact(toolIndex, min, max)
+                    activeModel.translate(
+                        toolIndex,
+                        center[0] - (min.x / 2.0 + max.x / 2.0),
+                        center[1] - (min.y / 2.0 + max.y / 2.0),
+                        center[2] - (min.z / 2.0 + max.z / 2.0),
+                    )
+                    val status = activeModel.booleanObjects(targetIndex, toolIndex, BooleanOperation.DIFFERENCE)
+                    result = if (status >= 0 || status in -7..-1) status else MODEL_DRILL_FAILED
+                }
+            }
+        } catch (error: Throwable) {
+            Log.e("GLRenderer", "Drill failed; target left unchanged", error)
+            result = MODEL_DRILL_FAILED
+        } finally {
+            // A failed Boolean keeps its inputs, so the temporary tool is still the last object.
+            if (result < 0 && activeModel.objectsCount == objectCountBefore + 1) {
+                runCatching { activeModel.deleteObject(objectCountBefore) }
+            }
+            runCatching { toolModel?.release() }
+            runCatching { toolFile.delete() }
+        }
+        if (result >= 0) {
+            resetGlModels()
+            setSelectedObject(result)
+        }
+        return result
+    } finally {
+        cancelSurfacePlacement()
+    }
 }
 
 /** Commits a surface-tap placement while keeping the moving group as one printable multipart object. */
@@ -2473,6 +2582,17 @@ if (placementTarget >= 0) {
     if (raycastObjectIndex(x, y) != placementTarget || placementTarget !in glModels.indices) return true
     glModels[placementTarget].raycaster.raycast(this, raycastHits, x, y)
     val hit = preciseSurfaceHit() ?: return true
+    val drillSpec = surfaceDrillSpec
+    if (drillSpec != null) {
+        // CADslicebuilder: a hole may enter through any face, including downward-facing ones.
+        surfacePlacementTargetObject = -1
+        SliceBeam.EVENT_BUS.fireEvent(
+            ru.ytkab0bp.slicebeam.events.ObjectSurfaceDrillTapEvent(
+                placementTarget, Vec3d(hit.position), Vec3d(hit.normal), drillSpec,
+            ),
+        )
+        return true
+    }
     if (hit.normal.z < -1e-6) {
         SliceBeam.EVENT_BUS.fireEvent(ru.ytkab0bp.slicebeam.events.NeedSnackbarEvent(R.string.ModelSurfacePlacementNeedsUpwardFace))
         return true

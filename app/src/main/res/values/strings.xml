@@ -1487,4 +1487,36 @@
     <string name="WorkspaceFilamentButtonDescription">Model filament colors, %1$d slots</string>
     <string name="WorkspaceToolsOpen">Tool menu open</string>
     <string name="WorkspaceToolsClosed">Tool menu closed</string>
+
+    <!-- CADslicebuilder: basic shapes and drill -->
+    <string name="PrimitiveMenu">Basic shape</string>
+    <string name="PrimitiveTitle">Create basic shape</string>
+    <string name="PrimitiveBox">Box</string>
+    <string name="PrimitiveCylinder">Cylinder</string>
+    <string name="PrimitiveSphere">Sphere</string>
+    <string name="PrimitiveCone">Cone</string>
+    <string name="PrimitiveTube">Tube</string>
+    <string name="PrimitiveSizeX">Length X (mm)</string>
+    <string name="PrimitiveSizeY">Width Y (mm)</string>
+    <string name="PrimitiveHeight">Height Z (mm)</string>
+    <string name="PrimitiveDiameter">Diameter (mm)</string>
+    <string name="PrimitiveBottomDiameter">Bottom diameter (mm)</string>
+    <string name="PrimitiveTopDiameter">Top diameter (mm) · 0 = point</string>
+    <string name="PrimitiveOuterDiameter">Outer diameter (mm)</string>
+    <string name="PrimitiveInnerDiameter">Inner diameter (mm)</string>
+    <string name="PrimitiveCreate">Create</string>
+    <string name="PrimitiveErrorRange">Enter values from 0.1 to 1000 mm.</string>
+    <string name="PrimitiveErrorTube">The inner diameter must be at least 0.2 mm smaller than the outer diameter.</string>
+    <string name="PrimitiveFailed">The shape could not be created.</string>
+    <string name="ModelMenuDrill">Drill hole</string>
+    <string name="DrillTitle">Drill hole</string>
+    <string name="DrillHelp">Enter the size, then tap the surface of the selected object. The hole is cut perpendicular to that surface.</string>
+    <string name="DrillDepth">Depth (mm)</string>
+    <string name="DrillThrough">Through the whole part</string>
+    <string name="DrillStart">Continue</string>
+    <string name="DrillInstruction">Tap the spot on the selected object where the hole should go.</string>
+    <string name="DrillDone">Hole created</string>
+    <string name="DrillFailed">The hole could not be cut. The object was left unchanged.</string>
+    <string name="DrillUnavailable">Select exactly one object first.</string>
+    <string name="DrillErrorRange">Diameter 0.1–200 mm, depth 0.1–1000 mm.</string>
 </resources>

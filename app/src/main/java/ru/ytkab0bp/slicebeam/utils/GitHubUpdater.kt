@@ -18,6 +18,9 @@ object GitHubUpdater {
     private const val LATEST_RELEASE = "https://api.github.com/repos/Exa201/OrkanSlicer/releases/latest"
     private const val RELEASE_ASSET_PREFIX = "https://github.com/Exa201/OrkanSlicer/releases/download/"
     private const val MAX_APK_BYTES = 300L * 1024 * 1024
+    // CADslicebuilder: upstream OrkanSlicer releases cannot update this app (different
+    // application ID), so the release check and its background APK download stay off.
+    private const val UPSTREAM_UPDATES_ENABLED = false
     private const val PREFS = "github_updater"
     private const val KEY_LAST_CHECKED = "last_checked_at"
     private const val KEY_DOWNLOAD_ID = "download_id"
@@ -28,6 +31,7 @@ object GitHubUpdater {
 
     /** Checks at launch, throttled to avoid exhausting GitHub's unauthenticated API limit. */
     fun checkAtAppStart(context: Context) {
+        if (!UPSTREAM_UPDATES_ENABLED) return
         val appContext = context.applicationContext
         try {
             val prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -44,6 +48,10 @@ object GitHubUpdater {
 
     /** Manual check from the About page, which always bypasses the startup throttle. */
     fun check(activity: Activity, status: (String) -> Unit) {
+        if (!UPSTREAM_UPDATES_ENABLED) {
+            status("Die Update-Prüfung ist in CADslicebuilder abgeschaltet. Neue Versionen kommen über den eigenen Build.")
+            return
+        }
         checkForUpdate(activity.applicationContext) { message ->
             if (!activity.isFinishing && !activity.isDestroyed) status(message)
         }

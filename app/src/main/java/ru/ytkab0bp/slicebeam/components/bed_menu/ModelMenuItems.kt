@@ -129,6 +129,9 @@ internal class ModelMenuItems(
             BedComposeMenuAction(R.string.ModelMenuBoolean, R.drawable.square_stack_up_outline_28, { anchor ->
                 showBooleanDialog(anchor)
             }, enabled = selectedCount >= 2),
+            BedComposeMenuAction(R.string.ModelMenuDrill, R.drawable.wrench_outline_28, { anchor ->
+                showDrillDialog(anchor)
+            }, enabled = selectedCount == 1),
             BedComposeMenuAction(R.string.ModelMenuFillBed, R.drawable.picture_stack_outline_28, { anchor ->
                 fragment.glView!!.fillBedWithSelectedModel { addedCopies ->
                     if (addedCopies > 0) fragment.updateModel()
@@ -435,6 +438,49 @@ internal class ModelMenuItems(
             val names = targetIndices.map { snapshot.model.getObjectName(it) }
             ViewUtils.postOnMainThread {
                 if (fragment.canShowWorkspaceComposeDialog()) onCaptured(snapshot, targetIndices, names)
+            }
+        }
+    }
+
+    /** CADslicebuilder: asks for the hole size, then arms a surface tap on the selected object. */
+    private fun showDrillDialog(anchor: android.view.View) {
+        val glView = fragment.glView ?: return
+        glView.queueEvent {
+            val renderer = glView.renderer
+            val model = renderer.model ?: return@queueEvent
+            val snapshot = renderer.captureSelectionSnapshot() ?: return@queueEvent
+            val selected = renderer.selectedObjectIndices()
+            if (selected.size != 1) {
+                ViewUtils.postOnMainThread {
+                    SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.DrillUnavailable))
+                }
+                return@queueEvent
+            }
+            val targetIndex = selected[0]
+            val targetName = model.getObjectName(targetIndex)
+
+            ViewUtils.postOnMainThread {
+                if (!fragment.canShowWorkspaceComposeDialog()) return@postOnMainThread
+                val displayTargetName = targetName
+                    ?: anchor.context.getString(R.string.MenuFileObjectNumber, targetIndex + 1)
+                fragment.showWorkspaceComposeDialog { dismiss ->
+                    DrillDialog(
+                        targetName = displayTargetName,
+                        onDismiss = dismiss,
+                        onStart = { spec ->
+                            dismiss()
+                            glView.beginSurfaceDrill(targetIndex, spec, snapshot) { started ->
+                                val message = when (started) {
+                                    1 -> R.string.DrillInstruction
+                                    MODEL_EDIT_STALE_SELECTION -> R.string.ModelBooleanSelectionChanged
+                                    MODEL_EDIT_SURFACE_NEEDS_SIMPLIFICATION -> R.string.ModelSurfacePlacementNeedsSimplification
+                                    else -> R.string.DrillUnavailable
+                                }
+                                SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(message))
+                            }
+                        },
+                    )
+                }
             }
         }
     }

@@ -789,6 +789,23 @@ fun onObjectSurfacePlacementTap(event: ObjectSurfacePlacementTapEvent) {
         }
     }
 }
+/** CADslicebuilder: completes the drill action after the user tapped the target surface. */
+@EventHandler(runOnMainThread = true)
+fun onObjectSurfaceDrillTap(event: ru.ytkab0bp.slicebeam.events.ObjectSurfaceDrillTapEvent) {
+    val viewport = glView ?: return
+    viewport.drillTargetAtSurface(event.targetObjectIndex, event.position, event.normal, event.spec) { result ->
+        if (result >= 0) {
+            updateModel()
+            SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.DrillDone))
+        } else if (result == ru.ytkab0bp.slicebeam.render.MODEL_DRILL_STALE_SELECTION) {
+            SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.ModelSelectionChanged))
+        } else {
+            val specificMessage =
+                ru.ytkab0bp.slicebeam.components.bed_menu.ModelBooleanFailureMessage.resourceFor(result)
+            SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(specificMessage ?: R.string.DrillFailed))
+        }
+    }
+}
 @EventHandler(runOnMainThread = true)
 fun onModelGeometryChanged(event: ModelGeometryChangedEvent) {
     updateModel()
