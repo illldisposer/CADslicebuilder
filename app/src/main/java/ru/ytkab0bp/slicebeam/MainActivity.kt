@@ -444,6 +444,11 @@ catch (e:IOException) {
 throw RuntimeException(e)
 }
 }
+else if (requestCode == MainActivity.REQUEST_CODE_OPEN_DRILL_TOOL)
+{
+val uri = data?.getData()
+if (uri != null) loadDrillToolFile(uri)
+}
 else if (requestCode == MainActivity.REQUEST_CODE_OPEN_FILE)
 {
 val selectedFiles = ArrayList<Uri>()
@@ -2017,6 +2022,43 @@ private fun probeStepContent(uri:Uri, onResult:(Boolean)->Unit) {
         }
     }
 }
+/** CADslicebuilder: copies a picked STL/OBJ as "Bohrung_<name>" and loads it as a drill tool. */
+private fun loadDrillToolFile(uri: Uri) {
+    val displayName = IOUtils.getDisplayName(uri) ?: "Bohrkoerper.stl"
+    val lower = displayName.lowercase(Locale.ROOT)
+    val extension = when {
+        lower.endsWith(".stl") -> ".stl"
+        lower.endsWith(".obj") -> ".obj"
+        else -> null
+    }
+    if (extension == null) {
+        showFileOperationError(getString(R.string.MenuFileOpenFileFailed), getString(R.string.DrillToolWrongType))
+        return
+    }
+    val stem = displayName.substring(0, displayName.length - extension.length)
+        .replace(Regex("[^A-Za-z0-9._-]+"), "_").trim('_').ifEmpty { "Bohrkoerper" }
+    val directory = File(cacheDir, "drill-tool-import/" + System.currentTimeMillis())
+    val target = File(directory, ru.ytkab0bp.slicebeam.utils.DrillSpec.TOOL_PREFIX + "STL_" + stem + extension)
+    IOUtils.IO_POOL.execute {
+        try {
+            if (!directory.mkdirs() && !directory.isDirectory) throw IOException("Ordner konnte nicht angelegt werden.")
+            val input = contentResolver.openInputStream(uri) ?: throw FileNotFoundException(uri.toString())
+            input.use { source -> FileOutputStream(target).use { out -> source.copyTo(out, 64 * 1024) } }
+            ViewUtils.postOnMainThread {
+                runInWorkspaceBed {
+                    val bed = navigationDelegate.getCurrentFragment() as? BedFragment ?: return@runInWorkspaceBed
+                    bed.loadModel(target)
+                    SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.DrillToolLoaded))
+                }
+            }
+        } catch (error: Exception) {
+            Log.e("MainActivity", "Could not load drill tool", error)
+            ViewUtils.postOnMainThread {
+                showFileOperationError(getString(R.string.MenuFileOpenFileFailed), error.message ?: "")
+            }
+        }
+    }
+}
 private fun loadMultipleStlFiles(files:List<Uri>) {
 if (files.isEmpty()) return
 val tag = UUID.randomUUID().toString()
@@ -2278,6 +2320,9 @@ val REQUEST_CODE_CONVERTER_ROOT_FIRST_LAUNCH = 12
 val REQUEST_CODE_CONVERTER_ROOT_SETTINGS = 13
 @JvmField
 val REQUEST_CODE_CONVERTER_ROOT_SAVE = 14
+/** CADslicebuilder: STL/OBJ picked to be used as a drill tool. */
+@JvmField
+val REQUEST_CODE_OPEN_DRILL_TOOL = 16
 private val ACTIVITY_RESULT_REQUEST_CODES = intArrayOf(
     REQUEST_CODE_OPEN_FILE,
     REQUEST_CODE_EXPORT_GCODE,
@@ -2291,6 +2336,7 @@ private val ACTIVITY_RESULT_REQUEST_CODES = intArrayOf(
     REQUEST_CODE_CONVERTER_ROOT_FIRST_LAUNCH,
     REQUEST_CODE_CONVERTER_ROOT_SETTINGS,
     REQUEST_CODE_CONVERTER_ROOT_SAVE,
+    REQUEST_CODE_OPEN_DRILL_TOOL,
     ru.ytkab0bp.slicebeam.components.KromacutEditorMenu.REQUEST_CODE_FILE,
 )
 private val STEP_DIALOG_HOST_RETRY_DELAY_MS = 100L

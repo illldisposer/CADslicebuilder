@@ -3,6 +3,7 @@ package ru.ytkab0bp.slicebeam.components.bed_menu
 import android.widget.Toast
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.SliceBeam
+import ru.ytkab0bp.slicebeam.launchAppActivityResult
 import ru.ytkab0bp.slicebeam.events.NeedSnackbarEvent
 import ru.ytkab0bp.slicebeam.fragment.BedFragment
 import ru.ytkab0bp.slicebeam.utils.ViewUtils
@@ -458,10 +459,6 @@ internal class ModelMenuItems(
 
             ViewUtils.postOnMainThread {
                 if (!fragment.canShowWorkspaceComposeDialog()) return@postOnMainThread
-                if (targetIndex == null && pending == 0) {
-                    SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.DrillUnavailable))
-                    return@postOnMainThread
-                }
                 val displayTargetName = targetIndex?.let { index ->
                     targetName ?: anchor.context.getString(R.string.MenuFileObjectNumber, index + 1)
                 }
@@ -498,6 +495,17 @@ internal class ModelMenuItems(
                                     else -> NeedSnackbarEvent(R.string.DrillDone)
                                 }
                                 SliceBeam.EVENT_BUS.fireEvent(event)
+                            }
+                        },
+                        onImportTool = {
+                            dismiss()
+                            val activity = fragment.getContext() as? android.app.Activity
+                            if (activity != null) {
+                                val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+                                    addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                                    type = "*/*"
+                                }
+                                activity.launchAppActivityResult(intent, ru.ytkab0bp.slicebeam.MainActivity.REQUEST_CODE_OPEN_DRILL_TOOL)
                             }
                         },
                         onDiscard = {

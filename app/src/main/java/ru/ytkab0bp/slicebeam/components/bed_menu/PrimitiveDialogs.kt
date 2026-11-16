@@ -212,6 +212,7 @@ internal fun DrillDialog(
     onStart: (DrillSpec) -> Unit,
     onApply: () -> Unit,
     onDiscard: () -> Unit,
+    onImportTool: () -> Unit = {},
 ) {
     var kind by remember { mutableStateOf(DrillKind.PLAIN) }
     var sizeIndex by remember { mutableStateOf(2) }
@@ -257,6 +258,10 @@ internal fun DrillDialog(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("drill-discard"),
                     ) { Text(stringResource(R.string.DrillDiscard)) }
                 }
+                TextButton(
+                    onClick = onImportTool,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("drill-import-tool"),
+                ) { Text(stringResource(R.string.DrillImportTool)) }
                 if (targetName == null) {
                     Text(
                         stringResource(R.string.DrillSelectTargetHint),

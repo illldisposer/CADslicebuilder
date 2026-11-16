@@ -1654,4 +1654,9 @@
     <string name="DrillPitch">Steigung (mm)</string>
     <string name="DrillClearance">Radiales Spiel (mm)</string>
     <string name="DrillSmallThreadHint">Gewinde unter M4 werden mit 0,4-mm-Düse ungenau. Kernloch oder Gewindeeinsatz ist zuverlässiger.</string>
+
+    <!-- CADslicebuilder: Bohrkörper aus Datei -->
+    <string name="DrillImportTool">STL als Bohrkörper laden …</string>
+    <string name="DrillToolLoaded">Bohrkörper geladen. Ausrichten, dann Bohrung öffnen und Bohren tippen.</string>
+    <string name="DrillToolWrongType">Als Bohrkörper gehen nur STL- oder OBJ-Dateien.</string>
 </resources>

@@ -824,14 +824,12 @@ internal fun pendingDrillToolCount(): Int {
 }
 
 /**
- * CADslicebuilder: cuts every placed drill tool out of the parts it overlaps.
- * Returns how many tools were cut (>= 0) or a negative native Boolean status of the first failure;
- * tools that overlap no part stay in place. GL thread only.
+ * CADslicebuilder: cuts every placed drill tool out of every part it overlaps. Each part gets its
+ * own copy of the tool, so separate parts (e.g. two halves) stay separate and each keeps its share
+ * of the hole. Returns [tools used, first native failure (0 = none), tools left over]. GL thread only.
  */
 internal fun applyDrillTools(): IntArray {
     val activeModel = model ?: return intArrayOf(0, 0, 0)
-    var cut = 0
-    var failure = 0
     val min = Vec3d()
     val max = Vec3d()
     fun bounds(index: Int): DoubleArray {
@@ -840,36 +838,77 @@ internal fun applyDrillTools(): IntArray {
     }
     fun overlaps(a: DoubleArray, b: DoubleArray): Boolean =
         a[0] <= b[3] && b[0] <= a[3] && a[1] <= b[4] && b[1] <= a[4] && a[2] <= b[5] && b[2] <= a[5]
-    val skippedTargets = HashSet<String>()
+    fun key(index: Int): String {
+        val box = bounds(index)
+        return activeModel.getObjectName(index).orEmpty() + "|" +
+            box.joinToString(",") { String.format(java.util.Locale.ROOT, "%.3f", it) }
+    }
+    fun isTool(index: Int) = DrillSpec.isToolName(activeModel.getObjectName(index))
+    var failure = 0
+    val processedTargets = HashSet<String>()
+    val usedTools = HashSet<String>()
     var guard = 0
-    while (guard++ < 200) {
+    while (guard++ < 500) {
         val count = activeModel.objectsCount
-        val tools = (0 until count).filter { DrillSpec.isToolName(activeModel.getObjectName(it)) }
+        val tools = (0 until count).filter(::isTool)
         if (tools.isEmpty()) break
-        var done = false
-        for (target in 0 until count) {
-            if (target in tools) continue
-            val key = target.toString() + ":" + activeModel.getObjectName(target)
-            if (key in skippedTargets) continue
-            val targetBounds = bounds(target)
-            val hits = tools.filter { overlaps(targetBounds, bounds(it)) }
-            if (hits.isEmpty()) continue
-            val status = activeModel.booleanObjects((listOf(target) + hits).toIntArray(), BooleanOperation.DIFFERENCE)
-            if (status >= 0) {
-                cut += hits.size
-            } else {
-                if (failure == 0) failure = status
-                skippedTargets.add(key)
+        var target = -1
+        var hits: List<Int> = emptyList()
+        for (index in 0 until count) {
+            if (isTool(index) || key(index) in processedTargets) continue
+            val targetBounds = bounds(index)
+            val overlapping = tools.filter { overlaps(targetBounds, bounds(it)) }
+            if (overlapping.isNotEmpty()) {
+                target = index
+                hits = overlapping
+                break
             }
-            done = true
-            break
         }
-        if (!done) break
+        if (target < 0) break
+        val targetKey = key(target)
+        val hitKeys = hits.map(::key)
+        // Copy the tools; the native Boolean consumes its operands.
+        val firstCopy = activeModel.objectsCount
+        for (tool in hits) {
+            val holder = Model()
+            try {
+                holder.addObject(activeModel, tool)
+                activeModel.addObject(holder, 0)
+            } finally {
+                holder.release()
+            }
+        }
+        val copies = (firstCopy until activeModel.objectsCount).toList()
+        if (copies.size != hits.size) {
+            for (index in copies.reversed()) runCatching { activeModel.deleteObject(index) }
+            if (failure == 0) failure = MODEL_DRILL_FAILED
+            processedTargets.add(targetKey)
+            continue
+        }
+        val status = activeModel.booleanObjects((listOf(target) + copies).toIntArray(), BooleanOperation.DIFFERENCE)
+        if (status >= 0) {
+            usedTools.addAll(hitKeys)
+            processedTargets.add(key(status))
+        } else {
+            if (failure == 0) failure = status
+            processedTargets.add(targetKey)
+            // A failed Boolean keeps its inputs; drop the copies again.
+            for (index in activeModel.objectsCount - 1 downTo firstCopy) {
+                runCatching { activeModel.deleteObject(index) }
+            }
+        }
+    }
+    var used = 0
+    for (index in activeModel.objectsCount - 1 downTo 0) {
+        if (isTool(index) && key(index) in usedTools) {
+            activeModel.deleteObject(index)
+            used++
+        }
     }
     val remaining = pendingDrillToolCount()
     activeModel.resetBoundingBox()
     resetGlModels()
-    return intArrayOf(cut, failure, remaining)
+    return intArrayOf(used, failure, remaining)
 }
 
 /** Commits a surface-tap placement while keeping the moving group as one printable multipart object. */
