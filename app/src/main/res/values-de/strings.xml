@@ -1657,7 +1657,7 @@
 
     <!-- CADslicebuilder: Bohrkörper aus Datei -->
     <string name="DrillImportTool">STL als Bohrkörper laden …</string>
-    <string name="DrillToolLoaded">Bohrkörper geladen und auf 102 % vergrößert, damit das echte Teil passt. Ausrichten, dann Bohrung öffnen und Bohren tippen.</string>
+    <string name="DrillToolLoaded">Bohrkörper geladen und auf 102 %% vergrößert, damit das echte Teil passt. Ausrichten, dann Bohrung öffnen und Bohren tippen.</string>
     <string name="DrillToolWrongType">Als Bohrkörper gehen nur STL- oder OBJ-Dateien.</string>
 
     <!-- CADslicebuilder: feste Maßlinien -->
