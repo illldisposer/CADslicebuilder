@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
@@ -801,6 +802,27 @@ canvas.restore()
 override fun draw(canvas:Canvas) {
 super.draw(canvas)
 drawOverlay(canvas, false)
+drawDimensionLabels(canvas)
+}
+private val dimensionTextPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG)
+private val dimensionBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+private val dimensionRect = android.graphics.RectF()
+/** CADslicebuilder: text labels of pinned dimensions, positioned by the renderer. */
+private fun drawDimensionLabels(canvas: Canvas) {
+    val labels = renderer.dimensionLabels
+    if (labels.isEmpty()) return
+    dimensionTextPaint.textSize = ViewUtils.dp(13).toFloat()
+    dimensionTextPaint.color = Color.BLACK
+    dimensionTextPaint.typeface = Typeface.DEFAULT_BOLD
+    dimensionBackgroundPaint.color = Color.rgb(255, 199, 26)
+    val pad = ViewUtils.dp(4).toFloat()
+    for (label in labels) {
+        val width = dimensionTextPaint.measureText(label.text)
+        val height = dimensionTextPaint.textSize
+        dimensionRect.set(label.x - width / 2f - pad, label.y - height / 2f - pad, label.x + width / 2f + pad, label.y + height / 2f + pad)
+        canvas.drawRoundRect(dimensionRect, pad, pad, dimensionBackgroundPaint)
+        canvas.drawText(label.text, label.x - width / 2f, label.y + height / 2f - dimensionTextPaint.descent() / 2f, dimensionTextPaint)
+    }
 }
 fun snapshotBitmap():Bitmap {
 val w = getWidth()

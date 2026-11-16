@@ -1270,6 +1270,114 @@ this.gcodeResult = result
 measurePointA = null
 measurePointB = null
 }
+
+/** CADslicebuilder: a measurement that stays visible on the plate. Coordinates in mm. */
+class PinnedDimension(val ax: Double, val ay: Double, val az: Double, val bx: Double, val by: Double, val bz: Double) {
+    fun length(): Double {
+        val dx = bx - ax; val dy = by - ay; val dz = bz - az
+        return kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
+    }
+}
+
+/** On-screen label of a pinned dimension, produced on the GL thread for the overlay. */
+class DimensionLabel(val x: Float, val y: Float, val text: String)
+
+@Volatile var pinnedDimensions: List<PinnedDimension> = emptyList()
+@Volatile var dimensionLabels: List<DimensionLabel> = emptyList()
+private var pinnedDimensionPointModel: GLModel? = null
+
+/** Pins the current two measure points as a permanent dimension. Returns false without two points. */
+@Synchronized fun pinCurrentMeasurement(): Boolean {
+    val a = measurePointA ?: return false
+    val b = measurePointB ?: return false
+    pinnedDimensions = pinnedDimensions + PinnedDimension(a.x, a.y, a.z, b.x, b.y, b.z)
+    return true
+}
+
+private fun drawPinnedDimensions() {
+    val dimensions = pinnedDimensions
+    if (dimensions.isEmpty()) {
+        if (dimensionLabels.isNotEmpty()) {
+            dimensionLabels = emptyList()
+            glView.postInvalidate()
+        }
+        return
+    }
+    val vertices = FloatArray(dimensions.size * 6)
+    for ((i, d) in dimensions.withIndex()) {
+        val o = i * 6
+        vertices[o] = d.ax.toFloat(); vertices[o + 1] = d.ay.toFloat(); vertices[o + 2] = d.az.toFloat()
+        vertices[o + 3] = d.bx.toFloat(); vertices[o + 4] = d.by.toFloat(); vertices[o + 5] = d.bz.toFloat()
+    }
+    val buffer = java.nio.ByteBuffer.allocateDirect(vertices.size * 4)
+        .order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer()
+    buffer.put(vertices).position(0)
+    val viewMatrix = camera.getViewModelMatrix()
+    val flat = shadersManager!!.get(GLShadersManager.SHADER_FLAT)
+    val depth = glIsEnabled(GL_DEPTH_TEST)
+    glDisable(GL_DEPTH_TEST)
+    flat.startUsing()
+    flat.setUniformMatrix4fv("view_model_matrix", viewMatrix)
+    flat.setUniformMatrix4fv("projection_matrix", projectionMatrix)
+    flat.setUniform4f("uniform_color", 1.0f, 0.78f, 0.1f, 1.0f)
+    glLineWidth((ViewUtils.dp(3.0f)).toFloat())
+    val posLoc = flat.getAttribLocation("position")
+    glEnableVertexAttribArray(posLoc)
+    glVertexAttribPointer(posLoc, 3, GL_FLOAT, false, 0, buffer)
+    glDrawArrays(GL_LINES, 0, dimensions.size * 2)
+    glDisableVertexAttribArray(posLoc)
+    flat.stopUsing()
+    if (depth) glEnable(GL_DEPTH_TEST)
+
+    if (pinnedDimensionPointModel == null) {
+        pinnedDimensionPointModel = GLModel()
+        pinnedDimensionPointModel!!.initBox(1.6f, 1.6f, 1.6f)
+    }
+    val shader = shadersManager!!.get(GLShadersManager.SHADER_GOURAUD_LIGHT)
+    shader.startUsing()
+    shader.setUniform("emission_factor", 0.6f)
+    shader.setUniformMatrix4fv("projection_matrix", projectionMatrix)
+    shader.setUniform("volume_mirrored", false)
+    for (d in dimensions) {
+        for (end in 0..1) {
+            DoubleMatrix.setIdentityM(modelMatrix, 0)
+            if (end == 0) DoubleMatrix.translateM(modelMatrix, 0, d.ax - 0.8, d.ay - 0.8, d.az - 0.8)
+            else DoubleMatrix.translateM(modelMatrix, 0, d.bx - 0.8, d.by - 0.8, d.bz - 0.8)
+            DoubleMatrix.multiplyMM(outModelMatrix, 0, viewMatrix, 0, modelMatrix, 0)
+            shader.setUniformMatrix4fv("view_model_matrix", outModelMatrix)
+            Slic3rUtils.calcViewNormalMatrix(viewMatrix, modelMatrix, normalMatrix)
+            shader.setUniformMatrix3fv("view_normal_matrix", normalMatrix)
+            pinnedDimensionPointModel!!.setColor(Color.rgb(255, 199, 26))
+            pinnedDimensionPointModel!!.render()
+        }
+    }
+    shader.stopUsing()
+
+    // Project the midpoints for the text overlay drawn by GLView.
+    val viewProjection = DoubleArray(16)
+    DoubleMatrix.multiplyMM(viewProjection, 0, projectionMatrix, 0, viewMatrix, 0)
+    val point = DoubleArray(4)
+    val clip = DoubleArray(4)
+    val labels = ArrayList<DimensionLabel>(dimensions.size)
+    for ((i, d) in dimensions.withIndex()) {
+        point[0] = (d.ax + d.bx) / 2.0; point[1] = (d.ay + d.by) / 2.0; point[2] = (d.az + d.bz) / 2.0; point[3] = 1.0
+        DoubleMatrix.multiplyMV(clip, 0, viewProjection, 0, point, 0)
+        if (clip[3] <= 1e-9) continue
+        val sx = ((clip[0] / clip[3]) * 0.5 + 0.5) * viewportWidth
+        val sy = (1.0 - ((clip[1] / clip[3]) * 0.5 + 0.5)) * viewportHeight
+        labels.add(DimensionLabel(sx.toFloat(), sy.toFloat(),
+            "${i + 1}: " + String.format(java.util.Locale.GERMANY, "%.2f mm", d.length())))
+    }
+    val previous = dimensionLabels
+    val changed = previous.size != labels.size || previous.indices.any {
+        previous[it].text != labels[it].text ||
+            kotlin.math.abs(previous[it].x - labels[it].x) > 0.5f || kotlin.math.abs(previous[it].y - labels[it].y) > 0.5f
+    }
+    if (changed) {
+        dimensionLabels = labels
+        glView.postInvalidate()
+    }
+}
 init{
 this.glView = glView
 }
@@ -1587,6 +1695,7 @@ bed!!.render(shadersManager!!, bottom, plateViewMatrix, projectionMatrix, 1f / c
 }
 drawPrimeTowerPreview(viewMatrix)
 drawMeasurePoints()
+drawPinnedDimensions()
 if (isViewerEnabled)
 {
 if (viewer == null)

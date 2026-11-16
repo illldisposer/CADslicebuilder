@@ -1557,4 +1557,19 @@
     <string name="DrillImportTool">Load STL as drill tool …</string>
     <string name="DrillToolLoaded">Drill tool loaded. Align it, then open Drill hole and tap Drill.</string>
     <string name="DrillToolWrongType">Only STL or OBJ files can be used as drill tools.</string>
+
+    <!-- CADslicebuilder: pinned dimensions -->
+    <string name="DimensionPin">Keep as dimension</string>
+    <string name="DimensionNeedTwoPoints">Tap two points first.</string>
+    <string name="DimensionEdit">Edit</string>
+    <string name="DimensionDelete">Delete</string>
+    <string name="DimensionDeleteAll">Delete all dimensions</string>
+    <string name="DimensionEditHelp">End points in millimetres on the plate. Change them to move or resize the dimension.</string>
+    <string name="DimensionInvalid">Enter a number in every field.</string>
+    <string name="DimensionAX">Start X (mm)</string>
+    <string name="DimensionAY">Start Y (mm)</string>
+    <string name="DimensionAZ">Start Z (mm)</string>
+    <string name="DimensionBX">End X (mm)</string>
+    <string name="DimensionBY">End Y (mm)</string>
+    <string name="DimensionBZ">End Z (mm)</string>
 </resources>

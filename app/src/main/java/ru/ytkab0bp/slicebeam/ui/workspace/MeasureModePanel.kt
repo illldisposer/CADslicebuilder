@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -31,6 +32,9 @@ import ru.ytkab0bp.slicebeam.view.GLView
 import ru.ytkab0bp.slicebeam.view.MeasureModeEventBridge
 import java.text.DecimalFormat
 import kotlin.math.abs
+import ru.ytkab0bp.slicebeam.render.GLRenderer
+import ru.ytkab0bp.slicebeam.components.GeneratorDimensionField
+import ru.ytkab0bp.slicebeam.utils.PrimitiveSpec
 
 internal data class MeasureReadout(
     val distance: Double,
@@ -60,6 +64,15 @@ internal fun MeasureModePanel(
     onExit: () -> Unit,
 ) {
     var points by remember(glView) { mutableStateOf(MeasurePointPair(null, null)) }
+    var pinned by remember(glView) { mutableStateOf(glView.renderer.pinnedDimensions) }
+    var editing by remember(glView) { mutableStateOf<Int?>(null) }
+    fun storePinned(next: List<GLRenderer.PinnedDimension>) {
+        pinned = next
+        glView.queueEvent {
+            glView.renderer.pinnedDimensions = next
+            glView.requestRender()
+        }
+    }
     val currentOnExit by rememberUpdatedState(onExit)
     val numberFormat = remember { DecimalFormat("0.##") }
 
@@ -106,6 +119,63 @@ internal fun MeasureModePanel(
                 value = readout?.deltaZ,
                 numberFormat = numberFormat,
             )
+
+            // CADslicebuilder: keep measurements visible as dimensions on the plate.
+            FilledTonalButton(
+                onClick = {
+                    glView.queueEvent {
+                        val added = glView.renderer.pinCurrentMeasurement()
+                        val next = glView.renderer.pinnedDimensions
+                        glView.requestRender()
+                        ru.ytkab0bp.slicebeam.utils.ViewUtils.postOnMainThread {
+                            pinned = next
+                            if (!added) SliceBeam.EVENT_BUS.fireEvent(
+                                ru.ytkab0bp.slicebeam.events.NeedSnackbarEvent(R.string.DimensionNeedTwoPoints),
+                            )
+                        }
+                    }
+                },
+                enabled = readout != null,
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 48.dp),
+                shape = RoundedCornerShape(12.dp),
+            ) { Text(stringResource(R.string.DimensionPin)) }
+            for ((index, dimension) in pinned.withIndex()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "${index + 1}: " + stringResource(R.string.MeasureValueMillimeters, numberFormat.format(dimension.length())),
+                        modifier = Modifier.weight(1f),
+                        fontSize = 14.sp,
+                    )
+                    androidx.compose.material3.TextButton(onClick = { editing = index }) {
+                        Text(stringResource(R.string.DimensionEdit))
+                    }
+                    androidx.compose.material3.TextButton(onClick = {
+                        storePinned(pinned.filterIndexed { i, _ -> i != index })
+                    }) { Text(stringResource(R.string.DimensionDelete)) }
+                }
+            }
+            if (pinned.isNotEmpty()) {
+                androidx.compose.material3.TextButton(
+                    onClick = { storePinned(emptyList()) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.DimensionDeleteAll)) }
+            }
+            editing?.let { index ->
+                val dimension = pinned.getOrNull(index)
+                if (dimension != null) {
+                    DimensionEditDialog(
+                        dimension = dimension,
+                        onDismiss = { editing = null },
+                        onSave = { updated ->
+                            editing = null
+                            storePinned(pinned.mapIndexed { i, d -> if (i == index) updated else d })
+                        },
+                    )
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
@@ -161,4 +231,56 @@ private fun MeasureValueRow(
             fontWeight = FontWeight.Medium,
         )
     }
+}
+
+/** CADslicebuilder: edit both end points of a pinned dimension in millimetres. */
+@Composable
+private fun DimensionEditDialog(
+    dimension: GLRenderer.PinnedDimension,
+    onDismiss: () -> Unit,
+    onSave: (GLRenderer.PinnedDimension) -> Unit,
+) {
+    fun f(v: Double) = PrimitiveSpec.formatNumber(v).replace('.', ',')
+    val labels = listOf(
+        R.string.DimensionAX, R.string.DimensionAY, R.string.DimensionAZ,
+        R.string.DimensionBX, R.string.DimensionBY, R.string.DimensionBZ,
+    )
+    var values by remember(dimension) {
+        mutableStateOf(listOf(dimension.ax, dimension.ay, dimension.az, dimension.bx, dimension.by, dimension.bz).map(::f))
+    }
+    var error by remember { mutableStateOf(false) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.DimensionEdit)) },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp)
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(stringResource(R.string.DimensionEditHelp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                for (i in labels.indices) {
+                    GeneratorDimensionField(label = labels[i], value = values[i], onValueChanged = { text ->
+                        values = values.mapIndexed { j, old -> if (j == i) text else old }
+                        error = false
+                    })
+                }
+                if (error) Text(stringResource(R.string.DimensionInvalid), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = {
+                val parsed = values.map { PrimitiveSpec.parseMillimetres(it) }
+                if (parsed.any { it == null }) {
+                    error = true
+                } else {
+                    val v = parsed.map { it!! }
+                    onSave(GLRenderer.PinnedDimension(v[0], v[1], v[2], v[3], v[4], v[5]))
+                }
+            }) { Text(stringResource(R.string.ActionDone)) }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+        },
+    )
 }
