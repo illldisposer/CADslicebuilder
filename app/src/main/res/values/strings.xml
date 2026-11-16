@@ -1555,7 +1555,7 @@
 
     <!-- CADslicebuilder: drill tool from file -->
     <string name="DrillImportTool">Load STL as drill tool …</string>
-    <string name="DrillToolLoaded">Drill tool loaded. Align it, then open Drill hole and tap Drill.</string>
+    <string name="DrillToolLoaded">Drill tool loaded and enlarged to 102 % so the real part fits. Align it, then open Drill hole and tap Drill.</string>
     <string name="DrillToolWrongType">Only STL or OBJ files can be used as drill tools.</string>
 
     <!-- CADslicebuilder: pinned dimensions -->

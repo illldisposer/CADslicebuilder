@@ -2047,8 +2047,19 @@ private fun loadDrillToolFile(uri: Uri) {
             ViewUtils.postOnMainThread {
                 runInWorkspaceBed {
                     val bed = navigationDelegate.getCurrentFragment() as? BedFragment ?: return@runInWorkspaceBed
-                    bed.loadModel(target)
-                    SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.DrillToolLoaded))
+                    // Oversize the tool slightly so the real part (bolt, pin) fits the printed hole.
+                    bed.loadModel(target, false, 1, BedFragment.ModelLoadCallback { loaded, first, added ->
+                        for (index in first until first + added) {
+                            loaded.scale(index, DRILL_TOOL_OVERSIZE, DRILL_TOOL_OVERSIZE, DRILL_TOOL_OVERSIZE)
+                        }
+                        loaded.resetBoundingBox()
+                        bed.glView?.renderer?.resetGlModels()
+                        bed.glView?.requestRender()
+                        ViewUtils.postOnMainThread {
+                            bed.updateModel()
+                            SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.DrillToolLoaded))
+                        }
+                    })
                 }
             }
         } catch (error: Exception) {
@@ -2323,6 +2334,8 @@ val REQUEST_CODE_CONVERTER_ROOT_SAVE = 14
 /** CADslicebuilder: STL/OBJ picked to be used as a drill tool. */
 @JvmField
 val REQUEST_CODE_OPEN_DRILL_TOOL = 16
+/** CADslicebuilder: drill tools loaded from a file are enlarged to 102 % for a sliding fit. */
+const val DRILL_TOOL_OVERSIZE = 1.02
 private val ACTIVITY_RESULT_REQUEST_CODES = intArrayOf(
     REQUEST_CODE_OPEN_FILE,
     REQUEST_CODE_EXPORT_GCODE,
