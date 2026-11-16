@@ -1612,7 +1612,7 @@
     <string name="PrimitiveFailed">Der Körper konnte nicht erstellt werden.</string>
     <string name="ModelMenuDrill">Bohrung</string>
     <string name="DrillTitle">Bohrung</string>
-    <string name="DrillHelp">Maße eingeben, dann die Fläche des ausgewählten Objekts antippen. Das Loch wird senkrecht zu dieser Fläche abgezogen.</string>
+    <string name="DrillHelp">Art und Maße wählen, dann die Fläche des ausgewählten Bauteils antippen. Die Bohrung wird senkrecht zur Fläche gesetzt und bleibt beweglich, bis du sie bohrst.</string>
     <string name="DrillDepth">Tiefe (mm)</string>
     <string name="DrillThrough">Durchgehend</string>
     <string name="DrillStart">Weiter</string>
@@ -1635,4 +1635,23 @@
     <!-- CADslicebuilder: Upload zum Elegoo Centauri Carbon 2 -->
     <string name="ElegooCc2Uploaded">Als %1$s an den Drucker gesendet. Die Datei liegt bei den lokalen Dateien des Druckers.</string>
     <string name="ElegooCc2UploadedStartOnPrinter">Als %1$s an den Drucker gesendet. Starte den Druck am Drucker; der Start aus der App ist noch nicht eingebaut.</string>
+
+    <!-- CADslicebuilder: bewegliche Bohrungen und Gewinde -->
+    <string name="DrillPlaced">Bohrung gesetzt. Mit Bewegen oder Drehen ausrichten, dann Bohrung öffnen und Bohren tippen.</string>
+    <string name="DrillPendingSummary">%1$d gesetzte Bohrung(en) noch nicht gebohrt.</string>
+    <string name="DrillApply">%1$d Bohrung(en) bohren</string>
+    <string name="DrillDiscard">Gesetzte Bohrungen verwerfen</string>
+    <string name="DrillDiscarded">%1$d gesetzte Bohrung(en) entfernt.</string>
+    <string name="DrillPartlyDone">%1$d Bohrung(en) gebohrt. %2$d berühren kein Bauteil und wurden behalten.</string>
+    <string name="DrillSelectTargetHint">Für eine weitere Bohrung zuerst genau ein Bauteil auswählen.</string>
+    <string name="DrillKindPlain">Glattes Loch</string>
+    <string name="DrillKindThread">Gewinde</string>
+    <string name="DrillKindTapCore">Kernloch</string>
+    <string name="DrillKindInsert">Einsatz</string>
+    <string name="DrillThreadSize">Gewindegröße</string>
+    <string name="DrillPitchCoarse">Regelgewinde</string>
+    <string name="DrillPitchFine">Feingewinde</string>
+    <string name="DrillPitch">Steigung (mm)</string>
+    <string name="DrillClearance">Radiales Spiel (mm)</string>
+    <string name="DrillSmallThreadHint">Gewinde unter M4 werden mit 0,4-mm-Düse ungenau. Kernloch oder Gewindeeinsatz ist zuverlässiger.</string>
 </resources>

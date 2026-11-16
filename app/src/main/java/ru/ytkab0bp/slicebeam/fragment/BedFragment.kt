@@ -818,7 +818,7 @@ fun onObjectSurfaceDrillTap(event: ru.ytkab0bp.slicebeam.events.ObjectSurfaceDri
     viewport.drillTargetAtSurface(event.targetObjectIndex, event.position, event.normal, event.spec) { result ->
         if (result >= 0) {
             updateModel()
-            SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.DrillDone))
+            SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.DrillPlaced))
         } else if (result == ru.ytkab0bp.slicebeam.render.MODEL_DRILL_STALE_SELECTION) {
             SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.ModelSelectionChanged))
         } else {

@@ -1510,7 +1510,7 @@
     <string name="PrimitiveFailed">The shape could not be created.</string>
     <string name="ModelMenuDrill">Drill hole</string>
     <string name="DrillTitle">Drill hole</string>
-    <string name="DrillHelp">Enter the size, then tap the surface of the selected object. The hole is cut perpendicular to that surface.</string>
+    <string name="DrillHelp">Choose type and size, then tap the surface of the selected part. The hole is placed perpendicular to that surface and stays movable until you drill it.</string>
     <string name="DrillDepth">Depth (mm)</string>
     <string name="DrillThrough">Through the whole part</string>
     <string name="DrillStart">Continue</string>
@@ -1533,4 +1533,23 @@
     <!-- CADslicebuilder: Elegoo Centauri Carbon 2 upload -->
     <string name="ElegooCc2Uploaded">Sent to the printer as %1$s. It is in the printer\'s local files.</string>
     <string name="ElegooCc2UploadedStartOnPrinter">Sent to the printer as %1$s. Start the print on the printer; starting from the app is not available yet.</string>
+
+    <!-- CADslicebuilder: movable drill tools and threads -->
+    <string name="DrillPlaced">Hole placed. Align it with Move or Rotate, then open Drill hole and tap Drill.</string>
+    <string name="DrillPendingSummary">%1$d placed hole(s) not cut yet.</string>
+    <string name="DrillApply">Drill %1$d hole(s)</string>
+    <string name="DrillDiscard">Discard placed holes</string>
+    <string name="DrillDiscarded">%1$d placed hole(s) removed.</string>
+    <string name="DrillPartlyDone">%1$d hole(s) cut. %2$d do not touch a part and were kept.</string>
+    <string name="DrillSelectTargetHint">To place another hole, select exactly one part first.</string>
+    <string name="DrillKindPlain">Plain hole</string>
+    <string name="DrillKindThread">Thread</string>
+    <string name="DrillKindTapCore">Tap core hole</string>
+    <string name="DrillKindInsert">Insert</string>
+    <string name="DrillThreadSize">Thread size</string>
+    <string name="DrillPitchCoarse">Coarse pitch</string>
+    <string name="DrillPitchFine">Fine pitch</string>
+    <string name="DrillPitch">Pitch (mm)</string>
+    <string name="DrillClearance">Radial clearance (mm)</string>
+    <string name="DrillSmallThreadHint">Threads below M4 print poorly with a 0.4 mm nozzle. A tap core hole or an insert is more reliable.</string>
 </resources>

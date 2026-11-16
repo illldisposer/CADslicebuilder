@@ -716,9 +716,9 @@ internal fun beginSurfaceDrill(
 }
 
 /**
- * CADslicebuilder: cuts a cylindrical hole at a tapped surface point, perpendicular to that surface.
- * Returns the index of the resulting object, [MODEL_DRILL_STALE_SELECTION], [MODEL_DRILL_FAILED],
- * or the negative status of the native Boolean. The target is left unchanged on every failure.
+ * CADslicebuilder: places a drill tool at a tapped surface point, perpendicular to that surface.
+ * The tool stays a separate object so it can still be moved and rotated; [applyDrillTools] cuts it.
+ * Returns the index of the tool object, [MODEL_DRILL_STALE_SELECTION] or [MODEL_DRILL_FAILED].
  */
 internal fun drillTargetAtSurface(
     targetIndex: Int,
@@ -748,11 +748,19 @@ internal fun drillTargetAtSurface(
         val toolHeight = DrillPlacement.toolHeight(spec, diagonal)
         val center = DrillPlacement.toolCenter(position.x, position.y, position.z, nx, ny, nz, toolHeight)
         val objectCountBefore = activeModel.objectsCount
-        val toolFile = java.io.File(toolDirectory, "cadslicebuilder-drill-" + System.nanoTime() + ".stl")
+        val directory = java.io.File(toolDirectory, "drill-tools/" + System.nanoTime())
+        directory.mkdirs()
+        val toolFile = java.io.File(directory, spec.toolName() + ".stl")
         var toolModel: Model? = null
         var result = MODEL_DRILL_FAILED
         try {
-            PrimitiveStlWriter.writeAxisCylinder(toolFile, spec.diameterMm / 2.0, toolHeight, nx, ny, nz)
+            if (spec.kind == ru.ytkab0bp.slicebeam.utils.DrillKind.THREAD) {
+                PrimitiveStlWriter.writeAxisThread(
+                    toolFile, spec.threadDiameterMm, spec.pitchMm, spec.clearanceMm, toolHeight, nx, ny, nz,
+                )
+            } else {
+                PrimitiveStlWriter.writeAxisCylinder(toolFile, spec.diameterMm / 2.0, toolHeight, nx, ny, nz)
+            }
             val loaded = Model(toolFile)
             toolModel = loaded
             if (loaded.objectsCount >= 1) {
@@ -767,22 +775,21 @@ internal fun drillTargetAtSurface(
                         center[1] - (min.y / 2.0 + max.y / 2.0),
                         center[2] - (min.z / 2.0 + max.z / 2.0),
                     )
-                    val status = activeModel.booleanObjects(targetIndex, toolIndex, BooleanOperation.DIFFERENCE)
-                    result = if (status >= 0 || status in -7..-1) status else MODEL_DRILL_FAILED
+                    result = toolIndex
                 }
             }
         } catch (error: Throwable) {
-            Log.e("GLRenderer", "Drill failed; target left unchanged", error)
+            Log.e("GLRenderer", "Drill tool placement failed; model left unchanged", error)
             result = MODEL_DRILL_FAILED
         } finally {
-            // A failed Boolean keeps its inputs, so the temporary tool is still the last object.
             if (result < 0 && activeModel.objectsCount == objectCountBefore + 1) {
                 runCatching { activeModel.deleteObject(objectCountBefore) }
             }
             runCatching { toolModel?.release() }
-            runCatching { toolFile.delete() }
+            runCatching { toolFile.delete(); directory.delete() }
         }
         if (result >= 0) {
+            activeModel.resetBoundingBox()
             resetGlModels()
             setSelectedObject(result)
         }
@@ -790,6 +797,79 @@ internal fun drillTargetAtSurface(
     } finally {
         cancelSurfacePlacement()
     }
+}
+
+/** CADslicebuilder: removes all placed, not yet cut drill tools. GL thread only. */
+internal fun discardDrillTools(): Int {
+    val activeModel = model ?: return 0
+    var removed = 0
+    for (index in activeModel.objectsCount - 1 downTo 0) {
+        if (DrillSpec.isToolName(activeModel.getObjectName(index))) {
+            activeModel.deleteObject(index)
+            removed++
+        }
+    }
+    if (removed > 0) {
+        clearSelectionForPlateSwitch()
+        activeModel.resetBoundingBox()
+        resetGlModels()
+    }
+    return removed
+}
+
+/** CADslicebuilder: number of placed drill tools that are not cut yet. GL thread only. */
+internal fun pendingDrillToolCount(): Int {
+    val activeModel = model ?: return 0
+    return (0 until activeModel.objectsCount).count { DrillSpec.isToolName(activeModel.getObjectName(it)) }
+}
+
+/**
+ * CADslicebuilder: cuts every placed drill tool out of the parts it overlaps.
+ * Returns how many tools were cut (>= 0) or a negative native Boolean status of the first failure;
+ * tools that overlap no part stay in place. GL thread only.
+ */
+internal fun applyDrillTools(): IntArray {
+    val activeModel = model ?: return intArrayOf(0, 0, 0)
+    var cut = 0
+    var failure = 0
+    val min = Vec3d()
+    val max = Vec3d()
+    fun bounds(index: Int): DoubleArray {
+        activeModel.getBoundingBoxExact(index, min, max)
+        return doubleArrayOf(min.x, min.y, min.z, max.x, max.y, max.z)
+    }
+    fun overlaps(a: DoubleArray, b: DoubleArray): Boolean =
+        a[0] <= b[3] && b[0] <= a[3] && a[1] <= b[4] && b[1] <= a[4] && a[2] <= b[5] && b[2] <= a[5]
+    val skippedTargets = HashSet<String>()
+    var guard = 0
+    while (guard++ < 200) {
+        val count = activeModel.objectsCount
+        val tools = (0 until count).filter { DrillSpec.isToolName(activeModel.getObjectName(it)) }
+        if (tools.isEmpty()) break
+        var done = false
+        for (target in 0 until count) {
+            if (target in tools) continue
+            val key = target.toString() + ":" + activeModel.getObjectName(target)
+            if (key in skippedTargets) continue
+            val targetBounds = bounds(target)
+            val hits = tools.filter { overlaps(targetBounds, bounds(it)) }
+            if (hits.isEmpty()) continue
+            val status = activeModel.booleanObjects((listOf(target) + hits).toIntArray(), BooleanOperation.DIFFERENCE)
+            if (status >= 0) {
+                cut += hits.size
+            } else {
+                if (failure == 0) failure = status
+                skippedTargets.add(key)
+            }
+            done = true
+            break
+        }
+        if (!done) break
+    }
+    val remaining = pendingDrillToolCount()
+    activeModel.resetBoundingBox()
+    resetGlModels()
+    return intArrayOf(cut, failure, remaining)
 }
 
 /** Commits a surface-tap placement while keeping the moving group as one printable multipart object. */

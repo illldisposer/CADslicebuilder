@@ -158,6 +158,96 @@ object PrimitiveStlWriter {
             .write(file, "CADslicebuilder drill tool")
     }
 
+    /**
+     * Threaded cutting tool centred on the origin along the given axis. Subtracting it leaves an
+     * internal metric thread with [radialClearance] of play, using the same trapezoidal profile
+     * as the nut generator so test coupons and drilled threads fit alike.
+     */
+    fun writeAxisThread(
+        file: File,
+        nominalDiameter: Double,
+        pitch: Double,
+        radialClearance: Double,
+        height: Double,
+        axisX: Double,
+        axisY: Double,
+        axisZ: Double,
+    ) {
+        require(nominalDiameter.isFinite() && nominalDiameter in 1.0..30.0) { "Gewinde-Nenndurchmesser 1–30 mm" }
+        require(pitch.isFinite() && pitch in 0.2..4.0) { "Gewindesteigung 0,2–4 mm" }
+        require(radialClearance.isFinite() && radialClearance in 0.0..1.0) { "Gewindespiel 0–1 mm" }
+        require(height.isFinite() && height > 0.0) { "height must be positive" }
+        require(nominalDiameter - 1.08 * pitch > 0.4) { "Gewindesteigung passt nicht zum Durchmesser" }
+        threadMesh(nominalDiameter, pitch, radialClearance, height, axisX, axisY, axisZ)
+            .write(file, "CADslicebuilder thread tool")
+    }
+
+    internal fun threadMesh(
+        nominalDiameter: Double,
+        pitch: Double,
+        radialClearance: Double,
+        height: Double,
+        axisX: Double,
+        axisY: Double,
+        axisZ: Double,
+    ): Mesh {
+        val sides = 64
+        val steps = max(24, min(1200, ceil(height / pitch * 12.0).toInt()))
+        val basis = axisBasis(axisX, axisY, axisZ)
+        val minorRadius = (nominalDiameter - 1.08 * pitch) / 2.0
+        val majorRadius = nominalDiameter / 2.0
+        val half = height / 2.0
+        fun local(radius: Double, angle: Double, z: Double): DoubleArray {
+            val c = radius * cos(angle); val s = radius * sin(angle)
+            return doubleArrayOf(
+                c * basis[0] + s * basis[3] + z * basis[6],
+                c * basis[1] + s * basis[4] + z * basis[7],
+                c * basis[2] + s * basis[5] + z * basis[8],
+            )
+        }
+        fun radiusAt(axial: Double, angle: Double): Double {
+            val phase = axial / pitch - angle / (2.0 * PI)
+            val f = phase - kotlin.math.floor(phase)
+            val ridge = if (f < 0.5) f * 2.0 else (1.0 - f) * 2.0
+            return minorRadius + (majorRadius - minorRadius) * min(1.0, ridge * 1.35) + radialClearance
+        }
+        val rings = Array(steps + 1) { z ->
+            val axial = height * z / steps
+            Array(sides) { a ->
+                val angle = 2.0 * PI * a / sides
+                local(radiusAt(axial, angle), angle, axial - half)
+            }
+        }
+        val mesh = Mesh()
+        for (z in 0 until steps) for (a in 0 until sides) {
+            val b = (a + 1) % sides
+            mesh.quad(rings[z][a], rings[z][b], rings[z + 1][b], rings[z + 1][a])
+        }
+        val bottomCenter = local(0.0, 0.0, -half)
+        val topCenter = local(0.0, 0.0, half)
+        for (a in 0 until sides) {
+            val b = (a + 1) % sides
+            mesh.triangle(bottomCenter, rings[0][b], rings[0][a])
+            mesh.triangle(topCenter, rings[steps][a], rings[steps][b])
+        }
+        return mesh
+    }
+
+    /** Right-handed basis u, v, n (9 values) for an axis that need not be normalised. */
+    private fun axisBasis(axisX: Double, axisY: Double, axisZ: Double): DoubleArray {
+        val length = sqrt(axisX * axisX + axisY * axisY + axisZ * axisZ)
+        require(length.isFinite() && length > 1e-9) { "axis must not be zero" }
+        val nx = axisX / length; val ny = axisY / length; val nz = axisZ / length
+        val hx: Double; val hy: Double; val hz: Double
+        if (abs(nz) < 0.9) { hx = 0.0; hy = 0.0; hz = 1.0 } else { hx = 1.0; hy = 0.0; hz = 0.0 }
+        var ux = hy * nz - hz * ny
+        var uy = hz * nx - hx * nz
+        var uz = hx * ny - hy * nx
+        val uLength = sqrt(ux * ux + uy * uy + uz * uz)
+        ux /= uLength; uy /= uLength; uz /= uLength
+        return doubleArrayOf(ux, uy, uz, ny * uz - nz * uy, nz * ux - nx * uz, nx * uy - ny * ux, nx, ny, nz)
+    }
+
     internal fun boxMesh(sizeX: Double, sizeY: Double, sizeZ: Double): Mesh {
         val mesh = Mesh()
         val x0 = -sizeX / 2.0; val x1 = sizeX / 2.0

@@ -557,6 +557,22 @@ internal fun drillTargetAtSurface(
         ViewUtils.postOnMainThread { onComplete(result) }
     }
 }
+/** CADslicebuilder: cuts all placed drill tools; result = [cut, firstFailure, remaining]. */
+internal fun applyDrillTools(onComplete: (IntArray) -> Unit) {
+    queueEvent {
+        val result = renderer.applyDrillTools()
+        requestRender()
+        ViewUtils.postOnMainThread { onComplete(result) }
+    }
+}
+/** CADslicebuilder: removes all placed drill tools; returns how many were removed. */
+internal fun discardDrillTools(onComplete: (Int) -> Unit) {
+    queueEvent {
+        val removed = renderer.discardDrillTools()
+        requestRender()
+        ViewUtils.postOnMainThread { onComplete(removed) }
+    }
+}
 fun cancelSurfacePlacement() {
     queueEvent {
         renderer.cancelSurfacePlacement()

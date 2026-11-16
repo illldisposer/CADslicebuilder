@@ -26,6 +26,7 @@ import ru.ytkab0bp.slicebeam.SliceBeam
 import ru.ytkab0bp.slicebeam.components.GeneratorDimensionField
 import ru.ytkab0bp.slicebeam.events.NeedSnackbarEvent
 import ru.ytkab0bp.slicebeam.fragment.BedFragment
+import ru.ytkab0bp.slicebeam.utils.DrillKind
 import ru.ytkab0bp.slicebeam.utils.DrillSpec
 import ru.ytkab0bp.slicebeam.utils.IOUtils
 import ru.ytkab0bp.slicebeam.utils.PrimitiveShape
@@ -199,71 +200,196 @@ internal fun PrimitiveDialog(
     )
 }
 
-/** CADslicebuilder: asks for the size of a hole that is then placed by tapping the target surface. */
+/**
+ * CADslicebuilder: hole dialog. Places a new plain hole, printed thread, tap core hole or insert
+ * hole by tapping the target, and cuts or discards tools that were placed earlier.
+ */
 @Composable
 internal fun DrillDialog(
-    targetName: String,
+    targetName: String?,
+    pendingTools: Int,
     onDismiss: () -> Unit,
     onStart: (DrillSpec) -> Unit,
+    onApply: () -> Unit,
+    onDiscard: () -> Unit,
 ) {
+    var kind by remember { mutableStateOf(DrillKind.PLAIN) }
+    var sizeIndex by remember { mutableStateOf(2) }
+    var finePitch by remember { mutableStateOf(false) }
     var diameter by remember { mutableStateOf("5") }
+    var pitch by remember { mutableStateOf("0,5") }
+    var clearance by remember { mutableStateOf("0,2") }
     var depth by remember { mutableStateOf("10") }
     var through by remember { mutableStateOf(false) }
     var showError by remember { mutableStateOf(false) }
+
+    fun format(value: Double): String = PrimitiveSpec.formatNumber(value).replace('.', ',')
+    fun applyPreset(nextKind: DrillKind, nextSize: Int, nextFine: Boolean) {
+        kind = nextKind
+        sizeIndex = nextSize
+        finePitch = nextFine
+        showError = false
+        val p = if (nextFine) DrillSpec.FINE_PITCH[nextSize] else DrillSpec.COARSE_PITCH[nextSize]
+        pitch = format(p)
+        when (nextKind) {
+            DrillKind.TAP_CORE -> diameter = format(DrillSpec.METRIC_SIZES[nextSize] - p)
+            DrillKind.INSERT -> diameter = format(DrillSpec.INSERT_HOLE[nextSize])
+            else -> Unit
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.DrillTitle)) },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    stringResource(R.string.DrillHelp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(stringResource(R.string.ModelBooleanTargetSummary, targetName))
-                GeneratorDimensionField(label = R.string.PrimitiveDiameter, value = diameter, onValueChanged = { text ->
-                    diameter = text
-                    showError = false
-                })
-                FilterChip(
-                    selected = through,
-                    onClick = {
-                        through = !through
-                        showError = false
-                    },
-                    label = { Text(stringResource(R.string.DrillThrough)) },
-                    modifier = Modifier.fillMaxWidth().testTag("drill-through"),
-                )
-                if (!through) {
-                    GeneratorDimensionField(label = R.string.DrillDepth, value = depth, onValueChanged = { text ->
-                        depth = text
-                        showError = false
-                    })
+                if (pendingTools > 0) {
+                    Text(stringResource(R.string.DrillPendingSummary, pendingTools))
+                    TextButton(
+                        onClick = onApply,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("drill-apply"),
+                    ) { Text(stringResource(R.string.DrillApply, pendingTools)) }
+                    TextButton(
+                        onClick = onDiscard,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("drill-discard"),
+                    ) { Text(stringResource(R.string.DrillDiscard)) }
                 }
-                if (showError) {
-                    Text(stringResource(R.string.DrillErrorRange), color = MaterialTheme.colorScheme.error)
+                if (targetName == null) {
+                    Text(
+                        stringResource(R.string.DrillSelectTargetHint),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.DrillHelp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(stringResource(R.string.ModelBooleanTargetSummary, targetName))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for ((option, label) in listOf(
+                            DrillKind.PLAIN to R.string.DrillKindPlain,
+                            DrillKind.THREAD to R.string.DrillKindThread,
+                        )) {
+                            FilterChip(
+                                selected = kind == option,
+                                onClick = { applyPreset(option, sizeIndex, finePitch) },
+                                label = { Text(stringResource(label)) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for ((option, label) in listOf(
+                            DrillKind.TAP_CORE to R.string.DrillKindTapCore,
+                            DrillKind.INSERT to R.string.DrillKindInsert,
+                        )) {
+                            FilterChip(
+                                selected = kind == option,
+                                onClick = { applyPreset(option, sizeIndex, finePitch) },
+                                label = { Text(stringResource(label)) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    if (kind != DrillKind.PLAIN) {
+                        Text(stringResource(R.string.DrillThreadSize), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        for (row in DrillSpec.METRIC_SIZES.indices.chunked(5)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                for (index in row) {
+                                    FilterChip(
+                                        selected = sizeIndex == index,
+                                        onClick = { applyPreset(kind, index, finePitch) },
+                                        label = { Text("M" + format(DrillSpec.METRIC_SIZES[index])) },
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                for (filler in row.size until 5) {
+                                    androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FilterChip(
+                                selected = !finePitch,
+                                onClick = { applyPreset(kind, sizeIndex, false) },
+                                label = { Text(stringResource(R.string.DrillPitchCoarse)) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            FilterChip(
+                                selected = finePitch,
+                                onClick = { applyPreset(kind, sizeIndex, true) },
+                                label = { Text(stringResource(R.string.DrillPitchFine)) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    if (kind == DrillKind.THREAD) {
+                        GeneratorDimensionField(label = R.string.DrillPitch, value = pitch, onValueChanged = { text ->
+                            pitch = text
+                            showError = false
+                        })
+                        GeneratorDimensionField(label = R.string.DrillClearance, value = clearance, onValueChanged = { text ->
+                            clearance = text
+                            showError = false
+                        })
+                        if (DrillSpec.METRIC_SIZES[sizeIndex] < 4.0) {
+                            Text(stringResource(R.string.DrillSmallThreadHint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    } else {
+                        GeneratorDimensionField(label = R.string.PrimitiveDiameter, value = diameter, onValueChanged = { text ->
+                            diameter = text
+                            showError = false
+                        })
+                    }
+                    FilterChip(
+                        selected = through,
+                        onClick = {
+                            through = !through
+                            showError = false
+                        },
+                        label = { Text(stringResource(R.string.DrillThrough)) },
+                        modifier = Modifier.fillMaxWidth().testTag("drill-through"),
+                    )
+                    if (!through) {
+                        GeneratorDimensionField(label = R.string.DrillDepth, value = depth, onValueChanged = { text ->
+                            depth = text
+                            showError = false
+                        })
+                    }
+                    if (showError) {
+                        Text(stringResource(R.string.DrillErrorRange), color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = {
-                    val parsedDiameter = PrimitiveSpec.parseMillimetres(diameter)
-                    val parsedDepth = if (through) 0.0 else PrimitiveSpec.parseMillimetres(depth)
-                    val spec = if (parsedDiameter != null && parsedDepth != null) {
-                        DrillSpec(parsedDiameter, parsedDepth, through)
-                    } else null
-                    if (spec != null && spec.isValid()) {
-                        onStart(spec)
-                    } else {
-                        showError = true
-                    }
-                },
-                modifier = Modifier.heightIn(min = 48.dp).testTag("drill-start"),
-            ) { Text(stringResource(R.string.DrillStart)) }
+            if (targetName != null) {
+                TextButton(
+                    onClick = {
+                        val parsedDepth = if (through) 0.0 else PrimitiveSpec.parseMillimetres(depth)
+                        val spec = if (parsedDepth == null) null else if (kind == DrillKind.THREAD) {
+                            val p = PrimitiveSpec.parseMillimetres(pitch)
+                            val c = PrimitiveSpec.parseMillimetres(clearance)
+                            if (p == null || c == null) null else DrillSpec(
+                                0.0, parsedDepth, through, kind, DrillSpec.METRIC_SIZES[sizeIndex], p, c,
+                            )
+                        } else {
+                            PrimitiveSpec.parseMillimetres(diameter)?.let { d ->
+                                DrillSpec(d, parsedDepth, through, kind, DrillSpec.METRIC_SIZES[sizeIndex])
+                            }
+                        }
+                        if (spec != null && spec.isValid()) {
+                            onStart(spec)
+                        } else {
+                            showError = true
+                        }
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("drill-start"),
+                ) { Text(stringResource(R.string.DrillStart)) }
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {

@@ -86,11 +86,65 @@ data class PrimitiveSpec(
     }
 }
 
-/** CADslicebuilder: validated size of a drilled hole in millimetres. */
-data class DrillSpec(val diameterMm: Double, val depthMm: Double, val through: Boolean) {
-    fun isValid(): Boolean =
-        diameterMm.isFinite() && diameterMm >= MIN_DIAMETER_MM && diameterMm <= MAX_DIAMETER_MM &&
-            (through || (depthMm.isFinite() && depthMm >= MIN_DEPTH_MM && depthMm <= MAX_DEPTH_MM))
+/** CADslicebuilder: what kind of hole the drill tool cuts. */
+enum class DrillKind {
+    /** Plain round hole of [DrillSpec.diameterMm]. */
+    PLAIN,
+
+    /** Internal metric thread printed directly into the part. */
+    THREAD,
+
+    /** Core hole to cut the thread afterwards with a tap. */
+    TAP_CORE,
+
+    /** Hole for a brass heat-set insert. */
+    INSERT,
+}
+
+/**
+ * CADslicebuilder: validated size of a drilled hole in millimetres.
+ * For [DrillKind.THREAD] the cut diameter follows [threadDiameterMm], [pitchMm] and [clearanceMm].
+ */
+data class DrillSpec(
+    val diameterMm: Double,
+    val depthMm: Double,
+    val through: Boolean,
+    val kind: DrillKind = DrillKind.PLAIN,
+    val threadDiameterMm: Double = 0.0,
+    val pitchMm: Double = 0.0,
+    val clearanceMm: Double = 0.0,
+) {
+    fun isValid(): Boolean {
+        val depthOk = through || (depthMm.isFinite() && depthMm >= MIN_DEPTH_MM && depthMm <= MAX_DEPTH_MM)
+        if (!depthOk) return false
+        if (kind == DrillKind.THREAD) {
+            return threadDiameterMm.isFinite() && threadDiameterMm in 1.0..30.0 &&
+                pitchMm.isFinite() && pitchMm in 0.2..4.0 &&
+                clearanceMm.isFinite() && clearanceMm in 0.0..1.0 &&
+                threadDiameterMm - 1.08 * pitchMm > 0.4
+        }
+        return diameterMm.isFinite() && diameterMm >= MIN_DIAMETER_MM && diameterMm <= MAX_DIAMETER_MM
+    }
+
+    /** Outer radius of the cutting tool, used for placement checks. */
+    fun toolRadiusMm(): Double =
+        if (kind == DrillKind.THREAD) threadDiameterMm / 2.0 + clearanceMm else diameterMm / 2.0
+
+    /** Object name of the placed tool; also how pending tools are recognised. */
+    fun toolName(): String {
+        val size = when (kind) {
+            DrillKind.THREAD -> "M" + PrimitiveSpec.formatNumber(threadDiameterMm) + "x" + PrimitiveSpec.formatNumber(pitchMm)
+            else -> "D" + PrimitiveSpec.formatNumber(diameterMm)
+        }
+        val type = when (kind) {
+            DrillKind.PLAIN -> "Loch"
+            DrillKind.THREAD -> "Gewinde"
+            DrillKind.TAP_CORE -> "Kernloch"
+            DrillKind.INSERT -> "Einsatz"
+        }
+        val depth = if (through) "durch" else "T" + PrimitiveSpec.formatNumber(depthMm)
+        return TOOL_PREFIX + type + "_" + size.replace('.', 'p') + "_" + depth.replace('.', 'p')
+    }
 
     companion object {
         const val MIN_DIAMETER_MM = 0.1
@@ -100,6 +154,25 @@ data class DrillSpec(val diameterMm: Double, val depthMm: Double, val through: B
 
         /** The tool starts this far outside the tapped surface so the cut opens cleanly. */
         const val ENTRY_MARGIN_MM = 1.0
+
+        /** Placed but not yet drilled tools carry this name prefix. */
+        const val TOOL_PREFIX = "Bohrung_"
+
+        fun isToolName(name: String?): Boolean =
+            name != null && name.substringAfterLast('/').substringAfterLast('\\').startsWith(TOOL_PREFIX)
+
+        /** Metric sizes with ISO coarse pitch. */
+        val METRIC_SIZES = doubleArrayOf(2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0)
+        val COARSE_PITCH = doubleArrayOf(0.4, 0.45, 0.5, 0.7, 0.8, 1.0, 1.25, 1.5, 1.75)
+
+        /** Common ISO fine pitch per size (0 where none is common). */
+        val FINE_PITCH = doubleArrayOf(0.25, 0.35, 0.35, 0.5, 0.5, 0.75, 1.0, 1.25, 1.5)
+
+        /** Hole for typical brass heat-set inserts (start value, printer dependent). */
+        val INSERT_HOLE = doubleArrayOf(3.2, 3.6, 4.0, 5.6, 6.4, 8.0, 9.7, 12.0, 14.0)
+
+        /** Core hole for cutting the thread with a tap: nominal minus pitch. */
+        fun tapCore(index: Int): Double = METRIC_SIZES[index] - COARSE_PITCH[index]
     }
 }
 
