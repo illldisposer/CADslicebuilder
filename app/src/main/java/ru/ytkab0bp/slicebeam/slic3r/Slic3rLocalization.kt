@@ -41,12 +41,16 @@ open class Slic3rLocalization private constructor(strings: Map<String, String>) 
             if (message.isNullOrBlank()) return message
             return try {
                 val instance = getInstance()
+                // .po message ids are stored in their escaped source form (\" and \n).
+                fun lookup(text: String): String? {
+                    val escaped = text.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+                    return (instance.translations[text] ?: instance.translations[escaped])?.takeIf { it.isNotEmpty() }
+                }
                 val trimmed = message.trim()
-                val whole = instance.translations[trimmed]
-                if (!whole.isNullOrEmpty()) return whole
+                lookup(trimmed)?.let { return it }
                 trimmed.split('\n').joinToString("\n") { line ->
                     val key = line.trim()
-                    if (key.isEmpty()) line else instance.translations[key]?.takeIf { it.isNotEmpty() } ?: line
+                    if (key.isEmpty()) line else lookup(key) ?: line
                 }
             } catch (_: RuntimeException) {
                 message

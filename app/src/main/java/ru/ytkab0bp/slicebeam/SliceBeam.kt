@@ -583,11 +583,13 @@ open class SliceBeam : Application() {
             val relative = config["use_relative_e_distances"]?.trim()
             if (relative == null || relative == "1" || relative.equals("true", ignoreCase = true)) {
                 val g92 = Regex("(^|\\\\n|\n)[ \t]*G92[ \t]+E0(?![0-9.])")
-                val before = config["before_layer_gcode"].orEmpty()
-                val layer = config["layer_gcode"].orEmpty()
-                if (!g92.containsMatchIn(before) && !g92.containsMatchIn(layer)) {
-                    config.put("layer_gcode", if (layer.isBlank()) "G92 E0" else "G92 E0\n" + layer)
-                    Log.i("SliceBeam", "Added G92 E0 to layer_gcode for relative extrusion")
+                // Engine key names; the serializer also strips "G92 E0" from the before-layer
+                // G-code, so only the layer-change G-code can carry the reset.
+                val layerKey = "layer_change_gcode"
+                val layer = config[layerKey].orEmpty()
+                if (!g92.containsMatchIn(layer)) {
+                    config.put(layerKey, if (layer.isBlank()) "G92 E0" else "G92 E0\n" + layer)
+                    Log.i("SliceBeam", "Added G92 E0 to layer_change_gcode for relative extrusion")
                 }
             }
             val area = config["printable_area"]
