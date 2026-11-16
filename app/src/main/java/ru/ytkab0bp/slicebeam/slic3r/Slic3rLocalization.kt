@@ -32,6 +32,27 @@ open class Slic3rLocalization private constructor(strings: Map<String, String>) 
         @JvmStatic
         fun getString(key: String): String = getInstance().get(key)
 
+        /**
+         * CADslicebuilder: translates an engine error message for display. Tries the whole
+         * message first, then each line, so combined messages are translated as far as possible.
+         */
+        @JvmStatic
+        fun localizeMessage(message: String?): String? {
+            if (message.isNullOrBlank()) return message
+            return try {
+                val instance = getInstance()
+                val trimmed = message.trim()
+                val whole = instance.translations[trimmed]
+                if (!whole.isNullOrEmpty()) return whole
+                trimmed.split('\n').joinToString("\n") { line ->
+                    val key = line.trim()
+                    if (key.isEmpty()) line else instance.translations[key]?.takeIf { it.isNotEmpty() } ?: line
+                }
+            } catch (_: RuntimeException) {
+                message
+            }
+        }
+
         @JvmStatic
         fun getInstance(key: String): Slic3rLocalization = synchronized(localesMap) {
             localesMap[key]?.let { return@synchronized it }

@@ -277,6 +277,16 @@ private fun isLargeModelInMemory(model: Model?): Boolean {
  }
  return modelHistoryWouldExceedBudget(triangleCount)
 }
+/** CADslicebuilder: undo steps that fit the memory budget; at least one when history is enabled. */
+private fun modelHistoryLimit(model: Model?): Int {
+    if (model == null) return MAX_HISTORY
+    var triangleCount = 0L
+    for (index in 0 until model.objectsCount) triangleCount += model.getTriangleCount(index).coerceAtLeast(0)
+    if (triangleCount <= 0L) return MAX_HISTORY
+    // Budget holds the active model, the stable snapshot and the undo/redo copies.
+    val copies = MODEL_HISTORY_MEMORY_BUDGET_BYTES / ESTIMATED_BYTES_PER_TRIANGLE / triangleCount - 2L
+    return copies.coerceIn(1L, MAX_HISTORY.toLong()).toInt()
+}
 private fun getProjectPlateId(index:Int):Int {
 return if (index >= 0 && index < projectPlateIds.size) projectPlateIds.get(index) else 0
 }
@@ -541,7 +551,7 @@ ViewUtils.postOnMainThread({
     SliceBeam.EVENT_BUS.fireEvent(SlicingProgressEvent(100, ""))
     showWorkspaceMessageDialog(
         ctx.getString(R.string.SliceFailed),
-        e.message ?: ctx.getString(R.string.SliceFailed),
+        ru.ytkab0bp.slicebeam.slic3r.Slic3rLocalization.localizeMessage(e.message) ?: ctx.getString(R.string.SliceFailed),
         ctx.getString(android.R.string.ok),
     )
 })
@@ -2780,7 +2790,8 @@ private fun commitModelUpdateOnGlThread(viewport: GLView, targetPlate: Int) {
             // real undo state. Capture it when the first generated/added object is committed so
             // Undo can remove that first object instead of treating it as the new baseline.
             undoHistory.addLast(undoSnapshot)
-            while (undoHistory.size > MAX_HISTORY) undoHistory.removeFirst().release()
+            val limit = modelHistoryLimit(currentModel)
+            while (undoHistory.size > limit) undoHistory.removeFirst().release()
         }
         clearHistoryDeque(redoHistory)
         stableModelSnapshot = if (currentModel != null) Model.merge(currentModel) else null
@@ -2854,7 +2865,8 @@ val current = viewport.renderer.model
 // renderer model to null; without an empty snapshot Undo could restore that object,
 // but Redo had nothing to restore and silently stopped at the non-empty state.
 destination.addLast(current?.let { Model.merge(it) } ?: Model())
-while (destination.size > MAX_HISTORY) destination.removeFirst().release()
+val historyLimit = modelHistoryLimit(current)
+while (destination.size > historyLimit) destination.removeFirst().release()
 val restored = source.removeLast()
 viewport.renderer.model = restored
 platesModels.set(currentPlateIndex, restored)
@@ -2917,7 +2929,9 @@ private val SESSION_PLATE_COUNT = "last_session_plate_count"
 private val MAX_HISTORY = 5
 private fun modelHistoryWouldExceedBudget(triangleCount: Long): Boolean =
     triangleCount.coerceAtLeast(0L) > MODEL_HISTORY_MEMORY_BUDGET_BYTES /
-        ESTIMATED_BYTES_PER_TRIANGLE / (MAX_HISTORY + 1)
+        ESTIMATED_BYTES_PER_TRIANGLE / 3
+// CADslicebuilder: history is only disabled when not even one undo copy fits; otherwise the
+// number of kept steps shrinks with the model size (see modelHistoryLimit).
 private const val ESTIMATED_BYTES_PER_TRIANGLE = 64L
 private const val MODEL_HISTORY_MEMORY_BUDGET_BYTES = 128L * 1024L * 1024L
 private const val IMPORT_TRIANGLE_LIMIT = 500_000

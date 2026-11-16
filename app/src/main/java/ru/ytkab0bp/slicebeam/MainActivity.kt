@@ -1724,7 +1724,7 @@ override fun onFailed(error: Exception) {
     if (!isFinishing() && !isDestroyed()) {
         showFileOperationError(
             getString(R.string.MenuFileOpenFileFailed),
-            error.message ?: getString(R.string.MenuFileOpenFileFailed),
+            ru.ytkab0bp.slicebeam.slic3r.Slic3rLocalization.localizeMessage(error.message) ?: getString(R.string.MenuFileOpenFileFailed),
         )
     }
 }

@@ -529,6 +529,7 @@ open class SliceBeam : Application() {
             if (AUTO_BRIM_SELECTED) config.put("brim_type", "outer_only")
 
             sanitizeNativeConfigForEngine(config)
+            applyEngineSafetyDefaults(config)
             FileOutputStream(outputFile).use { output ->
                 output.write(config.serialize().toByteArray(StandardCharsets.UTF_8))
             }
@@ -568,6 +569,45 @@ open class SliceBeam : Application() {
                     Log.w("SliceBeam", "Ignoring unsupported $key value from stored profile while preparing native config")
                     config.put(key, normalized)
                 }
+            }
+        }
+
+        /**
+         * CADslicebuilder: keeps every printer profile sliceable.
+         * - Relative extrusion needs "G92 E0" at each layer change; profiles without it are
+         *   rejected by the engine, so the temporary slice config gets it added.
+         * - A missing or broken bed outline/height falls back to a usable rectangle.
+         * Stored user profiles are never changed.
+         */
+        private fun applyEngineSafetyDefaults(config: ConfigObject) {
+            val relative = config["use_relative_e_distances"]?.trim()
+            if (relative == null || relative == "1" || relative.equals("true", ignoreCase = true)) {
+                val g92 = Regex("(^|\\\\n|\n)[ \t]*G92[ \t]+E0(?![0-9.])")
+                val before = config["before_layer_gcode"].orEmpty()
+                val layer = config["layer_gcode"].orEmpty()
+                if (!g92.containsMatchIn(before) && !g92.containsMatchIn(layer)) {
+                    config.put("layer_gcode", if (layer.isBlank()) "G92 E0" else "G92 E0\n" + layer)
+                    Log.i("SliceBeam", "Added G92 E0 to layer_gcode for relative extrusion")
+                }
+            }
+            val area = config["printable_area"]
+            val points = area?.split(',')?.mapNotNull { point ->
+                val xy = point.trim().split('x')
+                if (xy.size != 2) null else {
+                    val x = xy[0].trim().toDoubleOrNull(); val y = xy[1].trim().toDoubleOrNull()
+                    if (x == null || y == null || !x.isFinite() || !y.isFinite()) null else x to y
+                }
+            }.orEmpty()
+            val width = if (points.isEmpty()) 0.0 else points.maxOf { it.first } - points.minOf { it.first }
+            val depth = if (points.isEmpty()) 0.0 else points.maxOf { it.second } - points.minOf { it.second }
+            if (points.size < 3 || width < 1.0 || depth < 1.0) {
+                config.put("printable_area", "0x0,220x0,220x220,0x220")
+                Log.w("SliceBeam", "Printer profile has no usable bed outline; using 220x220 mm")
+            }
+            val height = config["printable_height"]?.trim()?.toDoubleOrNull()
+            if (height == null || !height.isFinite() || height < 1.0) {
+                config.put("printable_height", "250")
+                Log.w("SliceBeam", "Printer profile has no usable print height; using 250 mm")
             }
         }
 
