@@ -611,6 +611,23 @@ open class SliceBeam : Application() {
                 config.put("printable_height", "250")
                 Log.w("SliceBeam", "Printer profile has no usable print height; using 250 mm")
             }
+            applyCentauriCarbon2Defaults(config)
+        }
+
+        /**
+         * Elegoo Centauri Carbon 2: values from Elegoo's official CC2 profiles. The CC2 aborts
+         * right after the purge line with arc moves (G2/G3) or SET_VELOCITY_LIMIT ACCEL_TO_DECEL.
+         */
+        private fun applyCentauriCarbon2Defaults(config: ConfigObject) {
+            val model = config["printer_model"].orEmpty()
+            if (!model.contains("Centauri Carbon 2", ignoreCase = true)) return
+            config.put("enable_arc_fitting", "0")
+            if (config["arc_fitting"] != null) config.put("arc_fitting", "0")
+            config.put("accel_to_decel_enable", "0")
+            config.put("bed_exclude_area", "246x0,256x0,256x20,246x20")
+            config.put("bed_mesh_min", "10,10")
+            config.put("bed_mesh_max", "243,245")
+            Log.i("SliceBeam", "Applied Centauri Carbon 2 firmware-safe defaults")
         }
 
         @JvmStatic
