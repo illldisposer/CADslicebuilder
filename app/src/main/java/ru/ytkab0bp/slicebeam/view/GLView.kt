@@ -802,11 +802,25 @@ canvas.restore()
 override fun draw(canvas:Canvas) {
 super.draw(canvas)
 drawOverlay(canvas, false)
+drawBedRulerLabels(canvas)
 drawDimensionLabels(canvas)
 }
 private val dimensionTextPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG)
 private val dimensionBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 private val dimensionRect = android.graphics.RectF()
+private val bedRulerTextPaint = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG)
+/** CADslicebuilder: bed edge scale labels (mm), positioned by the renderer. */
+private fun drawBedRulerLabels(canvas: Canvas) {
+    val labels = renderer.bedRulerLabels
+    if (labels.isEmpty()) return
+    bedRulerTextPaint.textSize = ViewUtils.dp(11).toFloat()
+    bedRulerTextPaint.color = Color.argb(220, 255, 255, 255)
+    bedRulerTextPaint.setShadowLayer(ViewUtils.dp(2).toFloat(), 0f, 0f, Color.BLACK)
+    for (label in labels) {
+        val width = bedRulerTextPaint.measureText(label.text)
+        canvas.drawText(label.text, label.x - width / 2f, label.y + bedRulerTextPaint.textSize / 3f, bedRulerTextPaint)
+    }
+}
 /** CADslicebuilder: text labels of pinned dimensions, positioned by the renderer. */
 private fun drawDimensionLabels(canvas: Canvas) {
     val labels = renderer.dimensionLabels

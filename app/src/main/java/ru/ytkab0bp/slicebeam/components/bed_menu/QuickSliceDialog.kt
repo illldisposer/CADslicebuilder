@@ -66,7 +66,10 @@ object QuickSliceDialog {
             layerHeight = originalLayerHeight,
             infill = currentPrint?.get("fill_density")?.replace("%", "") ?: "15",
             supports = currentPrint?.get("support_material") == "1",
-            brim = (currentPrint?.get("brim_width")?.toDoubleOrNull() ?: 0.0) > 0.0,
+            // Brim is only on when the type is not "no_brim" AND the width is positive; otherwise
+            // a profile set to "Kein Brim" with a leftover width was switched back to outer_only.
+            brim = currentPrint?.get("brim_type") != "no_brim" &&
+                (currentPrint?.get("brim_width")?.toDoubleOrNull() ?: 0.0) > 0.0,
         )
         fragment.showWorkspaceComposeDialog { dismiss ->
             QuickSliceDialogContent(

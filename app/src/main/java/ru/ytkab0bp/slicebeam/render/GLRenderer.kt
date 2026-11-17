@@ -1279,6 +1279,177 @@ class PinnedDimension(val ax: Double, val ay: Double, val az: Double, val bx: Do
     }
 }
 
+// ---- CADslicebuilder: bed ruler (frame, 10/50 mm grid, edge scale, purge zone) and out-of-bed tint ----
+
+/** Printable rectangle and the brim/skirt margin of the current profile, cached per config change. */
+private class BedRulerInfo(val minX: Double, val minY: Double, val maxX: Double, val maxY: Double, val margin: Double)
+
+private var bedRulerUid = Long.MIN_VALUE
+private var bedRulerInfo: BedRulerInfo? = null
+private var bedRulerBuffer: java.nio.FloatBuffer? = null
+private var bedRulerSegments = IntArray(0) // vertex counts: grid10, grid50, ticks, frame, purge
+@Volatile var bedRulerLabels: List<DimensionLabel> = emptyList()
+private var outOfBedFlags = BooleanArray(0)
+private val outOfBedMin = Vec3d()
+private val outOfBedMax = Vec3d()
+
+private fun refreshBedRulerInfo() {
+    val uid = SliceBeam.CONFIG_UID.toLong()
+    if (uid == bedRulerUid) return
+    bedRulerUid = uid
+    bedRulerInfo = null
+    bedRulerBuffer = null
+    try {
+        val cfg = SliceBeam.buildCurrentConfigObjectOrNull() ?: run { bedRulerUid = Long.MIN_VALUE; return }
+        val shape = cfg.get("bed_shape") ?: cfg.get("printable_area")
+        val points = shape?.split(',')?.mapNotNull { token ->
+            val parts = token.trim().split('x', 'X')
+            if (parts.size != 2) null else {
+                val x = parts[0].trim().toDoubleOrNull(); val y = parts[1].trim().toDoubleOrNull()
+                if (x == null || y == null) null else x to y
+            }
+        } ?: emptyList()
+        if (points.size < 3) return
+        val brimOn = cfg.get("brim_type") != "no_brim"
+        val brim = if (brimOn) (cfg.get("brim_width")?.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0) else 0.0
+        val skirtLoops = cfg.get("skirt_loops")?.toIntOrNull() ?: 0
+        val skirt = if (skirtLoops > 0) (cfg.get("skirt_distance")?.toDoubleOrNull() ?: 0.0) + skirtLoops * 0.45 else 0.0
+        val info = BedRulerInfo(points.minOf { it.first }, points.minOf { it.second },
+            points.maxOf { it.first }, points.maxOf { it.second }, maxOf(brim, skirt))
+        if (info.maxX - info.minX < 1 || info.maxY - info.minY < 1) return
+        bedRulerInfo = info
+        buildBedRulerBuffer(info)
+    } catch (e: Exception) {
+        Log.e("GLRenderer", "Bed ruler config failed", e)
+    }
+}
+
+private fun buildBedRulerBuffer(b: BedRulerInfo) {
+    val z = 0.03f
+    val grid10 = ArrayList<Float>(); val grid50 = ArrayList<Float>(); val ticks = ArrayList<Float>()
+    val frame = ArrayList<Float>(); val purge = ArrayList<Float>()
+    fun line(list: ArrayList<Float>, x1: Double, y1: Double, x2: Double, y2: Double) {
+        list.add(x1.toFloat()); list.add(y1.toFloat()); list.add(z)
+        list.add(x2.toFloat()); list.add(y2.toFloat()); list.add(z)
+    }
+    var v = Math.ceil(b.minX / 10.0) * 10.0
+    while (v <= b.maxX + 1e-6) {
+        val major = Math.round(v) % 50L == 0L
+        line(if (major) grid50 else grid10, v, b.minY, v, b.maxY)
+        line(ticks, v, b.minY, v, b.minY - if (major) 6.0 else 3.0)
+        v += 10.0
+    }
+    v = Math.ceil(b.minY / 10.0) * 10.0
+    while (v <= b.maxY + 1e-6) {
+        val major = Math.round(v) % 50L == 0L
+        line(if (major) grid50 else grid10, b.minX, v, b.maxX, v)
+        line(ticks, b.minX, v, b.minX - if (major) 6.0 else 3.0, v)
+        v += 10.0
+    }
+    line(frame, b.minX, b.minY, b.maxX, b.minY); line(frame, b.maxX, b.minY, b.maxX, b.maxY)
+    line(frame, b.maxX, b.maxY, b.minX, b.maxY); line(frame, b.minX, b.maxY, b.minX, b.minY)
+    // Purge line zone along the front edge (start G-code primes there).
+    var p = 0.0
+    while (p <= 4.0) { line(purge, b.minX, b.minY + p, b.maxX, b.minY + p); p += 1.0 }
+    val all = grid10 + grid50 + ticks + frame + purge
+    bedRulerSegments = intArrayOf(grid10.size / 3, grid50.size / 3, ticks.size / 3, frame.size / 3, purge.size / 3)
+    val buffer = java.nio.ByteBuffer.allocateDirect(all.size * 4).order(java.nio.ByteOrder.nativeOrder()).asFloatBuffer()
+    buffer.put(all.toFloatArray()).position(0)
+    bedRulerBuffer = buffer
+}
+
+/** True when object [i] plus the profile's brim/skirt margin leaves the printable area (edit mode only). */
+private fun isObjectOutOfBed(i: Int): Boolean = i < outOfBedFlags.size && outOfBedFlags[i]
+
+private fun updateOutOfBedFlags() {
+    val b = bedRulerInfo
+    val m = model
+    if (b == null || m == null || isViewerEnabled) { outOfBedFlags = BooleanArray(0); return }
+    val count = m.objectsCount
+    val flags = BooleanArray(count)
+    val tol = 0.5
+    for (i in 0 until count) {
+        try {
+            m.getBoundingBoxApprox(i, outOfBedMin, outOfBedMax)
+            flags[i] = outOfBedMin.x - b.margin < b.minX - tol || outOfBedMax.x + b.margin > b.maxX + tol ||
+                outOfBedMin.y - b.margin < b.minY - tol || outOfBedMax.y + b.margin > b.maxY + tol
+        } catch (_: Exception) { flags[i] = false }
+    }
+    outOfBedFlags = flags
+}
+
+private fun drawBedRuler(viewMatrix: DoubleArray) {
+    refreshBedRulerInfo()
+    updateOutOfBedFlags()
+    val b = bedRulerInfo
+    val buffer = bedRulerBuffer
+    if (b == null || buffer == null || shadersManager == null) {
+        if (bedRulerLabels.isNotEmpty()) { bedRulerLabels = emptyList(); glView.postInvalidate() }
+        return
+    }
+    val flat = shadersManager!!.get(GLShadersManager.SHADER_FLAT)
+    flat.startUsing()
+    flat.setUniformMatrix4fv("view_model_matrix", viewMatrix)
+    flat.setUniformMatrix4fv("projection_matrix", projectionMatrix)
+    glEnable(GL_BLEND)
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+    val posLoc = flat.getAttribLocation("position")
+    glEnableVertexAttribArray(posLoc)
+    glVertexAttribPointer(posLoc, 3, GL_FLOAT, false, 0, buffer)
+    val colors = arrayOf(
+        floatArrayOf(1f, 1f, 1f, 0.10f),      // 10 mm grid
+        floatArrayOf(1f, 1f, 1f, 0.32f),      // 50 mm grid
+        floatArrayOf(1f, 1f, 1f, 0.75f),      // edge scale ticks
+        floatArrayOf(0.95f, 0.2f, 0.2f, 1f),  // printable frame
+        floatArrayOf(1f, 0.6f, 0.1f, 0.35f),  // purge zone
+    )
+    val widths = floatArrayOf(1f, 1.5f, 1.5f, 2.5f, 1f)
+    var first = 0
+    for (s in bedRulerSegments.indices) {
+        val n = bedRulerSegments[s]
+        if (n > 0) {
+            val c = colors[s]
+            flat.setUniform4f("uniform_color", c[0], c[1], c[2], c[3])
+            glLineWidth(ViewUtils.dp(widths[s]).toFloat())
+            glDrawArrays(GL_LINES, first, n)
+        }
+        first += n
+    }
+    glDisableVertexAttribArray(posLoc)
+    glDisable(GL_BLEND)
+    flat.stopUsing()
+
+    // Edge labels every 50 mm plus the exact end size, projected for the GLView overlay.
+    val viewProjection = DoubleArray(16)
+    DoubleMatrix.multiplyMM(viewProjection, 0, projectionMatrix, 0, viewMatrix, 0)
+    val point = DoubleArray(4)
+    val clip = DoubleArray(4)
+    val labels = ArrayList<DimensionLabel>()
+    fun label(x: Double, y: Double, text: String) {
+        point[0] = x; point[1] = y; point[2] = 0.0; point[3] = 1.0
+        DoubleMatrix.multiplyMV(clip, 0, viewProjection, 0, point, 0)
+        if (clip[3] <= 1e-9) return
+        val sx = ((clip[0] / clip[3]) * 0.5 + 0.5) * viewportWidth
+        val sy = (1.0 - ((clip[1] / clip[3]) * 0.5 + 0.5)) * viewportHeight
+        labels.add(DimensionLabel(sx.toFloat(), sy.toFloat(), text))
+    }
+    fun fmt(v: Double) = if (Math.abs(v - Math.round(v)) < 0.05) Math.round(v).toString()
+        else String.format(java.util.Locale.GERMANY, "%.1f", v)
+    var v = Math.ceil(b.minX / 50.0) * 50.0
+    while (v < b.maxX - 15) { label(v, b.minY - 11, fmt(v)); v += 50.0 }
+    label(b.maxX, b.minY - 11, "X " + fmt(b.maxX))
+    v = Math.ceil(b.minY / 50.0) * 50.0
+    while (v < b.maxY - 15) { label(b.minX - 13, v, fmt(v)); v += 50.0 }
+    label(b.minX - 13, b.maxY, "Y " + fmt(b.maxY))
+    label((b.minX + b.maxX) / 2, b.maxY + 9, fmt(b.maxX - b.minX) + " × " + fmt(b.maxY - b.minY) + " mm")
+    val previous = bedRulerLabels
+    val changed = previous.size != labels.size || previous.indices.any {
+        kotlin.math.abs(previous[it].x - labels[it].x) > 0.5f || kotlin.math.abs(previous[it].y - labels[it].y) > 0.5f ||
+            previous[it].text != labels[it].text
+    }
+    if (changed) { bedRulerLabels = labels; glView.postInvalidate() }
+}
+
 /** On-screen label of a pinned dimension, produced on the GL thread for the overlay. */
 class DimensionLabel(val x: Float, val y: Float, val text: String)
 
@@ -1681,6 +1852,7 @@ configureBed()
 if (bed!!.isValid())
 {
 bed!!.render(shadersManager!!, bottom, viewMatrix, projectionMatrix, 1f / camera.zoom)
+drawBedRuler(viewMatrix)
 // Multi-plate grid: draw the other plates' beds at their offsets (edit mode only).
  if (viewer == null && !isViewerEnabled)
 {
@@ -1840,7 +2012,8 @@ val baseFilament = ((if (paintingThis) paintBaseFilamentPreview else null)
     ?: this.model!!.getUsedFilaments(i).firstOrNull()
     ?: 1) - 1
 val baseColor = paintPalette.getOrNull(baseFilament) ?: color
-glModel.setColor(ColorUtils.blendARGB(baseColor, Color.WHITE, if (hovering) 0.4f else 0f))
+val shownColor = if (isObjectOutOfBed(i)) ColorUtils.blendARGB(baseColor, Color.RED, 0.65f) else baseColor
+glModel.setColor(ColorUtils.blendARGB(shownColor, Color.WHITE, if (hovering) 0.4f else 0f))
 glModel.render()
 if (!overlays.isEmpty())
 {
