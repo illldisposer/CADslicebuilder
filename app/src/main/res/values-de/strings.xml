@@ -1674,4 +1674,5 @@
     <string name="DimensionBX">Ende X (mm)</string>
     <string name="DimensionBY">Ende Y (mm)</string>
     <string name="DimensionBZ">Ende Z (mm)</string>
+    <string name="GCodeIntegrityLayerCountWarning">Hinweis: Die Datei deklariert %1$d Schichten, gezählt wurden %2$d Schichtanfänge. Sie wird trotzdem gesendet, prüf die Vorschau.</string>
 </resources>

@@ -123,6 +123,15 @@ object SliceUploadController {
             if (sourceCheck != null && !sourceCheck.isValid()) {
                 integrityFailure = sourceCheck
             } else {
+                // A layer-count difference is shown as a warning; sending continues.
+                if (sourceCheck?.layerCountWarning != null) {
+                    ViewUtils.postOnMainThread {
+                        SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(
+                            SnackbarsLayout.Type.INFO, R.string.GCodeIntegrityLayerCountWarning,
+                            sourceCheck.expectedLayers, sourceCheck.actualLayers,
+                        ))
+                    }
+                }
                 try {
                     progress.setMessage(SliceBeam.requireInstance().getString(
                         if (qidiQ2) R.string.UploadPackagingQidi else R.string.UploadPreparingAnycubic,

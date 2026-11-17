@@ -149,7 +149,7 @@ class GCodeIntegrityValidatorTest {
         )
         try {
             val result = GCodeIntegrityValidator.validate(file)
-            assertEquals(GCodeIntegrityValidator.Failure.LAYER_COUNT_MISMATCH, result.failure)
+            assertEquals(GCodeIntegrityValidator.Failure.END_BEFORE_LAST_LAYER, result.failure)
             assertEquals(1, result.actualLayers)
         } finally {
             file.delete()

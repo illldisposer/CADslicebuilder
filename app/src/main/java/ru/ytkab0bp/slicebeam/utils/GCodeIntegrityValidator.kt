@@ -34,13 +34,20 @@ object GCodeIntegrityValidator {
         @JvmField val failure: Failure,
         @JvmField val expectedLayers: Int,
         @JvmField val actualLayers: Int,
-        @JvmField val details: String
+        @JvmField val details: String,
+        /**
+         * Set when the counted layer starts differ from the declared total. This is only a
+         * warning: one count mismatch alone does not prove the file is truncated.
+         */
+        @JvmField val layerCountWarning: String? = null,
     ) {
         fun isValid(): Boolean = failure == Failure.NONE
 
         companion object {
-            internal fun create(failure: Failure, expectedLayers: Int, actualLayers: Int, details: String): Result =
-                Result(failure, expectedLayers, actualLayers, details)
+            internal fun create(
+                failure: Failure, expectedLayers: Int, actualLayers: Int, details: String,
+                layerCountWarning: String? = null,
+            ): Result = Result(failure, expectedLayers, actualLayers, details, layerCountWarning)
         }
     }
 
@@ -49,6 +56,10 @@ object GCodeIntegrityValidator {
         private var declaredLayers = -1
         private var declaredLayersAtEnd = -1
         private var layerMarkers = 0
+        // One marker type per layer: ";LAYER_CHANGE" when the file has it, otherwise ";LAYER:n".
+        // Profiles that emit both (e.g. Orca plus a ";LAYER:{n}" layer_change_gcode) were counted twice.
+        private var layerChangeMarkers = 0
+        private var layerCommandMarkers = 0
         private var expectedNumber = 0
         private var lastLayerHasExtrusion = false
         private var sawNumberedLayers = false
@@ -65,8 +76,11 @@ object GCodeIntegrityValidator {
                 if (trimmed.lowercase(Locale.ROOT).contains("total layer number")) declaredLayers = parsed
                 else declaredLayersAtEnd = parsed
             }
-            if (trimmed.equals(";LAYER_CHANGE", ignoreCase = true) || LAYER_COMMAND.matcher(trimmed).matches()) {
-                layerMarkers++
+            val isLayerChange = trimmed.equals(";LAYER_CHANGE", ignoreCase = true)
+            val isLayerCommand = !isLayerChange && LAYER_COMMAND.matcher(trimmed).matches()
+            if (isLayerChange || isLayerCommand) {
+                if (isLayerChange) layerChangeMarkers++ else layerCommandMarkers++
+                layerMarkers = if (layerChangeMarkers > 0) layerChangeMarkers else layerCommandMarkers
                 lastLayerHasExtrusion = false
             }
             val numbered = NUMBERED_LAYER.matcher(trimmed)
@@ -93,10 +107,9 @@ object GCodeIntegrityValidator {
             numberingFailure?.let { return it }
             val expected = if (declaredLayers > 0) declaredLayers else declaredLayersAtEnd
             if (expected <= 0) return result(Failure.MISSING_LAYER_COUNT, expected, layerMarkers, "No valid total layer count was found in the sliced file.")
-            if (layerMarkers != expected) return result(
-                Failure.LAYER_COUNT_MISMATCH, expected, layerMarkers,
+            val countWarning = if (layerMarkers != expected) {
                 "The file declares $expected layers but contains $layerMarkers layer starts."
-            )
+            } else null
             if (sawNumberedLayers && expectedNumber != expected && expectedNumber != expected - 1) return result(
                 Failure.NUMBERING_GAP, expected, layerMarkers,
                 "Expected $expected layer numbers or $expected - 1 numbered transitions, but found $expectedNumber."
@@ -104,7 +117,10 @@ object GCodeIntegrityValidator {
             if (completionBeforeFinalLayer) return result(Failure.END_BEFORE_LAST_LAYER, expected, layerMarkers, "A print-completion command occurs before the final declared layer.")
             if (!lastLayerHasExtrusion) return result(Failure.LAST_LAYER_HAS_NO_EXTRUSION, expected, layerMarkers, "The final layer has no positive extrusion move.")
             if (!foundAnyCompletion || !completionAfterLastLayer) return result(Failure.MISSING_COMPLETION_MARKER, expected, layerMarkers, "No recognized print-completion marker follows the final layer.")
-            return result(Failure.NONE, expected, layerMarkers, "All declared layers and the print completion are present.")
+            return Result.create(
+                Failure.NONE, expected, layerMarkers,
+                "All declared layers and the print completion are present.", countWarning,
+            )
         }
 
         fun readError(error: IOException): Result = result(Failure.READ_ERROR, declaredLayers, layerMarkers, error.toString())
