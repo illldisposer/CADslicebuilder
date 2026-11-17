@@ -976,6 +976,7 @@
     <string name="GCodeIntegrityGeneric">The sliced file could not be verified as complete. It was not sent. Slice the model again and retry.</string>
     <plurals name="GCodeIntegrityLayerMismatch"><item quantity="one">The file declares %1$d layer but contains %2$s. It was not sent.</item><item quantity="other">The file declares %1$d layers but contains %2$s. It was not sent.</item></plurals>
     <plurals name="GCodeIntegrityLayerStarts"><item quantity="one">%1$d layer start</item><item quantity="other">%1$d layer starts</item></plurals>
+    <string name="GCodeIntegrityOutOfBed">The print extends beyond the build plate: %1$s. The printer would abort. Move the model to the plate center or reduce brim/skirt. The file was not sent.</string>
     <string name="GCodeIntegrityNumberingGap">Layer numbering is incomplete or out of order. The file was not sent.</string>
     <string name="GCodeIntegrityNoLastLayerExtrusion">The final layer contains no extrusion moves. The file was not sent.</string>
     <string name="GCodeIntegrityEndBeforeLastLayer">A print-end command occurs before the final layer. The file was not sent.</string>

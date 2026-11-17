@@ -17,6 +17,11 @@ object GCodeIntegrityValidator {
     private val COMPLETION_COMMAND = Pattern.compile("(?i)^M(?:2|30)(?:\\s|$).*")
     private val M73_COMPLETION = Pattern.compile("(?i)^M73\\s+P100(?:\\s|$).*")
     private val END_PRINT_COMMAND = Pattern.compile("(?i)^(?:END_PRINT|PRINT_END)(?:\\s|$).*")
+    private val PRINTABLE_AREA = Pattern.compile("(?i)^;\\s*printable_area\\s*=\\s*(.+)$")
+    private val AXIS_X = Pattern.compile("(?i)(?:^|\\s)X([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))")
+    private val AXIS_Y = Pattern.compile("(?i)(?:^|\\s)Y([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+))")
+    /** Extrusion may exceed the bed edge by this much before the file is rejected. */
+    private const val BED_TOLERANCE_MM = 0.5
 
     enum class Failure {
         NONE,
@@ -27,6 +32,7 @@ object GCodeIntegrityValidator {
         LAST_LAYER_HAS_NO_EXTRUSION,
         END_BEFORE_LAST_LAYER,
         MISSING_COMPLETION_MARKER,
+        OUT_OF_BED,
         READ_ERROR
     }
 
@@ -67,6 +73,18 @@ object GCodeIntegrityValidator {
         private var completionBeforeFinalLayer = false
         private var foundAnyCompletion = false
         private var numberingFailure: Result? = null
+        // Bed check: extruding moves after the first layer start (the start purge may leave the bed on purpose).
+        private var bedMinX = Double.NaN
+        private var bedMaxX = Double.NaN
+        private var bedMinY = Double.NaN
+        private var bedMaxY = Double.NaN
+        private var curX = 0.0
+        private var curY = 0.0
+        private var relativeXY = false
+        private var extMinX = Double.POSITIVE_INFINITY
+        private var extMaxX = Double.NEGATIVE_INFINITY
+        private var extMinY = Double.POSITIVE_INFINITY
+        private var extMaxY = Double.NEGATIVE_INFINITY
 
         fun acceptLine(line: String) {
             val trimmed = line.trim()
@@ -96,11 +114,69 @@ object GCodeIntegrityValidator {
                 expectedNumber++
             }
             if (layerMarkers > 0 && hasPositiveExtrusion(trimmed)) lastLayerHasExtrusion = true
+            trackBedBounds(trimmed)
             if (isCompletionMarker(trimmed)) {
                 foundAnyCompletion = true
                 if (layerMarkers == 0 || (declaredLayers > 0 && layerMarkers < declaredLayers)) completionBeforeFinalLayer = true
                 else completionAfterLastLayer = true
             }
+        }
+
+        private fun trackBedBounds(line: String) {
+            if (line.startsWith(";")) {
+                val area = PRINTABLE_AREA.matcher(line)
+                if (area.matches()) parsePrintableArea(area.group(1) ?: "")
+                return
+            }
+            val comment = line.indexOf(';')
+            val command = if (comment >= 0) line.substring(0, comment).trim() else line
+            if (command.equals("G90", ignoreCase = true)) { relativeXY = false; return }
+            if (command.equals("G91", ignoreCase = true)) { relativeXY = true; return }
+            if (!MOTION_COMMAND.matcher(command).matches()) return
+            val x = AXIS_X.matcher(command).let { if (it.find()) it.group(1)?.toDoubleOrNull() else null }
+            val y = AXIS_Y.matcher(command).let { if (it.find()) it.group(1)?.toDoubleOrNull() else null }
+            if (x == null && y == null) return
+            if (relativeXY) {
+                if (x != null) curX += x
+                if (y != null) curY += y
+            } else {
+                if (x != null) curX = x
+                if (y != null) curY = y
+            }
+            if (layerMarkers > 0 && hasPositiveExtrusion(command)) {
+                if (curX < extMinX) extMinX = curX
+                if (curX > extMaxX) extMaxX = curX
+                if (curY < extMinY) extMinY = curY
+                if (curY > extMaxY) extMaxY = curY
+            }
+        }
+
+        private fun parsePrintableArea(value: String) {
+            val points = value.split(',').mapNotNull { point ->
+                val parts = point.trim().split('x', 'X')
+                if (parts.size != 2) null else {
+                    val px = parts[0].trim().toDoubleOrNull()
+                    val py = parts[1].trim().toDoubleOrNull()
+                    if (px == null || py == null) null else px to py
+                }
+            }
+            if (points.size < 3) return
+            bedMinX = points.minOf { it.first }
+            bedMaxX = points.maxOf { it.first }
+            bedMinY = points.minOf { it.second }
+            bedMaxY = points.maxOf { it.second }
+        }
+
+        private fun outOfBedResult(expected: Int): Result? {
+            if (bedMinX.isNaN() || extMinX == Double.POSITIVE_INFINITY) return null
+            val outside = extMinX < bedMinX - BED_TOLERANCE_MM || extMaxX > bedMaxX + BED_TOLERANCE_MM
+                    || extMinY < bedMinY - BED_TOLERANCE_MM || extMaxY > bedMaxY + BED_TOLERANCE_MM
+            if (!outside) return null
+            val details = String.format(
+                Locale.GERMANY, "X %.1f … %.1f mm, Y %.1f … %.1f mm (Platte X %.0f … %.0f, Y %.0f … %.0f mm)",
+                extMinX, extMaxX, extMinY, extMaxY, bedMinX, bedMaxX, bedMinY, bedMaxY,
+            )
+            return result(Failure.OUT_OF_BED, expected, layerMarkers, details)
         }
 
         fun finish(): Result {
@@ -117,6 +193,7 @@ object GCodeIntegrityValidator {
             if (completionBeforeFinalLayer) return result(Failure.END_BEFORE_LAST_LAYER, expected, layerMarkers, "A print-completion command occurs before the final declared layer.")
             if (!lastLayerHasExtrusion) return result(Failure.LAST_LAYER_HAS_NO_EXTRUSION, expected, layerMarkers, "The final layer has no positive extrusion move.")
             if (!foundAnyCompletion || !completionAfterLastLayer) return result(Failure.MISSING_COMPLETION_MARKER, expected, layerMarkers, "No recognized print-completion marker follows the final layer.")
+            outOfBedResult(expected)?.let { return it }
             return Result.create(
                 Failure.NONE, expected, layerMarkers,
                 "All declared layers and the print completion are present.", countWarning,

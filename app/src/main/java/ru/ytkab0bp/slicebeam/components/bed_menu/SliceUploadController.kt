@@ -892,6 +892,8 @@ object SliceUploadController {
                     context.getString(R.string.GCodeIntegrityEndBeforeLastLayer)
                 GCodeIntegrityValidator.Failure.MISSING_COMPLETION_MARKER ->
                     context.getString(R.string.GCodeIntegrityMissingCompletion)
+                GCodeIntegrityValidator.Failure.OUT_OF_BED ->
+                    context.getString(R.string.GCodeIntegrityOutOfBed, result.details)
                 else -> context.getString(R.string.GCodeIntegrityGeneric)
             }
             fragment.showWorkspaceMessageDialog(

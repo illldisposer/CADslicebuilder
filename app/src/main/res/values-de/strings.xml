@@ -961,6 +961,7 @@
     <string name="GCodeIntegrityGeneric">Die Druckdatei konnte nicht als vollständig bestätigt werden und wurde nicht gesendet. Bitte slice das Modell erneut.</string>
     <plurals name="GCodeIntegrityLayerMismatch"><item quantity="one">Die Datei deklariert %1$d Schicht, enthält aber %2$s. Sie wurde nicht gesendet.</item><item quantity="other">Die Datei deklariert %1$d Schichten, enthält aber %2$s. Sie wurde nicht gesendet.</item></plurals>
     <plurals name="GCodeIntegrityLayerStarts"><item quantity="one">%1$d Schichtmarkierung</item><item quantity="other">%1$d Schichtmarkierungen</item></plurals>
+    <string name="GCodeIntegrityOutOfBed">Der Druck ragt über die Druckplatte hinaus: %1$s. Der Drucker würde abbrechen. Modell in die Plattenmitte schieben oder Brim/Skirt verkleinern. Die Datei wurde nicht gesendet.</string>
     <string name="GCodeIntegrityNumberingGap">Die Schichtnummerierung ist unvollständig oder nicht fortlaufend. Die Datei wurde nicht gesendet.</string>
     <string name="GCodeIntegrityNoLastLayerExtrusion">Die letzte Schicht enthält keine Extrusionsbewegungen. Die Datei wurde nicht gesendet.</string>
     <string name="GCodeIntegrityEndBeforeLastLayer">Ein Druck-Endbefehl steht vor der letzten Schicht. Die Datei wurde nicht gesendet.</string>
