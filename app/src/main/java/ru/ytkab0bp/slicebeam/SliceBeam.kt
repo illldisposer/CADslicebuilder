@@ -627,6 +627,23 @@ open class SliceBeam : Application() {
             config.put("bed_exclude_area", "246x0,256x0,256x20,246x20")
             config.put("bed_mesh_min", "10,10")
             config.put("bed_mesh_max", "243,245")
+            // Elegoo's firmware expects SET_PRINT_STATS_INFO with TOTAL_LAYER and CURRENT_LAYER together
+            // (official CC2 profile). The older bundled profile sends them separately; the CC2 then drops
+            // the job right after the purge line and returns to the main menu.
+            val statsOnly = Regex("SET_PRINT_STATS_INFO[ \t]+TOTAL_LAYER=\\[total_layer_count\\](?![ \t]*CURRENT_LAYER)")
+            for (key in arrayOf("machine_start_gcode", "start_gcode")) {
+                val start = config[key] ?: continue
+                if (statsOnly.containsMatchIn(start)) {
+                    config.put(key, statsOnly.replace(start, "SET_PRINT_STATS_INFO TOTAL_LAYER=[total_layer_count] CURRENT_LAYER=0"))
+                }
+            }
+            val layerStats = Regex("SET_PRINT_STATS_INFO[ \t]+CURRENT_LAYER=\\{[ \t]*layer_num[ \t]*\\+[ \t]*1[ \t]*\\}")
+            for (key in arrayOf("layer_change_gcode", "layer_gcode")) {
+                val layer = config[key] ?: continue
+                if (layerStats.containsMatchIn(layer)) {
+                    config.put(key, layerStats.replace(layer, "SET_PRINT_STATS_INFO TOTAL_LAYER=[total_layer_count] CURRENT_LAYER={layer_num+1}"))
+                }
+            }
             Log.i("SliceBeam", "Applied Centauri Carbon 2 firmware-safe defaults")
         }
 
