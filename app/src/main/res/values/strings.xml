@@ -682,6 +682,7 @@
     <string name="ModelContextMenuTitle">Model actions</string>
     <string name="ModelContextFillBed">Fill bed with this model</string>
     <string name="ImportNoRoomCentered">No free room on the plate: the new part was placed in the center and overlaps.</string>
+    <string name="StlRepairDone">STL repaired: %1$d openings closed, %2$d faulty triangles removed.</string>
     <string name="ModelContextFillBedNoRoom">No more copies fit on the bed.</string>
     <string name="ModelContextDuplicate">Duplicate</string>
     <string name="ModelContextDuplicated">Model duplicated.</string>

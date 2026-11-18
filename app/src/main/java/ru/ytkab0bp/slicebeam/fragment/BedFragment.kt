@@ -795,7 +795,7 @@ fun onObjectSurfacePlacementTap(event: ObjectSurfacePlacementTapEvent) {
             ) {
                 ru.ytkab0bp.slicebeam.components.bed_menu.ModelBooleanFailureMessage.resourceFor(result)
             } else null
-            SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(
+            SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(SnackbarsLayout.Type.ERROR,
                 specificMessage ?: if (event.booleanOperation != null) R.string.ModelBooleanFailed
                 else R.string.ModelMenuPlaceFailed,
             ))
@@ -824,7 +824,7 @@ fun onObjectSurfaceDrillTap(event: ru.ytkab0bp.slicebeam.events.ObjectSurfaceDri
         } else {
             val specificMessage =
                 ru.ytkab0bp.slicebeam.components.bed_menu.ModelBooleanFailureMessage.resourceFor(result)
-            SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(specificMessage ?: R.string.DrillFailed))
+            SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(SnackbarsLayout.Type.ERROR, specificMessage ?: R.string.DrillFailed))
         }
     }
 }
@@ -2633,7 +2633,15 @@ loadModelInternal(f, preserveProjectLayout, callback, stepOptions)
 updatePlateIndicator()
 }
 @Throws(Slic3rRuntimeError::class)
-private fun loadModelInternal(f:File, preserveProjectLayout:Boolean, callback:ModelLoadCallback?, stepOptions:StepImportOptions?) {
+private fun loadModelInternal(sourceFile:File, preserveProjectLayout:Boolean, callback:ModelLoadCallback?, stepOptions:StepImportOptions?) {
+// Close small openings in STL meshes so drill, cut and boolean tools accept them.
+val repair = ru.ytkab0bp.slicebeam.utils.StlRepair.prepare(sourceFile, SliceBeam.requireInstance().cacheDir)
+val f = repair.file
+if (repair.changed) {
+    ViewUtils.postOnMainThread {
+        SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(SnackbarsLayout.Type.INFO, R.string.StlRepairDone, repair.holesFilled, repair.trianglesRemoved))
+    }
+}
 // Wait, if it's a 3mf project, it already passed plate count, so currentPlateIndex is correct.
  val m = if (stepOptions != null)
      Model(f, currentPlateIndex + 1, stepOptions, callback?.let { progress -> ImportProgressCallback { fraction -> progress.onProgress(fraction) } })

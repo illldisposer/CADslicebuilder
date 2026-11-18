@@ -489,6 +489,7 @@ internal class ModelMenuItems(
                                 val remaining = result[2]
                                 val event = when {
                                     failure != 0 && cut == 0 -> NeedSnackbarEvent(
+                                        ru.ytkab0bp.slicebeam.view.SnackbarsLayout.Type.ERROR,
                                         ModelBooleanFailureMessage.resourceFor(failure) ?: R.string.DrillFailed,
                                     )
                                     remaining > 0 -> NeedSnackbarEvent(R.string.DrillPartlyDone, cut, remaining)
@@ -593,9 +594,9 @@ internal class ModelMenuItems(
                                         val message = specificMessage ?: R.string.ModelBooleanFailed
                                         SliceBeam.EVENT_BUS.fireEvent(
                                             if (specificMessage == null) {
-                                                NeedSnackbarEvent(message, displayTargetName, displayToolNames.joinToString())
+                                                NeedSnackbarEvent(ru.ytkab0bp.slicebeam.view.SnackbarsLayout.Type.ERROR, message, displayTargetName, displayToolNames.joinToString())
                                             } else {
-                                                NeedSnackbarEvent(message)
+                                                NeedSnackbarEvent(ru.ytkab0bp.slicebeam.view.SnackbarsLayout.Type.ERROR, message)
                                             },
                                         )
                                     }
