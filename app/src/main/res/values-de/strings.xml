@@ -674,6 +674,14 @@
     <string name="ModelContextFillBed">Druckplatte mit diesem Modell füllen</string>
     <string name="ImportNoRoomCentered">Kein freier Platz auf der Platte: Das neue Teil liegt in der Mitte und überlappt.</string>
     <string name="StlRepairDone">STL repariert: %1$d Öffnungen geschlossen, %2$d fehlerhafte Dreiecke entfernt.</string>
+    <string name="ModelMenuSolidify">Massiv machen</string>
+    <string name="SolidifyTitle">Massiv machen: Auflösung</string>
+    <string name="SolidifyFine">Fein (0,3 mm, langsam)</string>
+    <string name="SolidifyNormal">Normal (0,5 mm)</string>
+    <string name="SolidifyCoarse">Grob (1 mm, schnell)</string>
+    <string name="SolidifyRunning">Massiv machen läuft … bei großen Scans kann das etwas dauern.</string>
+    <string name="SolidifyDone">Fertig: geschlossener Körper mit %1$d Dreiecken.</string>
+    <string name="SolidifyFailed">Massiv machen ist fehlgeschlagen.</string>
     <string name="ModelContextFillBedNoRoom">Auf der Druckplatte ist kein Platz für weitere Kopien.</string>
     <string name="ModelContextDuplicate">Duplizieren</string>
     <string name="ModelContextDuplicated">Modell dupliziert.</string>

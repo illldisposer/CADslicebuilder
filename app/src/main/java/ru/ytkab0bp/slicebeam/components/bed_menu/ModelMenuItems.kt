@@ -54,6 +54,9 @@ internal class ModelMenuItems(
                     fragment.splitSelectedObjectInternal(snapshot)
                 }
             }, enabled = availability.hasSelectedObject),
+            BedComposeMenuAction(R.string.ModelMenuSolidify, R.drawable.square_stack_up_outline_28, { anchor ->
+                SolidifyAction.show(fragment, anchor)
+            }, enabled = availability.hasSelectedObject),
             BedComposeMenuAction(R.string.ModelMenuCenterOnBed, R.drawable.view_in_ar_24, { anchor ->
                 val activeGlView = fragment.glView ?: return@BedComposeMenuAction
                 captureSelectionSnapshot(activeGlView) { snapshot ->

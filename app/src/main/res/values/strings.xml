@@ -683,6 +683,14 @@
     <string name="ModelContextFillBed">Fill bed with this model</string>
     <string name="ImportNoRoomCentered">No free room on the plate: the new part was placed in the center and overlaps.</string>
     <string name="StlRepairDone">STL repaired: %1$d openings closed, %2$d faulty triangles removed.</string>
+    <string name="ModelMenuSolidify">Make solid</string>
+    <string name="SolidifyTitle">Make solid: resolution</string>
+    <string name="SolidifyFine">Fine (0.3 mm, slow)</string>
+    <string name="SolidifyNormal">Normal (0.5 mm)</string>
+    <string name="SolidifyCoarse">Coarse (1 mm, fast)</string>
+    <string name="SolidifyRunning">Making solid… large scans can take a while.</string>
+    <string name="SolidifyDone">Done: closed solid with %1$d triangles.</string>
+    <string name="SolidifyFailed">Making the object solid failed.</string>
     <string name="ModelContextFillBedNoRoom">No more copies fit on the bed.</string>
     <string name="ModelContextDuplicate">Duplicate</string>
     <string name="ModelContextDuplicated">Model duplicated.</string>
