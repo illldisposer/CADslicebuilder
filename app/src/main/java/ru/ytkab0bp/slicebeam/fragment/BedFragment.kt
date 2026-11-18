@@ -2676,6 +2676,12 @@ currentModel.resetBoundingBox()
 if (!preserveProjectLayout)
 {
 bed.arrange(currentModel)
+// No free room: the engine parks objects on a virtual bed far outside the plate,
+ // where they are invisible. Bring those back to the plate center (overlapping).
+ if (recenterObjectsOutsideBed(currentModel, bed) > 0)
+{
+ViewUtils.postOnMainThread { SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.ImportNoRoomCentered)) }
+}
 }
 glView!!.renderer.resetGlModels()
 onModelImportCommitted()
@@ -2747,6 +2753,26 @@ reportImportReduction(reduction)
 })
 }
 glView!!.requestRender()
+}
+/** Moves every object whose center lies outside the printable area to the bed center. Returns the count. */
+private fun recenterObjectsOutsideBed(model: Model, bed: Bed3D): Int {
+    val bedMin = bed.getVolumeMin() ?: return 0
+    val bedMax = bed.getVolumeMax() ?: return 0
+    val center = bedMin.center(bedMax)
+    val objMin = Vec3d()
+    val objMax = Vec3d()
+    var moved = 0
+    for (i in 0 until model.objectsCount) {
+        model.getBoundingBoxExact(i, objMin, objMax)
+        val cx = (objMin.x + objMax.x) / 2
+        val cy = (objMin.y + objMax.y) / 2
+        if (cx < bedMin.x || cx > bedMax.x || cy < bedMin.y || cy > bedMax.y) {
+            model.translate(i, center.x - cx, center.y - cy, 0.0)
+            moved++
+        }
+    }
+    if (moved > 0) model.resetBoundingBox()
+    return moved
 }
 override fun onApplyTheme() {
 super.onApplyTheme()

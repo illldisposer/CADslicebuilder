@@ -672,6 +672,7 @@
     <string name="BedContextMenuTitle">Aktionen für Druckplatte</string>
     <string name="ModelContextMenuTitle">Modellaktionen</string>
     <string name="ModelContextFillBed">Druckplatte mit diesem Modell füllen</string>
+    <string name="ImportNoRoomCentered">Kein freier Platz auf der Platte: Das neue Teil liegt in der Mitte und überlappt.</string>
     <string name="ModelContextFillBedNoRoom">Auf der Druckplatte ist kein Platz für weitere Kopien.</string>
     <string name="ModelContextDuplicate">Duplizieren</string>
     <string name="ModelContextDuplicated">Modell dupliziert.</string>
