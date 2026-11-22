@@ -139,9 +139,42 @@ internal fun showFileOperationError(title: String, message: String) {
 private fun interface BundleProfileFinder {
 fun find(name:String):ConfigObject?
 }
+/**
+ * CADslicebuilder: Abstuerze der Slicer-Engine (nativ) oder Beenden wegen Speichermangel
+ * erfasst der Java-Absturzhandler nicht. Android meldet sie beim naechsten Start; dann
+ * wird derselbe Absturzbildschirm mit Bericht gezeigt.
+ */
+private fun recordNativeExitReason() {
+    if (android.os.Build.VERSION.SDK_INT < 30) return
+    try {
+        val prefs = Prefs.getPrefs() ?: return
+        val am = getSystemService(android.app.ActivityManager::class.java) ?: return
+        val info = am.getHistoricalProcessExitReasons(packageName, 0, 1).firstOrNull() ?: return
+        if (info.timestamp <= prefs.getLong("last_exit_seen", 0L)) return
+        prefs.edit().putLong("last_exit_seen", info.timestamp).apply()
+        val reason = when (info.reason) {
+            android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "Absturz der Slicer-Engine (nativ)"
+            android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "Vom System beendet: zu wenig Arbeitsspeicher"
+            android.app.ApplicationExitInfo.REASON_ANR -> "App reagierte nicht mehr (ANR)"
+            else -> return
+        }
+        if (prefs.contains("crash")) return
+        val time = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm:ss", java.util.Locale.GERMANY).format(java.util.Date(info.timestamp))
+        val report = StringBuilder()
+            .append(reason).append('\n')
+            .append("Zeit: ").append(time).append('\n')
+            .append("Status: ").append(info.status).append('\n')
+            .append("Speicher (PSS): ").append(info.pss / 1024).append(" MB\n")
+            .append("Beschreibung: ").append(info.description ?: "-")
+        prefs.edit().putString("crash", report.toString()).commit()
+    } catch (error: Exception) {
+        android.util.Log.e("MainActivity", "Could not read exit reason", error)
+    }
+}
 override fun onCreate(savedInstanceState:Bundle?) {
 super.onCreate(savedInstanceState)
 registerActivityResultLaunchers()
+recordNativeExitReason()
 if (Prefs.getPrefs()!!.contains("crash"))
 {
 startActivity(Intent(this, SafeStartActivity::class.java))

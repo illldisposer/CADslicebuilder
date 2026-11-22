@@ -120,9 +120,9 @@ class SliceMenu : ListBedMenu() {
                         scan.materials.toList(),
                     )
                 } else SlicePreparationTools.readPreflight(gcode)
-            } catch (_: IOException) {
+            } catch (error: Exception) {
                 bed.dismissPrinterUploadProgress(progress)
-                SliceUploadController.showPreparationFailure(bed)
+                SliceUploadController.showPreparationFailure(bed, SliceUploadController.describeFailure(error, gcode))
                 return@execute
             }
             if (qidiPreflight) {

@@ -1865,6 +1865,8 @@ quickTools = WorkspaceQuickTools(this).also { it.invalidate() }
 contentView = createWorkspaceContent(ctx, portrait)
 overlayLayout!!.addView(contentView, FrameLayout.LayoutParams(
 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+// CADslicebuilder: Ebenen-Balken rechts in der Slice-Vorschau.
+ru.ytkab0bp.slicebeam.components.bed_menu.SliceLayerBar.attach(overlayLayout!!, this)
 return overlayLayout!!
 }
 override fun onConfigurationChanged(newConfig:Configuration) {

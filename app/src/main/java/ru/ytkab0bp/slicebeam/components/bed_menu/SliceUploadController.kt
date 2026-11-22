@@ -180,7 +180,7 @@ object SliceUploadController {
                     showGCodeIntegrityFailure(fragment, invalidGcode)
                 } else if (failure != null) {
                     dismissSendProgress(fragment, progress)
-                    showPreparationFailure(fragment, failure.message)
+                    showPreparationFailure(fragment, describeFailure(failure, source))
                 } else if (preparedFile != null) {
                     progress.setProgress(0, fragment.getContext()!!.getString(R.string.UploadProgressPercent, 0))
                     uploadPrepared(fragment, type, host, apiKey, uploadName, print, preparedFile, progress, qidiQ2, elegooCc2)
@@ -214,6 +214,26 @@ object SliceUploadController {
         } else startFilePreparation()
     }
 
+    /** CADslicebuilder: konkrete Ursache statt Standardtext anzeigen. */
+    @JvmStatic
+    fun describeFailure(error: Throwable?, file: File?): String {
+        val sb = StringBuilder()
+        when {
+            file == null -> sb.append("Keine Druckdatei vorhanden. Bitte neu slicen.")
+            !file.exists() -> sb.append("Die Druckdatei fehlt (").append(file.name).append("). Bitte neu slicen.")
+            file.length() == 0L -> sb.append("Die Druckdatei ist leer (").append(file.name).append("). Bitte neu slicen.")
+            !file.canRead() -> sb.append("Die Druckdatei kann nicht gelesen werden (").append(file.name).append(").")
+            else -> sb.append("Druckdatei: ").append(file.name).append(", ")
+                .append(String.format(java.util.Locale.GERMANY, "%.1f MB", file.length() / 1048576.0))
+        }
+        if (error != null) {
+            sb.append("\n\nFehler: ").append(error.javaClass.simpleName)
+            error.message?.takeIf { it.isNotBlank() }?.let { sb.append(": ").append(it) }
+            error.stackTrace.firstOrNull()?.let { sb.append("\n(").append(it.fileName).append(':').append(it.lineNumber).append(')') }
+        }
+        return sb.toString()
+    }
+
     @JvmStatic
     fun showPreparationFailure(fragment: BedFragment, detail: String? = null) {
         ViewUtils.postOnMainThread {
@@ -241,7 +261,7 @@ object SliceUploadController {
     ) {
         if (!UploadFileValidator.isReadyForUpload(uploadFile)) {
             dismissSendProgress(fragment, progress)
-            showPreparationFailure(fragment)
+            showPreparationFailure(fragment, describeFailure(null, uploadFile))
             return
         }
         if (elegooCc2) {
