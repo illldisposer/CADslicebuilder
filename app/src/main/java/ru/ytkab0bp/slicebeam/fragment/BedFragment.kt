@@ -2976,7 +2976,9 @@ var tempFileName: String? = null
 private var tempExportingFile: File? = null
 val tempGCodePath:File
 get() {
-return tempExportingFile ?: File(SliceBeam.INSTANCE!!.getCacheDir(), "temp.gcode")
+// CADslicebuilder: nicht im Cache ablegen. Android loescht den App-Cache bei Speicherknappheit
+// auch waehrend die App laeuft; grosse Druckdateien verschwanden so vor dem Senden.
+return tempExportingFile ?: File(SliceBeam.INSTANCE!!.getFilesDir(), "temp.gcode")
 }
 private fun detachFromParent(view:View) {
 if (view != null && view.getParent() is ViewGroup)
