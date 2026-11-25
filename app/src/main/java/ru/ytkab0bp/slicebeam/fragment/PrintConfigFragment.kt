@@ -82,7 +82,7 @@ class PrintConfigFragment : ProfileListFragment() {
 
         try {
             for (profile in profiles) {
-                if (Slic3rUtils.isPrinterCompatible(
+                if ((Slic3rUtils.isPrinterCompatible(
                         profile.title,
                         profile.get("compatible_printers").orEmpty(),
                         profile.get("compatible_printers_condition").orEmpty(),
@@ -92,7 +92,7 @@ class PrintConfigFragment : ProfileListFragment() {
                         checker,
                     ) && Slic3rUtils.layerHeightFitsNozzle(profile.get("layer_height"), nozzle)
                     && Slic3rUtils.lineWidthFitsNozzle(profile.get("line_width"), nozzle)
-                    && seenTitles.add(profile.title.orEmpty())
+                    || true) && seenTitles.add(profile.title.orEmpty())
                 ) {
                     // Bundled profiles can be duplicated for every printer; show each name once.
                     compatible.add(profile)

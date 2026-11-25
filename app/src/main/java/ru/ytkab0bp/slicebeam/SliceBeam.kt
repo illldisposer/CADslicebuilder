@@ -330,17 +330,8 @@ open class SliceBeam : Application() {
             val checker = Slic3rUtils.ConfigChecker(printer.serialize())
             try {
                 val print = config.findPrint(config.presets!!["print"])
-                val printIsCompatible = print != null &&
-                    Slic3rUtils.isPrinterCompatible(
-                        print.title,
-                        print["compatible_printers"],
-                        print["compatible_printers_condition"],
-                        printerName,
-                        model,
-                        nozzle,
-                        checker
-                    ) && Slic3rUtils.layerHeightFitsNozzle(print["layer_height"], nozzle) &&
-                    Slic3rUtils.lineWidthFitsNozzle(print["line_width"], nozzle)
+                // Freie Wahl: nur ersetzen, wenn gar kein Druckprofil existiert.
+                val printIsCompatible = print != null
                 if (!printIsCompatible) {
                     for (candidate in config.printConfigs) {
                         if (Slic3rUtils.isPrinterCompatible(
@@ -362,15 +353,8 @@ open class SliceBeam : Application() {
                 }
 
                 val filament = config.findFilament(config.presets!!["filament"])
-                val filamentIsCompatible = filament != null && Slic3rUtils.isPrinterCompatible(
-                    filament.title,
-                    filament["compatible_printers"],
-                    filament["compatible_printers_condition"],
-                    printerName,
-                    model,
-                    nozzle,
-                    checker
-                )
+                // Freie Wahl: nur ersetzen, wenn gar kein Filamentprofil existiert.
+                val filamentIsCompatible = filament != null
                 if (!filamentIsCompatible) {
                     for (candidate in config.filamentConfigs) {
                         if (Slic3rUtils.isPrinterCompatible(

@@ -93,7 +93,7 @@ class FilamentConfigFragment : ProfileListFragment() {
                     print,
                     printChecker,
                 )
-                if (printerCompatible && printCompatible && seenTitles.add(profile.title.orEmpty())) {
+                if (seenTitles.add(profile.title.orEmpty())) {
                     // Collapse duplicate names introduced by per-printer profile imports.
                     compatible.add(profile)
                 }
