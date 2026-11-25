@@ -154,15 +154,8 @@ object PreSliceFilamentDialog {
                     )
                 },
                 onConfirm = { requestMismatchWarning ->
-                    val oneSource = if (useOneSlot.value && !preserveColors.value && physicalGates.isNotEmpty()) {
-                        val physical = MmuFilamentSync.gateSlot(printerTitle, onePhysicalGate.intValue)
-                        val candidates = slots.mapIndexed { index, slot ->
-                            MmuColorAssignmentPolicy.Slot(index, slot.color, slot.type)
-                        }
-                        MmuColorAssignmentPolicy.suggest(
-                            physical?.color, physical?.type, allSlotIndex.intValue, candidates,
-                        )
-                    } else allSlotIndex.intValue
+                    // Die Auswahl des Nutzers gilt immer – keine automatische Überschreibung.
+                    val oneSource = allSlotIndex.intValue
                     val result = PreSliceFilamentAssignments.resolve(
                         selectedSlots.value.toIntArray(), oneSource, useOneSlot.value,
                         preserveColors.value || mapModelColors.value,
