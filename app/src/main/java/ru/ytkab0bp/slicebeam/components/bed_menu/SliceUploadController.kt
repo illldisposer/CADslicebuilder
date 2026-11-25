@@ -137,6 +137,7 @@ object SliceUploadController {
                         if (qidiQ2) R.string.UploadPackagingQidi else R.string.UploadPreparingAnycubic,
                     ))
                     uploadFile = if (qidiQ2) prepareQidiUpload(source, printer, preview, uploadName)
+                    else if (elegooCc2) prepareElegooCc2Upload(source, preview)
                     else prepareAnycubicUpload(
                         source, printer, modelInstances, fragment, preview, progress,
                         precomputedAnycubicScan,
@@ -191,7 +192,7 @@ object SliceUploadController {
         } }
         val startFilePreparation = {
             progress.setMessage(context.getString(R.string.UploadCapturingPreview))
-            if (qidiQ2 || anycubicKobra3) captureWorkspacePreview(fragment, continuePreparation)
+            if (qidiQ2 || anycubicKobra3 || elegooCc2) captureWorkspacePreview(fragment, continuePreparation)
             else continuePreparation(null)
         }
         if (anycubicKobra3) {
@@ -796,6 +797,60 @@ object SliceUploadController {
             "QIDI package sourceBytes=${source.length()}, packageBytes=${destination.length()}, elapsed=${android.os.SystemClock.elapsedRealtime() - startedAt} ms",
         )
         return destination
+    }
+
+    /** Embeds the captured build-plate preview as PNG thumbnails for the CC2 display. */
+    private fun prepareElegooCc2Upload(source: File, previewPng: ByteArray?): File {
+        if (previewPng == null || previewPng.isEmpty()) return source
+        val image = try {
+            BitmapFactory.decodeByteArray(previewPng, 0, previewPng.size)
+        } catch (error: OutOfMemoryError) {
+            Log.w("SliceMenu", "Could not decode the CC2 preview image", error)
+            null
+        } ?: return source
+        val header = try {
+            buildString {
+                append(";\n")
+                for (size in intArrayOf(144, 300)) {
+                    val encoded = createSquarePngBase64(image, size)
+                    append("; thumbnail begin ").append(size).append('x').append(size).append(' ')
+                        .append(encoded.length).append('\n')
+                    encoded.chunked(76).forEach { append("; ").append(it).append('\n') }
+                    append("; thumbnail end\n;\n")
+                }
+            }
+        } finally {
+            image.recycle()
+        }
+        val parent = source.parentFile ?: return source
+        val prepared = File(parent, "elegoo_${source.name}")
+        java.io.FileOutputStream(prepared).use { out ->
+            out.write(header.toByteArray(Charsets.US_ASCII))
+            java.io.FileInputStream(source).use { input -> input.copyTo(out, 64 * 1024) }
+        }
+        return prepared
+    }
+
+    private fun createSquarePngBase64(source: Bitmap, size: Int): String {
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val png = ByteArrayOutputStream()
+        try {
+            val side = minOf(source.width, source.height)
+            val left = (source.width - side) / 2
+            val top = (source.height - side) / 2
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(Color.rgb(35, 39, 45))
+            canvas.drawBitmap(
+                source,
+                Rect(left, top, left + side, top + side),
+                Rect(0, 0, size, size),
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG),
+            )
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, png)
+        } finally {
+            bitmap.recycle()
+        }
+        return Base64.encodeToString(png.toByteArray(), Base64.NO_WRAP)
     }
 
     private fun isAnycubicKobra3(printer: ConfigObject): Boolean =
