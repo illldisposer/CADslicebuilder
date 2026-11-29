@@ -1,5 +1,7 @@
 # CADslicebuilder
 
+<p align="center"><img src="docs/CADslicebuilder_Status.png" width="360" alt="CADslicebuilder"></p>
+
 Android-App zum Bearbeiten, Slicen und Drucken von 3D-Modellen – komplett auf dem Handy, ohne PC. Slicing läuft direkt auf dem Gerät mit der nativen **OrcaSlicer-Engine**.
 
 **Urheber von CADslicebuilder:** Christian Krimmel ([illldisposer](https://github.com/illldisposer))
