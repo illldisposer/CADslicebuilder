@@ -12,6 +12,19 @@ Fork von [OrkanSlicer](https://github.com/Exa201/OrkanSlicer) 0.8.409 · App-ID 
 
 **Download:** [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) (Android 6.0+, 64-bit ARM)
 
+## Installation
+
+1. [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) herunterladen (ca. 249 MB)
+2. Installation aus unbekannten Quellen erlauben, APK öffnen
+
+Hängt der Download im Browser oder kommt „Problem beim Parsen“, per Termux laden:
+
+```bash
+termux-setup-storage; curl -L --retry 5 -o ~/storage/downloads/CADslicebuilder.apk https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk
+```
+
+⚠️ Beta – vor dem Druck G-Code-Vorschau und Profil prüfen. Fehler bitte als [Issue](https://github.com/illldisposer/CADslicebuilder/issues) melden.
+
 ## Was die App kann
 
 **Import & Bearbeiten**
@@ -64,3 +77,5 @@ CADslicebuilder (Fork-Anpassungen) © 2026 Christian Krimmel. Basiert auf:
 - [Kromacut](https://github.com/vycdev/Kromacut) by vycdev (Commit `d5d8c490`, AGPL-3.0-only) – Farbmodell-Editor; Integrations-Patches in [`third_party/kromacut-patches`](third_party/kromacut-patches/README.md)
 
 Lizenz: [AGPL-3.0](LICENSE). Lizenzen der Komponenten verbleiben bei ihren Quellen.
+
+⭐ Gefällt dir die App? Lass einen Stern da!
