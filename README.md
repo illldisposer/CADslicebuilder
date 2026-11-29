@@ -2,6 +2,8 @@
 
 Android-App zum Bearbeiten, Slicen und Drucken von 3D-Modellen – komplett auf dem Handy, ohne PC. Slicing läuft direkt auf dem Gerät mit der nativen **OrcaSlicer-Engine**.
 
+**Urheber von CADslicebuilder:** Christian Krimmel ([illldisposer](https://github.com/illldisposer))
+
 Fork von [OrkanSlicer](https://github.com/Exa201/OrkanSlicer) 0.8.409 · App-ID `com.illldisposer.cadslicebuilder`
 
 > Der App-Code liegt auf dem Zweig [`native`](https://github.com/illldisposer/CADslicebuilder/tree/native). `main` enthält nur die alte Web-Version.
@@ -50,6 +52,8 @@ Für den Build aus Quellcode werden die ARM64-Abhängigkeiten (Boost, oneTBB, OC
 Änderungen: [CHANGELOG.md](CHANGELOG.md)
 
 ## Credits und Lizenz
+
+CADslicebuilder (Fork-Anpassungen) © 2026 Christian Krimmel. Basiert auf:
 
 - [OrkanSlicer](https://github.com/Exa201/OrkanSlicer) by Exa201 – Basis dieses Forks
 - [OrcaSlicer Mobile](https://github.com/CodeMasterCody3D/OrcaSlicer-Mobile) by CodeMasterCody3D – Android-Port von OrcaSlicer
