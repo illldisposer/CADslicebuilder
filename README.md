@@ -8,11 +8,11 @@ App-ID: `com.stlworkshop.app` · App-Name: **STL Workshop**
 
 | Funktion | Beschreibung |
 |---|---|
-| **STL Import** | STL-Datei vom Gerät öffnen, wird als 3D-Modell angezeigt |
+| **Import** | STL, OBJ und 3MF vom Gerät öffnen, wird als 3D-Modell angezeigt |
 | **3D-Ansicht** | Drehen, Zoomen, Verschieben (OrbitControls), Raster als Druckbett-Referenz |
-| **Cut** | Schneidet per CSG (`three-bvh-csg`) eine 2 × 0,1 × 2-Scheibe auf Höhe Y = 0 aus dem Modell |
+| **Cut** | Planarer Schnitt per CSG entlang X/Y/Z an frei wählbarer Position – alles oberhalb wird entfernt |
 | **STL Export** | Aktuelles (ggf. geschnittenes) Modell als `model.stl` speichern |
-| **Code Export** | Exportiert `model.code.txt` (aktuell nur Platzhalter-Gerüst, keine Geometriedaten) |
+| **Code Export** | Exportiert `model.code.txt` mit echten Vertex- und Normalen-Arrays des Modells |
 | **Slice & Print** | Schickt das Modell mit Schichthöhe + Infill an einen externen Slicer-Server (`POST /slice`), empfängt G-Code |
 | **G-Code Vorschau** | Zeigt die ersten 500 Zeichen des G-Codes im Seitenpanel |
 | **Netzwerkdruck** | G-Code bzw. STL per OctoPrint-kompatibler API (`/api/files/local`, Header `X-Api-Key`) an den Drucker senden |
@@ -28,9 +28,15 @@ App-ID: `com.stlworkshop.app` · App-Name: **STL Workshop**
 
 ## Slicer-Server
 
-Im Ordner `server/` liegen `package.json` (Express, Multer, CORS) und `package-prusa.json` für einen Prusa-Slicer-Server. Die eigentlichen Server-Skripte (`server.js` / `server-prusa.js`) sind **noch nicht im Repository**.
+`server/server.js` (Express) ruft die PrusaSlicer-CLI auf.
 
-Erwartete Schnittstelle: `POST /slice` mit Multipart-Feldern `stl`, `layerHeight`, `infill` → Antwort: G-Code als Text.
+```bash
+cd server && npm install && npm start
+```
+
+Umgebungsvariablen: `PORT` (3000), `SLICER_BIN` (`prusa-slicer`), `SLICER_CONFIG` (optionale .ini). `GET /health` prüft den Server.
+
+Schnittstelle: `POST /slice` mit Multipart-Feldern `stl`, `layerHeight`, `infill` → Antwort: G-Code als Text.
 
 ## Build
 
@@ -40,7 +46,7 @@ npm run dev      # Entwicklung im Browser
 npm run build    # Produktions-Build nach dist/
 ```
 
-**APK:** Jeder Push auf `main` startet die GitHub Action `Build APK` (Node 20, JDK 17, Capacitor Android, `assembleDebug`). Die Debug-APK liegt danach unter *Actions → Artifacts → `stl-workshop-apk`*.
+**APK:** Jeder Push auf `main` startet die GitHub Action `Build APK` (Node 20, JDK 17, Capacitor Android, `assembleDebug`). Die Debug-APK wird automatisch als GitHub-Release (`build-N`) veröffentlicht und liegt zusätzlich unter *Actions → Artifacts*.
 
 ## Technik
 
@@ -48,7 +54,5 @@ React 18 · Vite 5 · three.js 0.160 · @react-three/fiber · @react-three/drei 
 
 ## Bekannte Einschränkungen
 
-- Cut-Position/-Größe fest vorgegeben, nicht einstellbar
-- Code Export ohne echte Modelldaten
-- Slicer-Server-Code fehlt im Repo
-- Nur STL (kein 3MF/OBJ/STEP)
+- Slicer-Server benötigt installierte PrusaSlicer-CLI auf dem Server-Rechner
+- Kein STEP-Import
