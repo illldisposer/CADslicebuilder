@@ -32,6 +32,7 @@ import ru.ytkab0bp.slicebeam.slic3r.Model
 import ru.ytkab0bp.slicebeam.utils.AnycubicGCodeProcessor
 import ru.ytkab0bp.slicebeam.utils.AnycubicAceRoutingPolicy
 import ru.ytkab0bp.slicebeam.utils.ElegooCc2Uploader
+import ru.ytkab0bp.slicebeam.utils.BambuUploader
 import ru.ytkab0bp.slicebeam.utils.GCodeIntegrityValidator
 import ru.ytkab0bp.slicebeam.utils.IOUtils
 import ru.ytkab0bp.slicebeam.utils.MmuFilamentSync
@@ -107,9 +108,10 @@ object SliceUploadController {
         val qidiQ2 = QidiGCode3mfPackager.isQidiQ2(printer)
         val anycubicKobra3 = isAnycubicKobra3(printer)
         val elegooCc2 = ElegooCc2Uploader.isCentauriCarbon2(printer.get("printer_model"))
+        val bambu = BambuUploader.isBambuLab(printer.get("printer_model"))
         val aceBefore = if (anycubicKobra3) MmuFilamentSync.assignedGates(
             printer.title.orEmpty(), activeTools) else null
-        val uploadName = if (qidiQ2) QidiGCode3mfPackager.uploadName(name) else name
+        val uploadName = if (qidiQ2 || bambu) QidiGCode3mfPackager.uploadName(name) else name
         val continuePreparation: (ByteArray?) -> Unit = { preview -> IOUtils.IO_POOL.execute {
             var uploadFile: File? = null
             var preparationError: Exception? = null
@@ -119,7 +121,7 @@ object SliceUploadController {
             // more, while the prepared file is the one that will actually be uploaded.
             // QIDI validates while it reads metadata for the package, so it does not
             // need a separate full-file validation pass here.
-            val sourceCheck = if (anycubicKobra3 || qidiQ2) null else GCodeIntegrityValidator.validate(source)
+            val sourceCheck = if (anycubicKobra3 || qidiQ2 || bambu) null else GCodeIntegrityValidator.validate(source)
             if (sourceCheck != null && !sourceCheck.isValid()) {
                 integrityFailure = sourceCheck
             } else {
@@ -134,16 +136,16 @@ object SliceUploadController {
                 }
                 try {
                     progress.setMessage(SliceBeam.requireInstance().getString(
-                        if (qidiQ2) R.string.UploadPackagingQidi else R.string.UploadPreparingAnycubic,
+                        if (qidiQ2 || bambu) R.string.UploadPackagingQidi else R.string.UploadPreparingAnycubic,
                     ))
-                    uploadFile = if (qidiQ2) prepareQidiUpload(source, printer, preview, uploadName)
+                    uploadFile = if (qidiQ2 || bambu) prepareQidiUpload(source, printer, preview, uploadName)
                     else if (elegooCc2) prepareElegooCc2Upload(source, preview)
                     else prepareAnycubicUpload(
                         source, printer, modelInstances, fragment, preview, progress,
                         precomputedAnycubicScan,
                     )
                     if (uploadFile != null) {
-                        if (qidiQ2) {
+                        if (qidiQ2 || bambu) {
                             // create() verifies the completed archive and its embedded
                             // G-code checksum before returning. Re-running verify here
                             // would decompress and hash the full toolpath a second time.
@@ -184,7 +186,7 @@ object SliceUploadController {
                     showPreparationFailure(fragment, describeFailure(failure, source))
                 } else if (preparedFile != null) {
                     progress.setProgress(0, fragment.getContext()!!.getString(R.string.UploadProgressPercent, 0))
-                    uploadPrepared(fragment, type, host, apiKey, uploadName, print, preparedFile, progress, qidiQ2, elegooCc2)
+                    uploadPrepared(fragment, type, host, apiKey, uploadName, print, preparedFile, progress, qidiQ2, elegooCc2, bambu)
                 } else {
                     dismissSendProgress(fragment, progress)
                 }
@@ -192,7 +194,7 @@ object SliceUploadController {
         } }
         val startFilePreparation = {
             progress.setMessage(context.getString(R.string.UploadCapturingPreview))
-            if (qidiQ2 || anycubicKobra3 || elegooCc2) captureWorkspacePreview(fragment, continuePreparation)
+            if (qidiQ2 || anycubicKobra3 || elegooCc2 || bambu) captureWorkspacePreview(fragment, continuePreparation)
             else continuePreparation(null)
         }
         if (anycubicKobra3) {
@@ -259,10 +261,15 @@ object SliceUploadController {
         progress: PrinterUploadProgressDialog,
         qidiQ2: Boolean,
         elegooCc2: Boolean = false,
+        bambu: Boolean = false,
     ) {
         if (!UploadFileValidator.isReadyForUpload(uploadFile)) {
             dismissSendProgress(fragment, progress)
             showPreparationFailure(fragment, describeFailure(null, uploadFile))
+            return
+        }
+        if (bambu) {
+            uploadBambu(fragment, host, apiKey, print, uploadFile, name, progress)
             return
         }
         if (elegooCc2) {
@@ -392,6 +399,38 @@ object SliceUploadController {
                 }
             }
         }, "ElegooCc2Upload").start()
+    }
+
+    /** CADslicebuilder: Bambu Lab (LAN Only) via implicit FTPS; print is started on the printer. */
+    private fun uploadBambu(
+        fragment: BedFragment,
+        host: String,
+        accessCode: String?,
+        print: Boolean,
+        uploadFile: File,
+        name: String,
+        progress: PrinterUploadProgressDialog,
+    ) {
+        Thread({
+            try {
+                val remoteName = BambuUploader.upload(host, accessCode, uploadFile, name) { sent, total ->
+                    updateSendProgress(fragment, progress, sent, total)
+                }
+                ViewUtils.postOnMainThread {
+                    dismissSendProgress(fragment, progress)
+                    SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(
+                        if (print) SnackbarsLayout.Type.INFO else SnackbarsLayout.Type.DONE,
+                        if (print) R.string.ElegooCc2UploadedStartOnPrinter else R.string.ElegooCc2Uploaded,
+                        remoteName,
+                    ))
+                }
+            } catch (error: Exception) {
+                Log.e("SliceMenu", "Bambu Lab upload failed", error)
+                ViewUtils.postOnMainThread {
+                    showUploadFailure(fragment, 0, null, error, progress)
+                }
+            }
+        }, "BambuUpload").start()
     }
 
     private fun uploadMoonraker(

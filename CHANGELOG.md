@@ -1,5 +1,9 @@
 # Changelog
 
+## CADslicebuilder 1.1.0-beta – 2026-11-29
+
+- Direktversand an Bambu-Lab-Drucker (z. B. P1S) im „LAN Only“-Modus: Upload als .gcode.3mf mit Vorschaubild per FTPS (Port 990, Benutzer bblp, Zugriffscode). Druckstart am Drucker.
+
 ## CADslicebuilder 1.0.0-beta – 2026-11-29
 
 - Version auf 1.0.0-beta gesetzt (Basis: OrkanSlicer 0.8.409).
