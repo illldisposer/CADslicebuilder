@@ -1,5 +1,10 @@
 # Changelog
 
+## CADslicebuilder 1.0.0-beta – 2026-11-29
+
+- Version auf 1.0.0-beta gesetzt (Basis: OrkanSlicer 0.8.409).
+- README mit Funktionsübersicht und Urheberangabe.
+
 ## CADslicebuilder (fork) – 2026-11-14
 
 - Fork of OrkanSlicer 0.8.409 for the CADslicebuilder project.
