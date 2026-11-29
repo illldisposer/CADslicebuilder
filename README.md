@@ -1,54 +1,60 @@
-# CADslicebuilder (STL Workshop)
+# CADslicebuilder
 
-Android-App (React + Three.js, verpackt mit Capacitor) zum Laden, Bearbeiten, Slicen und Drucken von STL-Dateien direkt vom Handy.
+Android-App zum Bearbeiten, Slicen und Drucken von 3D-Modellen – komplett auf dem Handy, ohne PC. Slicing läuft direkt auf dem Gerät mit der nativen **OrcaSlicer-Engine**.
 
-App-ID: `com.stlworkshop.app` · App-Name: **STL Workshop**
+Fork von [OrkanSlicer](https://github.com/Exa201/OrkanSlicer) 0.8.409 · App-ID `com.illldisposer.cadslicebuilder`
+
+> Der App-Code liegt auf dem Zweig [`native`](https://github.com/illldisposer/CADslicebuilder/tree/native). `main` enthält nur die alte Web-Version.
+
+**Download:** [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) (Android 6.0+, 64-bit ARM)
 
 ## Was die App kann
 
-| Funktion | Beschreibung |
-|---|---|
-| **STL Import** | STL-Datei vom Gerät öffnen, wird als 3D-Modell angezeigt |
-| **3D-Ansicht** | Drehen, Zoomen, Verschieben (OrbitControls), Raster als Druckbett-Referenz |
-| **Cut** | Schneidet per CSG (`three-bvh-csg`) eine 2 × 0,1 × 2-Scheibe auf Höhe Y = 0 aus dem Modell |
-| **STL Export** | Aktuelles (ggf. geschnittenes) Modell als `model.stl` speichern |
-| **Code Export** | Exportiert `model.code.txt` (aktuell nur Platzhalter-Gerüst, keine Geometriedaten) |
-| **Slice & Print** | Schickt das Modell mit Schichthöhe + Infill an einen externen Slicer-Server (`POST /slice`), empfängt G-Code |
-| **G-Code Vorschau** | Zeigt die ersten 500 Zeichen des G-Codes im Seitenpanel |
-| **Netzwerkdruck** | G-Code bzw. STL per OctoPrint-kompatibler API (`/api/files/local`, Header `X-Api-Key`) an den Drucker senden |
-| **G-Code Download** | Ohne Drucker-URL wird `model.gcode` lokal gespeichert |
+**Import & Bearbeiten**
+- Import von STL, OBJ, STEP und 3MF
+- Grundkörper mit frei einstellbaren Maßen, Bohrungen
+- Objekte platzieren, mehrteilige Modelle zusammenfügen, Boolesche Vereinigung
+- 3D-Text
+- Mehrfarb-Bemalung (Color Paint) mit Live-Vorschau, Farbzuordnung zu Filament-Slots
+- Integrierter Farbmodell-Editor (Kromacut)
+- Offline-Maker-Werkzeuge, grafische Werkzeugleiste oben
 
-## Einstellungen in der Toolbar
+**Slicen**
+- Natives Slicing auf dem Handy (OrcaSlicer / libslic3r)
+- OrcaSlicer-Profile für Drucker, Prozess und Filament
+- Elegoo **Centauri Carbon 2** als Standardprofil bei der Ersteinrichtung
+- Alle Einstellungen frei wählbar (z. B. PETG), eigene Filament-Einstellungen bleiben gespeichert
+- 3MF-Projektwerte werden als temporäre Projekteinstellungen übernommen, eigene Profile bleiben getrennt
+- G-Code-Vorschau
 
-- **Slicer URL** – z. B. `http://192.168.1.100:3000`
-- **Layer Height** – Standard `0.2`
-- **Infill %** – Standard `20`
-- **Printer URL** – z. B. `http://192.168.1.100:5000`
-- **API Key** – Schlüssel der Drucker-API
+**Drucken**
+- Direktversand an den Centauri Carbon 2 per WLAN (IP und Zugangscode im Druckerprofil, „LAN Only“ am Drucker)
+- Upload an weitere Drucker (z. B. Kobra 3 V2, Qidi Q2)
 
-## Slicer-Server
-
-Im Ordner `server/` liegen `package.json` (Express, Multer, CORS) und `package-prusa.json` für einen Prusa-Slicer-Server. Die eigentlichen Server-Skripte (`server.js` / `server-prusa.js`) sind **noch nicht im Repository**.
-
-Erwartete Schnittstelle: `POST /slice` mit Multipart-Feldern `stl`, `layerHeight`, `infill` → Antwort: G-Code als Text.
+**Sonstiges**
+- Deutsche Oberfläche
+- Automatische Update-Prüfung auf OrkanSlicer-Releases abgeschaltet
 
 ## Build
 
+Der Workflow **Build Native APK** baut bei jedem Push auf den Zweig `native` die APK und veröffentlicht sie als Release `latest`. Die nativen Engine-Binärdateien (libslic3r, OCCT …) werden aus dem Upstream-Release OrkanSlicer v0.8.409 übernommen.
+
+Lokaler Build (JDK 17, Android SDK 36, NDK 23.1.7779620, CMake):
+
 ```bash
-npm ci
-npm run dev      # Entwicklung im Browser
-npm run build    # Produktions-Build nach dist/
+./gradlew assembleDebug
 ```
 
-**APK:** Jeder Push auf `main` startet die GitHub Action `Build APK` (Node 20, JDK 17, Capacitor Android, `assembleDebug`). Die Debug-APK liegt danach unter *Actions → Artifacts → `stl-workshop-apk`*.
+Für den Build aus Quellcode werden die ARM64-Abhängigkeiten (Boost, oneTBB, OCCT, GMP, MPFR) unter `app/src/main/jniImports/` und `app/src/main/occt/` benötigt. Prüfen mit `python scripts/check-native-prebuilts.py arm64-v8a`.
 
-## Technik
+Änderungen: [CHANGELOG.md](CHANGELOG.md)
 
-React 18 · Vite 5 · three.js 0.160 · @react-three/fiber · @react-three/drei · three-bvh-csg · Capacitor 6 (Android)
+## Credits und Lizenz
 
-## Bekannte Einschränkungen
+- [OrkanSlicer](https://github.com/Exa201/OrkanSlicer) by Exa201 – Basis dieses Forks
+- [OrcaSlicer Mobile](https://github.com/CodeMasterCody3D/OrcaSlicer-Mobile) by CodeMasterCody3D – Android-Port von OrcaSlicer
+- [Slice Beam](https://github.com/utkabobr/SliceBeam) by utkabobr – App-Grundlage, Rendering/JNI
+- [OrcaSlicer](https://github.com/SoftFever/OrcaSlicer) by SoftFever, basierend auf [Bambu Studio](https://github.com/bambulab/BambuStudio) und [PrusaSlicer](https://github.com/prusa3d/PrusaSlicer) – Slicing-Engine und Profile
+- [Kromacut](https://github.com/vycdev/Kromacut) by vycdev (Commit `d5d8c490`, AGPL-3.0-only) – Farbmodell-Editor; Integrations-Patches in [`third_party/kromacut-patches`](third_party/kromacut-patches/README.md)
 
-- Cut-Position/-Größe fest vorgegeben, nicht einstellbar
-- Code Export ohne echte Modelldaten
-- Slicer-Server-Code fehlt im Repo
-- Nur STL (kein 3MF/OBJ/STEP)
+Lizenz: [AGPL-3.0](LICENSE). Lizenzen der Komponenten verbleiben bei ihren Quellen.
