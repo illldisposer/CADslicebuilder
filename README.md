@@ -8,6 +8,8 @@ Fork von [OrkanSlicer](https://github.com/Exa201/OrkanSlicer) 0.8.409 · App-ID 
 
 > Der App-Code liegt auf dem Zweig [`native`](https://github.com/illldisposer/CADslicebuilder/tree/native). `main` enthält nur die alte Web-Version.
 
+**Version:** 1.0.0-beta
+
 **Download:** [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) (Android 6.0+, 64-bit ARM)
 
 ## Was die App kann
