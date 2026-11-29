@@ -840,13 +840,17 @@ object SliceUploadController {
 
     /** Embeds the captured build-plate preview as PNG thumbnails for the CC2 display. */
     private fun prepareElegooCc2Upload(source: File, previewPng: ByteArray?): File {
-        if (previewPng == null || previewPng.isEmpty()) return source
-        val image = try {
+        val captured = if (previewPng == null || previewPng.isEmpty()) null else try {
             BitmapFactory.decodeByteArray(previewPng, 0, previewPng.size)
         } catch (error: OutOfMemoryError) {
             Log.w("SliceMenu", "Could not decode the CC2 preview image", error)
             null
-        } ?: return source
+        }
+        // Screen capture can time out or come back empty; then draw the preview from the G-code itself.
+        val image = (if (captured != null && !isBlankPreview(captured)) captured else {
+            captured?.recycle()
+            renderGCodeTopView(source, 600)
+        }) ?: return source
         val header = try {
             buildString {
                 append(";\n")
@@ -868,6 +872,107 @@ object SliceUploadController {
             java.io.FileInputStream(source).use { input -> input.copyTo(out, 64 * 1024) }
         }
         return prepared
+    }
+
+    /** True when a captured preview is (almost) a single flat color, e.g. an empty GL frame. */
+    private fun isBlankPreview(bitmap: Bitmap): Boolean {
+        val stepX = maxOf(1, bitmap.width / 24)
+        val stepY = maxOf(1, bitmap.height / 24)
+        val first = bitmap.getPixel(0, 0)
+        var differing = 0
+        var total = 0
+        var y = 0
+        while (y < bitmap.height) {
+            var x = 0
+            while (x < bitmap.width) {
+                val c = bitmap.getPixel(x, y)
+                if (Math.abs(Color.red(c) - Color.red(first)) + Math.abs(Color.green(c) - Color.green(first)) +
+                    Math.abs(Color.blue(c) - Color.blue(first)) > 24) differing++
+                total++
+                x += stepX
+            }
+            y += stepY
+        }
+        return differing * 100 < total
+    }
+
+    /** Draws a top-down view of all extrusion moves of a G-code file (fallback printer thumbnail). */
+    private fun renderGCodeTopView(gcode: File, size: Int): Bitmap? {
+        val segments = ArrayList<FloatArray>()
+        var buf = FloatArray(4096)
+        var n = 0
+        var minX = Float.MAX_VALUE; var minY = Float.MAX_VALUE
+        var maxX = -Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
+        var x = 0f; var y = 0f; var e = 0f
+        var relativeE = false
+        var absolute = true
+        try {
+            gcode.bufferedReader(Charsets.US_ASCII).useLines { lines ->
+                for (raw in lines) {
+                    val line = raw.substringBefore(';').trim()
+                    if (line.isEmpty()) continue
+                    when {
+                        line.startsWith("M83") -> { relativeE = true; continue }
+                        line.startsWith("M82") -> { relativeE = false; continue }
+                        line.startsWith("G90") -> { absolute = true; continue }
+                        line.startsWith("G91") -> { absolute = false; continue }
+                        line.startsWith("G92") -> {
+                            line.split(' ').forEach { if (it.startsWith("E")) e = it.substring(1).toFloatOrNull() ?: e }
+                            continue
+                        }
+                    }
+                    if (!(line.startsWith("G1 ") || line.startsWith("G0 ") || line.startsWith("G1\t"))) continue
+                    var nx = x; var ny = y; var ne: Float? = null
+                    for (word in line.split(' ')) {
+                        if (word.length < 2) continue
+                        val v = word.substring(1).toFloatOrNull() ?: continue
+                        when (word[0]) {
+                            'X' -> nx = if (absolute) v else x + v
+                            'Y' -> ny = if (absolute) v else y + v
+                            'E' -> ne = v
+                        }
+                    }
+                    val extruding = ne != null && (if (relativeE) ne > 0f else ne > e)
+                    if (ne != null && !relativeE) e = ne
+                    if (extruding && (nx != x || ny != y)) {
+                        if (n + 4 > buf.size) { segments.add(buf.copyOf(n)); buf = FloatArray(4096); n = 0 }
+                        buf[n++] = x; buf[n++] = y; buf[n++] = nx; buf[n++] = ny
+                        minX = minOf(minX, x, nx); maxX = maxOf(maxX, x, nx)
+                        minY = minOf(minY, y, ny); maxY = maxOf(maxY, y, ny)
+                    }
+                    x = nx; y = ny
+                }
+            }
+        } catch (error: Exception) {
+            Log.w("SliceMenu", "Could not read G-code for the CC2 preview", error)
+            return null
+        }
+        if (n > 0) segments.add(buf.copyOf(n))
+        if (segments.isEmpty() || maxX <= minX || maxY <= minY) return null
+        val bitmap = try {
+            Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        } catch (error: OutOfMemoryError) {
+            return null
+        }
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(Color.rgb(35, 39, 45))
+        val margin = size * 0.06f
+        val scale = (size - 2 * margin) / maxOf(maxX - minX, maxY - minY)
+        val offX = (size - (maxX - minX) * scale) / 2f
+        val offY = (size - (maxY - minY) * scale) / 2f
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.rgb(0, 200, 150)
+            strokeWidth = maxOf(1f, 0.45f * scale)
+            strokeCap = Paint.Cap.ROUND
+        }
+        for (arr in segments) {
+            for (i in arr.indices step 2) {
+                arr[i] = offX + (arr[i] - minX) * scale
+                arr[i + 1] = size - (offY + (arr[i + 1] - minY) * scale)
+            }
+            canvas.drawLines(arr, paint)
+        }
+        return bitmap
     }
 
     private fun createSquarePngBase64(source: Bitmap, size: Int): String {
@@ -938,7 +1043,7 @@ object SliceUploadController {
             callback(preview)
         }
         timeout = Runnable { finish(null) }
-        handler.postDelayed(timeout, 4_000)
+        handler.postDelayed(timeout, 10_000)
         val capture = Runnable {
             if (finished) return@Runnable
             copyRequested = true
