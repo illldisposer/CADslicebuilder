@@ -2,9 +2,6 @@ import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Grid } from '@react-three/drei'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js'
-import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
-import { ThreeMFLoader } from 'three/examples/jsm/loaders/3MFLoader.js'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg'
@@ -12,40 +9,17 @@ import { Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg'
 export default function App(){
   const [mesh, setMesh] = useState(null)
   const ref = useRef()
-  const [cutAxis, setCutAxis] = useState('y')
-  const [cutPos, setCutPos] = useState('0')
-  const groupToGeometry = obj => {
-    obj.updateMatrixWorld(true)
-    const parts = []
-    obj.traverse(c => {
-      if(!c.isMesh) return
-      let g = c.geometry.clone().applyMatrix4(c.matrixWorld)
-      if(g.index) g = g.toNonIndexed()
-      const out = new THREE.BufferGeometry()
-      out.setAttribute('position', g.getAttribute('position'))
-      parts.push(out)
-    })
-    if(!parts.length) throw new Error('Keine Geometrie gefunden')
-    return parts.length === 1 ? parts[0] : mergeGeometries(parts)
-  }
   const onLoad = e => {
     const file = e.target.files?.[0]
     if(!file) return
-    const ext = file.name.split('.').pop().toLowerCase()
     const reader = new FileReader()
     reader.onload = ev => {
-      try {
-        let geom
-        if(ext === 'obj') geom = groupToGeometry(new OBJLoader().parse(ev.target.result))
-        else if(ext === '3mf') geom = groupToGeometry(new ThreeMFLoader().parse(ev.target.result))
-        else geom = new STLLoader().parse(ev.target.result)
-        geom.computeVertexNormals()
-        const m = new THREE.Mesh(geom, new THREE.MeshStandardMaterial({color:0xffa726, roughness:0.6}))
-        setMesh(m)
-      } catch(err){ alert('Import failed: '+err.message) }
+      const geom = new STLLoader().parse(ev.target.result)
+      geom.computeVertexNormals()
+      const m = new THREE.Mesh(geom, new THREE.MeshStandardMaterial({color:0xffa726, roughness:0.6}))
+      setMesh(m)
     }
-    if(ext === 'obj') reader.readAsText(file)
-    else reader.readAsArrayBuffer(file)
+    reader.readAsArrayBuffer(file)
   }
   const exportSTL = () => {
     if(!ref.current) return
@@ -63,11 +37,7 @@ export default function App(){
   const [infill, setInfill] = useState('20')
   const [gcodePreview, setGcodePreview] = useState('')
   const exportCode = () => {
-    if(!ref.current) return
-    const g = ref.current.geometry
-    const pos = Array.from(g.getAttribute('position').array, v => +v.toFixed(5))
-    const nrm = g.getAttribute('normal') ? Array.from(g.getAttribute('normal').array, v => +v.toFixed(5)) : []
-    const code = `// STL Workshop Export\n// Exported ${new Date().toISOString()}\n// Triangles: ${pos.length/9}\nexport const vertices = ${JSON.stringify(pos)};\nexport const normals = ${JSON.stringify(nrm)};\n`
+    const code = `// STL Workshop Export\n// Exported ${new Date().toISOString()}\nconst vertices = [];\n`
     const blob = new Blob([code], {type:'text/plain'})
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
@@ -79,15 +49,8 @@ export default function App(){
     const mesh = ref.current
     const base = new Brush(mesh.geometry)
     base.updateMatrixWorld()
-    mesh.geometry.computeBoundingBox()
-    const bb = mesh.geometry.boundingBox
-    const size = new THREE.Vector3(); bb.getSize(size)
-    const big = Math.max(size.x, size.y, size.z) * 4 + 1
-    const center = new THREE.Vector3(); bb.getCenter(center)
-    const p = parseFloat(cutPos) || 0
-    const cutter = new Brush(new THREE.BoxGeometry(big, big, big))
-    cutter.position.copy(center)
-    cutter.position[cutAxis] = p + big / 2
+    const cutter = new Brush(new THREE.BoxGeometry(2,0.1,2))
+    cutter.position.y = 0
     cutter.updateMatrixWorld()
     try {
       const evaluator = new Evaluator()
@@ -139,13 +102,9 @@ export default function App(){
   return (
     <div style={{display:'flex',flexDirection:'column',height:'100%'}}>
       <div className="toolbar">
-        <input type="file" accept=".stl,.obj,.3mf" onChange={onLoad}/>
+        <input type="file" accept=".stl" onChange={onLoad}/>
         <button onClick={exportSTL}>STL Export</button>
         <button onClick={exportCode}>Code Export</button>
-        <select value={cutAxis} onChange={e=>setCutAxis(e.target.value)}>
-          <option value="x">X</option><option value="y">Y</option><option value="z">Z</option>
-        </select>
-        <input placeholder="Cut Pos" value={cutPos} onChange={e=>setCutPos(e.target.value)} style={{width:70}}/>
         <button onClick={cut}>Cut</button>
         <input placeholder="Slicer URL e.g. http://192.168.1.100:3000" value={slicerUrl} onChange={e=>setSlicerUrl(e.target.value)} style={{width:260}}/>
         <input placeholder="Layer Height" value={layerHeight} onChange={e=>setLayerHeight(e.target.value)} style={{width:80}}/>

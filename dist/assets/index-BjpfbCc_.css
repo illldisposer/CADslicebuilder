@@ -1,1 +1,0 @@
-html,body,#root{height:100%;margin:0;background:#0b0f14;color:#e6edf3;font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial}.toolbar{display:flex;gap:8px;padding:8px;background:#111822;border-bottom:1px solid #1f2937;position:sticky;top:0;z-index:10}.toolbar button,.toolbar input{height:36px}.canvas{flex:1}
