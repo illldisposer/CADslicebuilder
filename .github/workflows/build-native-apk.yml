@@ -58,4 +58,7 @@ jobs:
           APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
           cp "$APK" CADslicebuilder.apk
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest CADslicebuilder.apk --title "CADslicebuilder (neuester Build)" --notes "Build ${GITHUB_SHA::7}" --target "$GITHUB_SHA"
+          VER=$(grep -oP 'versionName "\K[^"]+' app/build.gradle)
+          cp .github/release-notes.md notes.md
+          printf '\n---\nVersion %s · Build %s\n' "$VER" "${GITHUB_SHA::7}" >> notes.md
+          gh release create latest CADslicebuilder.apk --title "CADslicebuilder $VER" --notes-file notes.md --target "$GITHUB_SHA"

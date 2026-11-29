@@ -1,0 +1,26 @@
+## CADslicebuilder – 3D-Druck komplett auf dem Handy
+
+Modelle bearbeiten, mit der nativen **OrcaSlicer-Engine** direkt auf dem Gerät slicen und an den Drucker senden – ohne PC.
+
+**Funktionen**
+- Import: STL, OBJ, STEP, 3MF
+- Grundkörper mit Maßen, Bohrungen, 3D-Text, Boolesche Vereinigung
+- Mehrfarb-Bemalung mit Live-Vorschau
+- Natives Slicing mit OrcaSlicer-Profilen, G-Code-Vorschau
+- Elegoo Centauri Carbon 2 als Standardprofil, Direktversand per WLAN
+- Alle Filament-Einstellungen frei wählbar und dauerhaft gespeichert
+- Deutsche Oberfläche
+
+**Installation**
+1. `CADslicebuilder.apk` unten herunterladen (Android 6.0+, 64-bit ARM, ca. 249 MB)
+2. Installation aus unbekannten Quellen erlauben
+3. APK öffnen und installieren
+
+Bricht der Download im Browser ab oder kommt „Problem beim Parsen“, per Termux laden:
+```
+termux-setup-storage; curl -L --retry 5 -o ~/storage/downloads/CADslicebuilder.apk https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk
+```
+
+⚠️ Beta – vor dem Druck G-Code-Vorschau und Profil prüfen. Fehler bitte als [Issue](https://github.com/illldisposer/CADslicebuilder/issues) melden.
+
+⭐ Gefällt dir die App? Lass einen Stern da!
