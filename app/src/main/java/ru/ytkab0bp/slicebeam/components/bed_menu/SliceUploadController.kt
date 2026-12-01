@@ -32,6 +32,7 @@ import ru.ytkab0bp.slicebeam.slic3r.Model
 import ru.ytkab0bp.slicebeam.utils.AnycubicGCodeProcessor
 import ru.ytkab0bp.slicebeam.utils.AnycubicAceRoutingPolicy
 import ru.ytkab0bp.slicebeam.utils.ElegooCc2Uploader
+import ru.ytkab0bp.slicebeam.utils.ElegooCc2Thumbnail
 import ru.ytkab0bp.slicebeam.utils.BambuUploader
 import ru.ytkab0bp.slicebeam.utils.GCodeIntegrityValidator
 import ru.ytkab0bp.slicebeam.utils.IOUtils
@@ -838,7 +839,7 @@ object SliceUploadController {
         return destination
     }
 
-    /** Embeds the captured build-plate preview as PNG thumbnails for the CC2 display. */
+    /** Embeds the captured build-plate preview as the CC2 display thumbnail (one 144x144 PNG, Orca layout). */
     private fun prepareElegooCc2Upload(source: File, previewPng: ByteArray?): File {
         val captured = if (previewPng == null || previewPng.isEmpty()) null else try {
             BitmapFactory.decodeByteArray(previewPng, 0, previewPng.size)
@@ -851,26 +852,15 @@ object SliceUploadController {
             captured?.recycle()
             renderGCodeTopView(source, 600)
         }) ?: return source
-        val header = try {
-            buildString {
-                append(";\n")
-                for (size in intArrayOf(144, 300)) {
-                    val encoded = createSquarePngBase64(image, size)
-                    append("; thumbnail begin ").append(size).append('x').append(size).append(' ')
-                        .append(encoded.length).append('\n')
-                    encoded.chunked(76).forEach { append("; ").append(it).append('\n') }
-                    append("; thumbnail end\n;\n")
-                }
-            }
+        // Like the official OrcaSlicer CC2 profile: a single 144x144 PNG behind the header block.
+        val block = try {
+            ElegooCc2Thumbnail.block(createSquarePngBase64(image, ElegooCc2Thumbnail.SIZE))
         } finally {
             image.recycle()
         }
         val parent = source.parentFile ?: return source
         val prepared = File(parent, "elegoo_${source.name}")
-        java.io.FileOutputStream(prepared).use { out ->
-            out.write(header.toByteArray(Charsets.US_ASCII))
-            java.io.FileInputStream(source).use { input -> input.copyTo(out, 64 * 1024) }
-        }
+        ElegooCc2Thumbnail.write(source, prepared, block)
         return prepared
     }
 

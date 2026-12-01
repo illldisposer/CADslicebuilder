@@ -1,5 +1,9 @@
 # Changelog
 
+## CADslicebuilder 1.1.2-beta – 2026-12-02
+
+- Centauri Carbon 2: Vorschaubild wie im offiziellen OrcaSlicer-CC2-Profil – nur noch ein 144×144-PNG direkt hinter dem Header-Block (`THUMBNAIL_BLOCK_START/END`). Das zusätzliche 300×300-Bild vor dem Header entfällt; es wurde am Display nur manchmal angezeigt.
+
 ## CADslicebuilder 1.1.0-beta – 2026-11-29
 
 - Direktversand an Bambu-Lab-Drucker (z. B. P1S) im „LAN Only“-Modus: Upload als .gcode.3mf mit Vorschaubild per FTPS (Port 990, Benutzer bblp, Zugriffscode). Druckstart am Drucker.
