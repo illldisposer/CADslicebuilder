@@ -514,6 +514,8 @@ open class SliceBeam : Application() {
 
             sanitizeNativeConfigForEngine(config)
             applyEngineSafetyDefaults(config)
+            // The native multi-colour path adds a prime tower whenever this switch is missing.
+            ru.ytkab0bp.slicebeam.config.PrimeTowerPolicy.apply({ key -> config[key] }, { key, value -> config.put(key, value) })
             FileOutputStream(outputFile).use { output ->
                 output.write(config.serialize().toByteArray(StandardCharsets.UTF_8))
             }

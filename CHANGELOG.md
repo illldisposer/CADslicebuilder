@@ -1,5 +1,9 @@
 # Changelog
 
+## CADslicebuilder 1.1.3-beta – 2026-12-08
+
+- Reinigungsturm: Der Schalter „Enable prime tower“ wird beim Slicen immer ausdrücklich an den Slicer übergeben. Bisher hat der Mehrfarben-Pfad einen Turm erzeugt, sobald der Wert fehlte. Beim Centauri Carbon 2 bleibt der Turm aus, solange das Profil ihn nicht einschaltet (der Drucker spült beim Farbwechsel selbst in den Auswurf).
+
 ## CADslicebuilder 1.1.2-beta – 2026-12-02
 
 - Centauri Carbon 2: Vorschaubild wie im offiziellen OrcaSlicer-CC2-Profil – nur noch ein 144×144-PNG direkt hinter dem Header-Block (`THUMBNAIL_BLOCK_START/END`). Das zusätzliche 300×300-Bild vor dem Header entfällt; es wurde am Display nur manchmal angezeigt.
