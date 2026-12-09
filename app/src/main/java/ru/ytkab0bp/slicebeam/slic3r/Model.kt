@@ -135,9 +135,22 @@ open class Model private constructor(@JvmField var pointer: Long) {
         stateRevisionValue++
     }
 
+    /** Moves object [i] by a world-space delta, also when a 3MF instance carries rotation or scale. */
     open fun translate(i: Int, x: Double, y: Double, z: Double) {
         if (!hasObject(i) || !x.isFinite() || !y.isFinite() || !z.isFinite()) return
-        Native.model_translate(pointer, i, x, y, z)
+        val modelPointer = pointer
+        WorldSpaceTranslation.translate(object : WorldSpaceTranslation.Target {
+            override fun moveLocal(x: Double, y: Double, z: Double) =
+                Native.model_translate(modelPointer, i, x, y, z)
+
+            // An identity edit of the first printable part changes no geometry; the native call
+            // only invalidates the object's cached bounding box so it is measured again.
+            override fun refreshBounds(): Boolean = Native.model_transform_object_part(
+                modelPointer, i, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0,
+            )
+
+            override fun boundsMin(): DoubleArray = Native.model_get_bounding_box_exact(modelPointer, i)
+        }, x, y, z)
         resetBoundingBox()
     }
 

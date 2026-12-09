@@ -1,5 +1,9 @@
 # Changelog
 
+## CADslicebuilder 1.1.4-beta – 2026-12-09
+
+- 3MF-Projekte (z. B. aus Bambu Studio oder von MakerWorld) mit eingebauter Drehung oder Skalierung: Verschieben, Skalieren, Zentrieren, „Auf Bauplatte ablegen“ und Ziehen bewegen das Teil jetzt genau um den gewünschten Weg. Bisher sank das Teil nach dem Skalieren teilweise unter die Bauplatte (der Slicer schnitt den unteren Teil ab), der Auswahlrahmen saß neben dem Modell und das Teil sprang beim Verschieben vom Druckbett. STL-Dateien verhalten sich unverändert.
+
 ## CADslicebuilder 1.1.3-beta – 2026-12-08
 
 - Reinigungsturm: Der Schalter „Enable prime tower“ wird beim Slicen immer ausdrücklich an den Slicer übergeben. Bisher hat der Mehrfarben-Pfad einen Turm erzeugt, sobald der Wert fehlte. Beim Centauri Carbon 2 bleibt der Turm aus, solange das Profil ihn nicht einschaltet (der Drucker spült beim Farbwechsel selbst in den Auswurf).

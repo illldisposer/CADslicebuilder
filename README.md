@@ -8,7 +8,7 @@ Android-App zum Bearbeiten, Slicen und Drucken von 3D-Modellen – komplett auf 
 
 Fork von [OrkanSlicer](https://github.com/Exa201/OrkanSlicer) 0.8.409 · App-ID `com.illldisposer.cadslicebuilder`
 
-**Version:** 1.1.0-beta
+**Version:** 1.1.4-beta
 
 **Download:** [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) (Android 6.0+, 64-bit ARM)
 
@@ -31,6 +31,7 @@ termux-setup-storage; curl -L --retry 5 -o ~/storage/downloads/CADslicebuilder.a
 - Import von STL, OBJ, STEP und 3MF
 - Grundkörper mit frei einstellbaren Maßen, Bohrungen
 - Objekte platzieren, mehrteilige Modelle zusammenfügen, Boolesche Vereinigung
+- Verschieben, Skalieren, Zentrieren und Ablegen auf die Bauplatte – auch bei 3MF-Projekten aus Bambu Studio oder von MakerWorld
 - 3D-Text
 - Mehrfarb-Bemalung (Color Paint) mit Live-Vorschau, Farbzuordnung zu Filament-Slots
 - Integrierter Farbmodell-Editor (Kromacut)
