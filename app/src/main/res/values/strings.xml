@@ -1584,4 +1584,5 @@
     <string name="DimensionBY">End Y (mm)</string>
     <string name="DimensionBZ">End Z (mm)</string>
     <string name="GCodeIntegrityLayerCountWarning">Note: the file declares %1$d layers but %2$d layer starts were counted. It is sent anyway; check the preview.</string>
+    <string name="ModelMenuAiCommand">AI command</string>
 </resources>
