@@ -194,6 +194,9 @@ internal fun AiCommandDialog(
                         activity?.let { if (wake && !AiVoice.hasMic(it)) AiVoice.requestMic(it) }
                         CadiLauncher.refresh()
                     }, label = { Text("„Hey Cadi“") })
+                    val modelReady = AiLocalModel.isDownloaded(context) && progress < 0f
+                    FilterChip(selected = modelReady, enabled = !busy && !modelReady, onClick = { download() },
+                        label = { Text(if (modelReady) "KI-Modell ✓" else "KI-Modell laden") })
                 }
                 val scroll = rememberScrollState()
                 LaunchedEffect(messages.size, pending.size) { scroll.animateScrollTo(scroll.maxValue) }
