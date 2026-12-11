@@ -152,6 +152,7 @@ WorkspaceDestination.CAMERA -> menu = CameraMenu()
 WorkspaceDestination.EDIT -> menu = TransformMenu()
 WorkspaceDestination.TOOLS -> menu = OptionsMenu()
 WorkspaceDestination.SLICE -> menu = SliceMenu()
+WorkspaceDestination.CADI -> menu = ModelMenu()
 }
 put(key, menu)
 }
@@ -1891,6 +1892,10 @@ rebuildAdaptiveLayout(ctx, portrait)
 }
 private fun onMenuNavigationSelected(bottomNavigation: Boolean, slot: Int) {
     if (slot !in WorkspaceDestination.values().indices || workspaceController.isNavigationTransitionInProgress) return
+    if (slot == WorkspaceDestination.CADI.ordinal) {
+        ru.ytkab0bp.slicebeam.ai.CadiLauncher.open(this)
+        return
+    }
     if (slot == currentMenuSlot) {
         if (bottomNavigation) setPortraitToolPanelExpanded(!menuToolsExpanded)
         return

@@ -16,6 +16,8 @@ internal enum class WorkspaceDestination(
     EDIT(R.string.MenuToolbar, R.drawable.menu_scale_28, R.string.MenuToolbarNavigation),
     TOOLS(R.string.MenuOptions, R.drawable.settings_outline_28),
     SLICE(R.string.MenuSlice, R.drawable.magic_wand_outline_28),
+    /** CADslicebuilder: opens Cadi instead of switching the workspace menu. */
+    CADI(R.string.MenuCadi, R.drawable.brain_outline_28),
 
     ;
 
