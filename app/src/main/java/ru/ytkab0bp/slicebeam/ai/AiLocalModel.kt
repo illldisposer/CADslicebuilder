@@ -1,7 +1,6 @@
 package ru.ytkab0bp.slicebeam.ai
 
 import android.content.Context
-import com.google.mediapipe.tasks.genai.llminference.LlmInference
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
@@ -17,7 +16,8 @@ object AiLocalModel {
             "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task"
     private const val MODEL_NAME = "qwen2.5-1.5b-instruct-q8.task"
 
-    @Volatile private var engine: LlmInference? = null
+    // Als Any gehalten: MediaPipe ist mit Java 21 gebaut, kapt-Stubs dürfen den Typ nicht sehen.
+    @Volatile private var engine: Any? = null
     private val lock = Any()
 
     fun modelFile(context: Context): File = File(File(context.filesDir, "ai"), MODEL_NAME)
@@ -74,14 +74,15 @@ object AiLocalModel {
         onProgress(1f)
     }
 
-    private fun engine(context: Context): LlmInference = synchronized(lock) {
-        engine ?: LlmInference.createFromOptions(
+    private fun generate(context: Context, prompt: String): String = synchronized(lock) {
+        val llm = (engine as? com.google.mediapipe.tasks.genai.llminference.LlmInference) ?: com.google.mediapipe.tasks.genai.llminference.LlmInference.createFromOptions(
             context.applicationContext,
-            LlmInference.LlmInferenceOptions.builder()
+            com.google.mediapipe.tasks.genai.llminference.LlmInference.LlmInferenceOptions.builder()
                 .setModelPath(modelFile(context).absolutePath)
                 .setMaxTokens(768)
                 .build(),
         ).also { engine = it }
+        llm.generateResponse(prompt)
     }
 
     /** Blocking; translates a free-text request into commands. Empty list when nothing usable came back. */
@@ -93,7 +94,7 @@ object AiLocalModel {
             append(request.trim())
             append("<|im_end|>\n<|im_start|>assistant\n")
         }
-        val answer = synchronized(lock) { engine(context).generateResponse(prompt) }
+        val answer = generate(context, prompt)
         return AiCommandDsl.parse(answer)
     }
 
@@ -119,7 +120,7 @@ ROTATE Z 45
 """.trimIndent()
 
     fun release() = synchronized(lock) {
-        runCatching { engine?.close() }
+        runCatching { (engine as? com.google.mediapipe.tasks.genai.llminference.LlmInference)?.close() }
         engine = null
     }
 }
