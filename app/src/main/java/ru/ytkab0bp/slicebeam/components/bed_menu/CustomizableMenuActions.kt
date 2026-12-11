@@ -47,7 +47,10 @@ internal fun CustomizableBedMenuActionsContent(
     val preferences = remember(context) { context.getSharedPreferences("workspace_menu_customization", 0) }
     fun orderFromPreferences(keys: List<String>): List<String> {
         val saved = preferences.getString("order_$menuKey", null).orEmpty().split('|').filter(String::isNotBlank)
-        return saved.filter { it in keys } + keys.filter { it !in saved }
+        // CADslicebuilder: actions added by an update appear in front, so they are not hidden at the end.
+        val fresh = keys.filter { it !in saved }
+        if (saved.isEmpty()) return keys
+        return fresh + saved.filter { it in keys }
     }
     var order by remember(menuKey, actionKeys) { mutableStateOf(orderFromPreferences(actionKeys)) }
     var hidden by remember(menuKey, actionKeys) {
