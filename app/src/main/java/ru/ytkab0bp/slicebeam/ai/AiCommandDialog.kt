@@ -95,6 +95,13 @@ internal fun AiCommandDialog(
             opensOnly -> says.ifBlank { "Mach ich." }
             else -> (if (says.isNotBlank()) "$says " else "") + "Soll ich das so machen?"
         }
+        val edits = actions.filter { !it.createsObject && !it.isAppAction }
+        if (edits.isNotEmpty() && actions.none { it.createsObject } && AiCommandExecutor.objectCount(bed) == 0) {
+            val r = "Auf dem Druckbett liegt noch nichts, das ich ändern kann. Soll ich dir stattdessen einen neuen Körper bauen? Sag z. B. „Würfel 150 mm“ oder „Zylinder 40 mal 20“."
+            history += userText to r
+            cadiSays(r, true)
+            return
+        }
         history += userText to reply
         if (opensOnly) { messages += CadiMessage(false, reply); execute(actions); return }
         pending = actions
@@ -129,7 +136,7 @@ internal fun AiCommandDialog(
         messages += CadiMessage(false, "…")
         Thread {
             val result = runCatching {
-                AiBrain.interpret(context, t, history.toList()) { partial ->
+                AiBrain.interpret(context, t, history.toList(), AiCommandExecutor.sceneInfo(bed)) { partial ->
                     if (partial.isNotBlank()) ViewUtils.postOnMainThread {
                         if (!closed && live < messages.size) messages[live] = CadiMessage(false, partial)
                     }

@@ -22,6 +22,40 @@ import kotlin.math.max
  */
 object AiCommandExecutor {
     /** Returns texts of app actions that failed (shown/spoken by the caller). */
+    /** Number of objects on the bed (cheap read). */
+    fun objectCount(bed: BedFragment): Int = runCatching { bed.glView?.renderer?.model?.objectsCount ?: 0 }.getOrDefault(0)
+
+    /** Short scene description for the language model. Blocking; call from a worker thread. */
+    fun sceneInfo(bed: BedFragment): String {
+        val glView = bed.glView ?: return "Auf dem Druckbett liegt nichts."
+        var text = "Auf dem Druckbett liegt nichts."
+        val latch = java.util.concurrent.CountDownLatch(1)
+        glView.queueEvent {
+            runCatching {
+                val renderer = glView.renderer
+                val model = renderer.model
+                val count = model?.objectsCount ?: 0
+                if (model != null && count > 0) {
+                    val sel = renderer.selectedObjectIndices().filter { it in 0 until count }
+                    val primary = renderer.selectedObject.takeIf { it in sel } ?: sel.firstOrNull() ?: if (count == 1) 0 else null
+                    text = buildString {
+                        append("Auf dem Druckbett liegen $count Objekt(e).")
+                        if (primary == null) append(" Keins ist ausgewählt.")
+                        else {
+                            val mn = Vec3d(); val mx = Vec3d()
+                            model.getBoundingBoxExact(primary, mn, mx)
+                            append(String.format(java.util.Locale.US, " Ausgewählt: \"%s\", Größe X %.1f × Y %.1f × Z %.1f mm.",
+                                model.getObjectName(primary) ?: "Objekt", abs(mx.x - mn.x), abs(mx.y - mn.y), abs(mx.z - mn.z)))
+                        }
+                    }
+                }
+            }
+            latch.countDown()
+        }
+        latch.await(1500, java.util.concurrent.TimeUnit.MILLISECONDS)
+        return text
+    }
+
     fun execute(bed: BedFragment, commands: List<AiCommand>): List<String> {
         val appErrors = ArrayList<String>()
         for (command in commands.filter { it.isAppAction }) {
@@ -49,9 +83,17 @@ object AiCommandExecutor {
                     val renderer = glView.renderer
                     val failures = ArrayList<String>()
                     var changed = false
+                    val count = renderer.model?.objectsCount ?: 0
+                    // Nichts ausgewählt, aber genau ein Objekt da: das nehmen.
+                    if (count == 1 && renderer.selectedObjectIndices().isEmpty()) runCatching { renderer.setSelectedObjects(intArrayOf(0)) }
+                    val reason = when {
+                        count == 0 -> " (kein Objekt auf dem Bett)"
+                        renderer.selectedObjectIndices().isEmpty() -> " (kein Objekt ausgewählt – tippe es an)"
+                        else -> ""
+                    }
                     for (command in edits) {
                         val ok = runCatching { applyOnGlThread(renderer, command, holeFiles) }.getOrDefault(false)
-                        if (ok) changed = true else failures += command.describe()
+                        if (ok) changed = true else failures += command.describe() + reason
                     }
                     glView.requestRender()
                     ViewUtils.postOnMainThread {

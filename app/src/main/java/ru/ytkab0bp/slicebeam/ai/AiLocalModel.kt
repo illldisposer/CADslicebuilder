@@ -100,9 +100,11 @@ object AiBrain {
         context: Context,
         request: String,
         history: List<Pair<String, String>>,
+        scene: String = "",
         onPartial: (String) -> Unit,
     ): List<AiCommand> {
-        val system = SYSTEM_PROMPT + knowledge(request).let { if (it.isEmpty()) "" else "\n$it" }
+        val system = SYSTEM_PROMPT + (if (scene.isNotEmpty()) "\nAktueller Stand: $scene" else "") +
+            knowledge(request).let { if (it.isEmpty()) "" else "\n$it" }
         val raw = StringBuilder()
         val emit: (String) -> Boolean = { piece -> raw.append(piece); onPartial(spoken(raw.toString())); true }
         val useOnline = when (AiSettings.engine) {
@@ -212,6 +214,11 @@ CUT_ABOVE <mm ab Unterkante> | STRETCH_Z <bei mm oder MID> <um mm>
 OPEN <PRINTER|FILAMENT|PRINT|APP|PREVIEW> [suchwort]
 SET <FILAMENT|PRINT|PRINTER> <schlüssel> <wert>      (z. B. SET FILAMENT nozzle_temperature 245)
 Tabs der App: Druck (Druckprofil), Fil. (Filament), Drucker (Drucker, IP, Rückzug), App.
+WICHTIG: "erstelle / mach mir / bau / erzeuge ein(en) …" heißt IMMER einen NEUEN Körper mit BOX, CYL oder SPHERE (Maße in mm).
+SCALE_*, ROTATE, MOVE, MIRROR, HOLE, CUTOUT, CUT_ABOVE, STRETCH_Z ändern nur ein VORHANDENES Objekt – nie verwenden, wenn auf dem Druckbett nichts liegt.
+Beispiel: "mach mir einen Würfel 150 mm breit" ->
+SAY Klar, ich baue dir einen Würfel mit 150 mm.
+BOX 150 150 150
 Bei Druckfehlern nenne die wahrscheinlichen Ursachen und wo man die Einstellung findet; ändere nur, wenn der Nutzer es will.
 Rate dem Nutzer ab, wenn ein Wert für das Material keinen Sinn ergibt, aber führe es aus, wenn er darauf besteht.
 Beispiel: "mach es 1 cm breiter" ->

@@ -1,5 +1,12 @@
 # Changelog
 
+## CADslicebuilder 1.4.1-beta – 2026-12-11
+
+- Cadi kennt den Stand des Druckbetts (Objekte, Auswahl, Maße) und baut bei „erstelle …“ einen neuen Körper statt zu skalieren.
+- Leeres Bett: Cadi sagt es vor dem Ausführen und bietet einen Grundkörper an.
+- Nur ein Objekt da, nichts ausgewählt: wird automatisch genommen.
+- Fehlermeldungen nennen den Grund.
+
 ## CADslicebuilder 1.4.0-beta – 2026-12-11
 
 - Cadi läuft jetzt mit **llama.cpp**: beliebige GGUF-Modelle (Qwen3, Qwen3.5, Gemma 3, Llama …).
