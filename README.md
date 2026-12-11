@@ -8,13 +8,13 @@ Android-App zum Bearbeiten, Slicen und Drucken von 3D-Modellen – komplett auf 
 
 Fork von [OrkanSlicer](https://github.com/Exa201/OrkanSlicer) 0.8.409 · App-ID `com.illldisposer.cadslicebuilder`
 
-**Version:** 1.1.4-beta
+**Version:** 1.3.0-beta
 
-**Download:** [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) (Android 6.0+, 64-bit ARM)
+**Download:** [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) (Android 7.0+, 64-bit ARM)
 
 ## Installation
 
-1. [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) herunterladen (ca. 249 MB)
+1. [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) herunterladen (ca. 260 MB)
 2. Installation aus unbekannten Quellen erlauben, APK öffnen
 
 Hängt der Download im Browser oder kommt „Problem beim Parsen“, per Termux laden:
@@ -24,6 +24,23 @@ termux-setup-storage; curl -L --retry 5 -o ~/storage/downloads/CADslicebuilder.a
 ```
 
 ⚠️ Beta – vor dem Druck G-Code-Vorschau und Profil prüfen. Fehler bitte als [Issue](https://github.com/illldisposer/CADslicebuilder/issues) melden.
+
+## 🆕 Cadi – die KI in der App
+
+**„Hey Cadi, mach das Teil 10 mm höher und bohr in die Mitte ein 5-mm-Loch.“**
+
+Cadi ist eine KI, die direkt auf dem Handy läuft – per Text oder Sprache, auf Wunsch komplett freihändig wie ein Telefonat.
+
+- **Modell ändern:** Größe (mm, %, je Achse), Drehen, Verschieben, Spiegeln, Loch bohren, Abschneiden, Ecken/Nuten/Durchbrüche ausschneiden, in der Höhe strecken, Quader/Zylinder/Kugel erstellen
+- **Einstellungen:** „Düse auf 245 Grad“, „erste Schicht 5 Grad heißer“, „Brim aus“, „Füllung 20 %“ – mit Vorschau alt → neu und Warnung, wenn der Wert nicht zum Filament passt (Grenzen: 350 °C Düse, 110 °C Bett)
+- **Menüs öffnen:** „Öffne die Druckereinstellungen“, „Zeig mir die Filament-Temperatur“
+- **Druckfehler:** kennt Ursachen und passende Einstellungen für Fäden, Verzug, Elefantenfuß, Haftung, Brücken u. v. m.
+- **Gespräch:** antwortet mit Stimme, versteht „ja“/„nein“, macht auch Smalltalk
+- **„Hey Cadi“** startet sie, solange die App offen ist
+- Jede Änderung erst nach Bestätigung, ein Tipp auf Rückgängig nimmt sie zurück
+- Offline: klare Befehle sofort; für freie Sätze einmalig Sprachmodell laden (Qwen2.5 1.5B, ca. 1,6 GB)
+
+Öffnen: Modell-Menü → **Cadi (KI)**. Für Sprache ohne Internet das deutsche Offline-Sprachpaket von Google installieren.
 
 ## Was die App kann
 
@@ -51,6 +68,7 @@ termux-setup-storage; curl -L --retry 5 -o ~/storage/downloads/CADslicebuilder.a
 - Upload an weitere Drucker (z. B. Kobra 3 V2, Qidi Q2)
 
 **Sonstiges**
+- Letzte Projekte werden automatisch gesichert (Projekt → Letzte Projekte), beim Start wird das letzte Projekt angeboten
 - Deutsche Oberfläche
 - Automatische Update-Prüfung auf OrkanSlicer-Releases abgeschaltet
 

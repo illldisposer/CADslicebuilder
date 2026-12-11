@@ -1,5 +1,17 @@
 # Changelog
 
+## CADslicebuilder 1.3.0-beta – 2026-12-11
+
+- **Cadi**, die KI der App: Chat mit Text und Sprache, Freihand-Modus mit Sprachausgabe und Ja/Nein-Bestätigung, Weckwort „Hey Cadi“, Smalltalk.
+- Neue Befehle: Abschneiden (Seite oder Höhe), Ausschneiden (Ecke, Nut, rechteckiger Durchbruch), Strecken in Z, Menüs öffnen, Profilwerte ändern mit Vorschau und Warnungen.
+- Cadi kennt die Fundorte der Einstellungen und typische Druckfehler mit Ursachen.
+- Letzte Projekte: automatische Sicherung als 3MF, Liste im Projekt-Menü, Angebot beim Start.
+- Fix: Weiter-Knopf im Modell-Menü flackerte am Listenende.
+
+## CADslicebuilder 1.2.0-beta – 2026-12-11
+
+- KI-Befehle: Text wird in Modelländerungen übersetzt (deutscher Regelparser + Offline-Sprachmodell über MediaPipe). Mindest-Android jetzt 7.0.
+
 ## CADslicebuilder 1.1.4-beta – 2026-12-09
 
 - 3MF-Projekte (z. B. aus Bambu Studio oder von MakerWorld) mit eingebauter Drehung oder Skalierung: Verschieben, Skalieren, Zentrieren, „Auf Bauplatte ablegen“ und Ziehen bewegen das Teil jetzt genau um den gewünschten Weg. Bisher sank das Teil nach dem Skalieren teilweise unter die Bauplatte (der Slicer schnitt den unteren Teil ab), der Auswahlrahmen saß neben dem Modell und das Teil sprang beim Verschieben vom Druckbett. STL-Dateien verhalten sich unverändert.
