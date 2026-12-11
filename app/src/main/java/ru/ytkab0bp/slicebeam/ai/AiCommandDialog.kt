@@ -1,141 +1,265 @@
 package ru.ytkab0bp.slicebeam.ai
 
+import android.app.Activity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import ru.ytkab0bp.slicebeam.fragment.BedFragment
 import ru.ytkab0bp.slicebeam.utils.ViewUtils
 
-/** CADslicebuilder: text field for edit requests, preview of the understood commands, then execute. */
+private data class CadiMessage(val fromUser: Boolean, val text: String)
+
+private val YES = Regex("""^\s*(?:ja|jo|jep|jawohl|ok|okay|mach|mach das|mach es|ausf[üu]hren|los|genau|klar|passt|bitte|gerne)\b""", RegexOption.IGNORE_CASE)
+private val NO = Regex("""^\s*(?:nein|ne|nee|stop|stopp|abbrechen|lass|lieber nicht|warte)\b""", RegexOption.IGNORE_CASE)
+private val BYE = Regex("""\b(?:tsch[üu]ss|danke das wars|das wars|ende|beenden|schluss)\b""", RegexOption.IGNORE_CASE)
+
+/** Cadi: chat window with text and voice, preview, confirmation and hands-free conversation. */
 @Composable
 internal fun AiCommandDialog(
+    bed: BedFragment,
+    initialRequest: String?,
+    startHandsFree: Boolean,
     onDismiss: () -> Unit,
-    onExecute: (List<AiCommand>) -> Unit,
 ) {
     val context = LocalContext.current
-    var request by remember { mutableStateOf("") }
-    var commands by remember { mutableStateOf<List<AiCommand>>(emptyList()) }
-    var status by remember { mutableStateOf("Beispiel: „10 mm höher und mittig ein 5-mm-Loch bohren“") }
+    val activity = context as? Activity
+    val messages = remember { mutableStateListOf<CadiMessage>() }
+    val history = remember { ArrayList<Pair<String, String>>() }
+    var input by remember { mutableStateOf("") }
+    var pending by remember { mutableStateOf<List<AiCommand>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf(-1f) }
     var offerDownload by remember { mutableStateOf(false) }
+    var handsFree by remember { mutableStateOf(startHandsFree || AiVoice.pref(AiVoice.PREF_HANDS_FREE)) }
+    var wake by remember { mutableStateOf(AiVoice.pref(AiVoice.PREF_WAKE)) }
+    var listening by remember { mutableStateOf(false) }
+    var closed by remember { mutableStateOf(false) }
 
-    fun understand() {
-        commands = emptyList()
-        offerDownload = false
-        val quick = AiCommandParser.parse(request)
-        if (quick.isNotEmpty()) {
-            commands = quick
-            status = "Verstanden:"
-            return
+    fun cadiSays(text: String, thenListen: Boolean) {
+        messages += CadiMessage(false, text)
+        if (handsFree && !closed) {
+            AiVoice.speak(context, text) { if (thenListen && handsFree && !closed) listenNow() }
         }
+    }
+
+    fun close() {
+        closed = true
+        AiVoice.stopListening()
+        AiVoice.stopSpeaking()
+        onDismiss()
+    }
+
+    fun execute(commands: List<AiCommand>) {
+        pending = emptyList()
+        val errors = AiCommandExecutor.execute(bed, commands)
+        val opened = commands.any { it is AiCommand.Open }
+        if (errors.isNotEmpty()) cadiSays("Das ging nicht: " + errors.joinToString("; "), true)
+        else if (opened) { cadiSays("Ist offen.", false); close() }
+        else cadiSays("Erledigt. Rückgängig geht mit dem Rückgängig-Knopf.", true)
+    }
+
+    fun answer(userText: String, commands: List<AiCommand>) {
+        val says = commands.filterIsInstance<AiCommand.Say>().joinToString(" ") { it.text }
+        val actions = commands.filter { it !is AiCommand.Say }
+        val opensOnly = actions.isNotEmpty() && actions.all { it is AiCommand.Open }
+        val reply = when {
+            actions.isEmpty() -> says.ifBlank { "Hmm, das habe ich nicht verstanden." }
+            opensOnly -> says.ifBlank { "Mach ich." }
+            else -> (if (says.isNotBlank()) "$says " else "") + "Soll ich das so machen?"
+        }
+        history += userText to reply
+        if (opensOnly) { messages += CadiMessage(false, reply); execute(actions); return }
+        pending = actions
+        cadiSays(reply, true)
+    }
+
+    fun submit(text: String) {
+        val t = text.trim()
+        if (t.isEmpty() || busy) return
+        messages += CadiMessage(true, t)
+        input = ""
+        offerDownload = false
+        if (pending.isNotEmpty()) {
+            when {
+                YES.containsMatchIn(t) -> { execute(pending); return }
+                NO.containsMatchIn(t) -> { pending = emptyList(); cadiSays("Okay, lasse ich.", true); return }
+            }
+            pending = emptyList()
+        }
+        if (BYE.containsMatchIn(t)) { cadiSays("Bis später!", false); ViewUtils.postOnMainThread({ close() }, 1500); return }
+        val quick = AiCommandParser.parse(t)
+        if (quick.isNotEmpty()) { answer(t, quick); return }
         if (!AiLocalModel.isDownloaded(context)) {
-            status = "Das habe ich ohne KI-Modell nicht verstanden. Für freiere Sätze das Offline-Modell laden (einmalig ca. 1,6 GB, WLAN empfohlen)."
+            val offline = AiKnowledge.offlineAnswer(t)
+            if (offline != null) { history += t to offline; cadiSays(offline, true); return }
             offerDownload = true
+            cadiSays("Dafür brauche ich mein Sprachmodell. Soll ich es laden? Einmalig etwa 1,6 GB, am besten im WLAN.", false)
             return
         }
         busy = true
-        status = "KI denkt nach …"
-        val text = request
         Thread {
-            val result = runCatching { AiLocalModel.interpret(context, text) }
+            val result = runCatching { AiLocalModel.interpret(context, t, history.toList()) }
             ViewUtils.postOnMainThread {
                 busy = false
-                result.onSuccess {
-                    commands = it
-                    status = if (it.isEmpty()) "Nicht verstanden. Bitte mit Maßen formulieren, z. B. „Breite auf 50 mm“." else "Verstanden:"
-                }.onFailure { status = "KI-Fehler: " + (it.message ?: it.javaClass.simpleName) }
+                if (closed) return@postOnMainThread
+                result.onSuccess { answer(t, it) }
+                    .onFailure { cadiSays("Fehler in der KI: " + (it.message ?: it.javaClass.simpleName), true) }
             }
         }.start()
     }
+
+    fun listenNowImpl() {
+        if (closed) return
+        val act = activity ?: return
+        if (!AiVoice.hasMic(act)) { AiVoice.requestMic(act); cadiSays("Bitte erlaube mir das Mikrofon und tippe dann nochmal aufs Mikro.", false); return }
+        listening = true
+        AiVoice.listen(act, onPartial = { input = it }) { text ->
+            listening = false
+            if (closed) return@listen
+            if (text.isNullOrBlank()) {
+                if (handsFree) ViewUtils.postOnMainThread({ if (handsFree && !closed && !busy) listenNowImpl() }, 400)
+                return@listen
+            }
+            submit(AiVoice.afterWakeWord(text) ?: text)
+        }
+    }
+    listenNowRef = ::listenNowImpl
 
     fun download() {
         busy = true
         offerDownload = false
         progress = 0f
-        status = "Lade KI-Modell …"
+        messages += CadiMessage(false, "Lade mein Sprachmodell …")
         Thread {
-            val result = runCatching {
-                AiLocalModel.download(context) { p -> ViewUtils.postOnMainThread { progress = p } }
-            }
+            val result = runCatching { AiLocalModel.download(context) { p -> ViewUtils.postOnMainThread { progress = p } } }
             ViewUtils.postOnMainThread {
                 busy = false
                 progress = -1f
-                result.onSuccess {
-                    status = "KI-Modell bereit."
-                    understand()
-                }.onFailure {
-                    status = "Download fehlgeschlagen: " + (it.message ?: "") + ". Nochmal versuchen setzt fort."
-                    offerDownload = true
-                }
+                result.onSuccess { cadiSays("Fertig, ich bin jetzt komplett offline einsatzbereit!", true) }
+                    .onFailure { offerDownload = true; cadiSays("Download fehlgeschlagen. Nochmal versuchen macht weiter, wo er aufgehört hat.", false) }
             }
         }.start()
     }
 
+    LaunchedEffect(Unit) {
+        CadiLauncher.dialogOpen(true)
+        if (messages.isEmpty()) {
+            if (!initialRequest.isNullOrBlank()) submit(initialRequest)
+            else cadiSays("Hey, ich bin Cadi. Was soll ich machen?", true)
+        }
+    }
+    DisposableEffect(Unit) { onDispose { CadiLauncher.dialogOpen(false); AiVoice.stopListening() } }
+
     AlertDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("KI-Befehl") },
+        onDismissRequest = { if (progress < 0f) close() },
+        title = { Text("Cadi") },
         text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedTextField(
-                    value = request,
-                    onValueChange = { request = it; commands = emptyList() },
-                    label = { Text("Was soll ich ändern?") },
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text(status, style = MaterialTheme.typography.bodyMedium)
-                if (progress >= 0f) {
-                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-                    Text("${(progress * 100).toInt()} %")
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = handsFree, onClick = {
+                        handsFree = !handsFree
+                        AiVoice.setPref(AiVoice.PREF_HANDS_FREE, handsFree)
+                        if (handsFree) listenNowImpl() else { AiVoice.stopListening(); AiVoice.stopSpeaking(); listening = false }
+                    }, label = { Text("Freihand") })
+                    FilterChip(selected = wake, onClick = {
+                        wake = !wake
+                        AiVoice.setPref(AiVoice.PREF_WAKE, wake)
+                        activity?.let { if (wake && !AiVoice.hasMic(it)) AiVoice.requestMic(it) }
+                        CadiLauncher.refresh()
+                    }, label = { Text("„Hey Cadi“") })
                 }
-                for (command in commands) Text("• " + command.describe())
-                if (commands.isNotEmpty()) {
-                    Text(
-                        "Rückgängig geht danach mit dem normalen Rückgängig-Knopf.",
-                        style = MaterialTheme.typography.bodySmall,
+                val scroll = rememberScrollState()
+                LaunchedEffect(messages.size, pending.size) { scroll.animateScrollTo(scroll.maxValue) }
+                Column(
+                    Modifier.fillMaxWidth().heightIn(max = 340.dp).verticalScroll(scroll),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    for (m in messages) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = if (m.fromUser) Alignment.CenterEnd else Alignment.CenterStart) {
+                            Text(
+                                m.text,
+                                modifier = Modifier
+                                    .background(
+                                        if (m.fromUser) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                        RoundedCornerShape(12.dp),
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                            )
+                        }
+                    }
+                    if (pending.isNotEmpty()) {
+                        Column(
+                            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiaryContainer, RoundedCornerShape(12.dp)).padding(10.dp),
+                        ) {
+                            Text("Vorschau:", style = MaterialTheme.typography.labelLarge)
+                            for (c in pending) Text("• " + AiAppActions.describe(c))
+                        }
+                    }
+                    if (busy && progress < 0f) Text("Cadi denkt nach …", style = MaterialTheme.typography.bodySmall)
+                    if (progress >= 0f) {
+                        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                        Text("${(progress * 100).toInt()} %")
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = input,
+                        onValueChange = { input = it },
+                        placeholder = { Text(if (listening) "Ich höre zu …" else "Schreib oder sprich mit Cadi") },
+                        enabled = !busy,
+                        modifier = Modifier.weight(1f),
                     )
+                    TextButton(onClick = { if (listening) { AiVoice.stopListening(); listening = false } else listenNowImpl() }, enabled = !busy) {
+                        Text(if (listening) "■" else "🎤")
+                    }
                 }
             }
         },
         confirmButton = {
-            when {
-                commands.isNotEmpty() -> TextButton(onClick = { onExecute(commands) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Ausführen")
+            Row {
+                when {
+                    pending.isNotEmpty() -> {
+                        TextButton(onClick = { messages += CadiMessage(true, "Nein"); pending = emptyList(); cadiSays("Okay, lasse ich.", true) }) { Text("Nein") }
+                        TextButton(onClick = { messages += CadiMessage(true, "Ja"); execute(pending) }) { Text("Ausführen") }
+                    }
+                    offerDownload -> TextButton(onClick = { download() }, enabled = !busy) { Text("Modell laden") }
+                    else -> TextButton(onClick = { submit(input) }, enabled = !busy && input.isNotBlank()) { Text("Senden") }
                 }
-                offerDownload -> TextButton(onClick = { download() }, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Modell laden")
-                }
-                else -> TextButton(
-                    onClick = { understand() },
-                    enabled = !busy && request.isNotBlank(),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text("Verstehen") }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !busy || progress < 0f, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text("Abbrechen")
-            }
+            TextButton(onClick = { close() }, enabled = progress < 0f) { Text("Schließen") }
         },
     )
 }
+
+/** Late-bound so cadiSays() can start listening before listenNowImpl is declared. */
+private var listenNowRef: (() -> Unit)? = null
+private fun listenNow() { listenNowRef?.invoke() }

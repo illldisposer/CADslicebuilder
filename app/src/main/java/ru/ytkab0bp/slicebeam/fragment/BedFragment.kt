@@ -2793,6 +2793,7 @@ workspaceThemeRevision++
 }
 fun updateModel() {
 if (platesModels.isEmpty()) return
+ru.ytkab0bp.slicebeam.utils.ProjectHistory.scheduleAutosave(this)
 platePreviewRevision++
 val viewport = glView ?: return
 val targetPlate = currentPlateIndex

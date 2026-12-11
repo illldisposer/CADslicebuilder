@@ -2303,6 +2303,7 @@ return true
 protected override fun onResume() {
 super.onResume()
 delegate?.onResume()
+ru.ytkab0bp.slicebeam.ai.CadiLauncher.onResume(this)
 if (SliceBeam.CONFIG != null && ru.ytkab0bp.slicebeam.utils.ConverterStorage.markAndShouldPromptFirstLaunch())
 {
 try
@@ -2320,6 +2321,7 @@ android.widget.Toast.makeText(this, R.string.ConverterFolderPickerUnavailable, a
 protected override fun onPause() {
 super.onPause()
 delegate?.onPause()
+ru.ytkab0bp.slicebeam.ai.CadiLauncher.onPause()
 }
 protected override fun onStop() {
 if (SliceBeam.CONFIG != null && !SliceBeam.savePendingProfileSettings()) {

@@ -41,4 +41,29 @@ class AiCommandParserTest {
         listOf(AiCommand.ScaleBy(Axis.X, 10.0), AiCommand.Rotate(Axis.Z, 45.0), AiCommand.Hole(4.0)),
         AiCommandDsl.parse("SCALE_BY X 10\nROTATE Z 45\n- HOLE 4\nNONE"),
     )
+
+    @Test fun cutTop() = assertEquals(
+        listOf(AiCommand.Cutout(10000.0, 10000.0, 5.0, AiCommand.Anchor.FULL, AiCommand.Anchor.FULL, AiCommand.Anchor.MAX)),
+        p("schneide oben 5 mm ab"),
+    )
+    @Test fun cutAt() = assertEquals(listOf(AiCommand.CutAbove(20.0)), p("schneid bei 20 mm durch"))
+    @Test fun corner() = assertEquals(
+        listOf(AiCommand.Cutout(10.0, 10.0, 5.0, AiCommand.Anchor.MIN, AiCommand.Anchor.CENTER, AiCommand.Anchor.MIN)),
+        p("schneide unten links eine Ecke 10 x 10 x 5 mm raus"),
+    )
+    @Test fun groove() = assertEquals(
+        listOf(AiCommand.Cutout(10000.0, 3.0, 2.0, AiCommand.Anchor.FULL, AiCommand.Anchor.CENTER, AiCommand.Anchor.MAX)),
+        p("mach eine Nut 3 mm breit, 2 mm tief quer über die Oberseite"),
+    )
+    @Test fun stretch() = assertEquals(listOf(AiCommand.StretchZ(30.0, 15.0)), p("strecke es um 15 mm bei 30 mm"))
+    @Test fun openPrinter() = assertEquals(listOf(AiCommand.Open(AiCommand.Screen.PRINTER, null)), p("öffne die Druckereinstellungen"))
+    @Test fun nozzle() = assertEquals(
+        listOf(AiCommand.SetSetting(AiCommand.Profile.FILAMENT, "Düse (°C)", listOf("nozzle_temperature"), "245", null)),
+        p("erhöh beim PETG die Düse auf 245 Grad"),
+    )
+    @Test fun brimOff() = assertEquals(
+        listOf(AiCommand.SetSetting(AiCommand.Profile.PRINT, "Brim", listOf("brim_type"), "no_brim")),
+        p("Brim aus"),
+    )
+    @Test fun wakeWord() = assertEquals("mach es höher", AiVoice.afterWakeWord("Hey Cadi, mach es höher"))
 }

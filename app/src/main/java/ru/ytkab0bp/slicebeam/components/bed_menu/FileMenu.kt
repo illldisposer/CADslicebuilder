@@ -302,6 +302,8 @@ class FileMenu : ListBedMenu() {
                 },
             BedMenuItem(R.string.PrimitiveMenu, R.drawable.deployed_code_24)
                 .onClick(::showPrimitiveDialog),
+            BedMenuItem(R.string.MenuFileRecentProjects, R.drawable.folder_simple_outline_28)
+                .onClick { ru.ytkab0bp.slicebeam.utils.ProjectHistory.showDialog(bed) },
         )
     }
 

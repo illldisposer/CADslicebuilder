@@ -40,16 +40,7 @@ internal class ModelMenuItems(
         val renderer = glView?.renderer
         return listOf(
             BedComposeMenuAction(R.string.ModelMenuAiCommand, R.drawable.edit_outline_28, {
-                if (!fragment.canShowWorkspaceComposeDialog()) return@BedComposeMenuAction
-                fragment.showWorkspaceComposeDialog { dismiss ->
-                    ru.ytkab0bp.slicebeam.ai.AiCommandDialog(
-                        onDismiss = dismiss,
-                        onExecute = { commands ->
-                            dismiss()
-                            ru.ytkab0bp.slicebeam.ai.AiCommandExecutor.execute(fragment, commands)
-                        },
-                    )
-                }
+                ru.ytkab0bp.slicebeam.ai.CadiLauncher.open(fragment)
             }),
             BedComposeMenuAction(R.string.WorkspaceObjects, R.drawable.square_stack_up_outline_28, {
                 objectActions.showObjectsDialog(it)

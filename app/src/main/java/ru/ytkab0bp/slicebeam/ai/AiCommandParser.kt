@@ -18,7 +18,7 @@ object AiCommandParser {
             .fold(ArrayList<String>()) { acc, c ->
                 // "Zylinder Ø15, 30 mm hoch": Massangaben gehören zum vorherigen Körper.
                 if (acc.isNotEmpty() && c.first().isDigit() &&
-                    Regex("""zylinder|rohr|stab|quader|box|platte|w[üu]rfel|kugel""").containsMatchIn(acc.last())
+                    Regex("""zylinder|rohr|stab|quader|box|platte|w[üu]rfel|kugel|\bnut\b|rille|schlitz|kerbe|aussparung|ecke|loch""").containsMatchIn(acc.last())
                 ) acc[acc.size - 1] = acc.last() + " " + c else acc += c
                 acc
             }
@@ -65,6 +65,9 @@ object AiCommandParser {
 
     private fun parseClause(raw: String): List<AiCommand>? {
         val clause = raw.removePrefix("bitte ").replace(Regex("""\bbitte\b"""), "").trim()
+
+        parseAppAction(clause)?.let { return it }
+        parseRegionCut(clause)?.let { return it }
 
         // Loch / bohren
         if (Regex("""loch|bohr""").containsMatchIn(clause)) {
@@ -175,5 +178,159 @@ object AiCommandParser {
                 !Regex("""gr[öo]sser|kleiner|h[öo]her|breiter|l[äa]nger|schmaler|k[üu]rzer|niedriger|flacher|dicker|d[üu]nner|tiefer""").containsMatchIn(clause))
         return if (absolute) listOf(AiCommand.ScaleTo(axis, mm))
         else listOf(AiCommand.ScaleBy(axis, if (shrink) -mm else mm))
+    }
+
+    private val NUM_RE = Regex(NUM)
+
+    /** "auf 245" -> absolute; "um 5 heisser", "5 grad kälter" -> delta; else first number absolute. */
+    private fun valueOrDelta(clause: String): Pair<Double?, Double?>? {
+        Regex("""\bauf\s*$NUM""").find(clause)?.let { return num(it.groupValues[1]) to null }
+        val n = firstNumber(clause) ?: return null
+        val up = Regex("""heisser|wärmer|warmer|mehr|h[öo]her|rauf|erh[öo]h|plus""").containsMatchIn(clause)
+        val down = Regex("""k[äa]lter|k[üu]hler|weniger|runter|niedriger|senk|reduzier|minus""").containsMatchIn(clause)
+        return when {
+            Regex("""\bum\s*$NUM""").containsMatchIn(clause) || up || down ->
+                null to (if (down) -n else n)
+            else -> n to null
+        }
+    }
+
+    private fun parseAppAction(clause: String): List<AiCommand>? {
+        val first = Regex("""erste[n]? schicht|anfang|start""").containsMatchIn(clause)
+
+        // Menüs öffnen
+        if (Regex("""^(?:öffne|oeffne|zeig|geh(?:e)? (?:zu|in)|wo (?:finde|ist|sind|stell)|bring mich|mach .* auf)""").containsMatchIn(clause) ||
+            Regex("""(?:öffnen|anzeigen|aufmachen)$""").containsMatchIn(clause)
+        ) {
+            return when {
+                Regex("""drucker|ip|adresse|zugangscode|verbindung|r[üu]ckzug|extruder""").containsMatchIn(clause) ->
+                    listOf(AiCommand.Open(AiCommand.Screen.PRINTER, when {
+                        Regex("""r[üu]ckzug""").containsMatchIn(clause) -> "Rückzug"
+                        Regex("""ip|adresse|verbindung|zugangscode""").containsMatchIn(clause) -> null
+                        else -> null
+                    }))
+                Regex("""filament|material|temperatur|d[üu]se|bett|l[üu]fter|petg|pla|abs|tpu""").containsMatchIn(clause) ->
+                    listOf(AiCommand.Open(AiCommand.Screen.FILAMENT, when {
+                        Regex("""d[üu]se|temperatur""").containsMatchIn(clause) -> "Düse"
+                        Regex("""bett""").containsMatchIn(clause) -> "Platte"
+                        Regex("""l[üu]fter""").containsMatchIn(clause) -> "Lüfter"
+                        else -> null
+                    }))
+                Regex("""druck(?:einstellung|profil)|schicht|infill|f[üu]llung|brim|st[üu]tz|w[äa]nde|geschwindigkeit""").containsMatchIn(clause) ->
+                    listOf(AiCommand.Open(AiCommand.Screen.PRINT, when {
+                        Regex("""brim""").containsMatchIn(clause) -> "Brim"
+                        Regex("""st[üu]tz""").containsMatchIn(clause) -> "Stütz"
+                        Regex("""infill|f[üu]llung""").containsMatchIn(clause) -> "Füllung"
+                        Regex("""schicht""").containsMatchIn(clause) -> "Schichthöhe"
+                        else -> null
+                    }))
+                Regex("""app|einstellung""").containsMatchIn(clause) -> listOf(AiCommand.Open(AiCommand.Screen.APP, null))
+                Regex("""3d|vorschau|modell|bett""").containsMatchIn(clause) -> listOf(AiCommand.Open(AiCommand.Screen.PREVIEW, null))
+                else -> null
+            }
+        }
+
+        val tempWord = Regex("""grad|°""").containsMatchIn(clause) && Regex("""heisser|w[äa]rmer|k[äa]lter|k[üu]hler""").containsMatchIn(clause)
+        val isSetting = tempWord || Regex("""temperatur|d[üu]se|\bbett|schichth[öo]he|infill|f[üu]llung|brim|st[üu]tz|w[äa]nde|r[üu]ckzug|l[üu]fter""").containsMatchIn(clause)
+        if (!isSetting) return null
+
+        if (Regex("""brim""").containsMatchIn(clause)) {
+            val off = Regex("""\baus\b|kein|ohne|weg|deaktiv""").containsMatchIn(clause)
+            Regex("""(?:breite|breit)\s*(?:auf\s*)?$NUM|$NUM\s*mm""").find(clause)?.let { m ->
+                val v = (m.groupValues[1].ifEmpty { m.groupValues[2] })
+                if (!off) return listOf(AiCommand.SetSetting(AiCommand.Profile.PRINT, "Brim-Breite", listOf("brim_width"), v))
+            }
+            return listOf(AiCommand.SetSetting(AiCommand.Profile.PRINT, "Brim", listOf("brim_type"), if (off) "no_brim" else "outer_only"))
+        }
+        if (Regex("""st[üu]tz""").containsMatchIn(clause)) {
+            val off = Regex("""\baus\b|kein|ohne|weg|deaktiv""").containsMatchIn(clause)
+            return listOf(AiCommand.SetSetting(AiCommand.Profile.PRINT, "Stützen", listOf("enable_support"), if (off) "0" else "1"))
+        }
+        val (abs, delta) = valueOrDelta(clause) ?: return null
+        fun set(p: AiCommand.Profile, label: String, keys: List<String>, suffix: String = "") =
+            listOf(AiCommand.SetSetting(p, label, keys, abs?.let { AiCommand.fmtPlain(it) + suffix }, delta))
+        return when {
+            Regex("""\bbett|platte""").containsMatchIn(clause) -> {
+                val base = listOf("hot_plate_temp", "textured_plate_temp", "eng_plate_temp", "cool_plate_temp", "supertack_plate_temp")
+                if (first) set(AiCommand.Profile.FILAMENT, "Bett erste Schicht (°C)", base.map { it + "_initial_layer" })
+                else set(AiCommand.Profile.FILAMENT, "Bett (°C)", base)
+            }
+            Regex("""d[üu]se|temperatur""").containsMatchIn(clause) || tempWord ->
+                if (first) set(AiCommand.Profile.FILAMENT, "Düse erste Schicht (°C)", listOf("nozzle_temperature_initial_layer"))
+                else set(AiCommand.Profile.FILAMENT, "Düse (°C)", listOf("nozzle_temperature"))
+            Regex("""schichth[öo]he""").containsMatchIn(clause) -> set(AiCommand.Profile.PRINT, "Schichthöhe (mm)", listOf("layer_height"))
+            Regex("""infill|f[üu]llung""").containsMatchIn(clause) -> set(AiCommand.Profile.PRINT, "Füllung (%)", listOf("sparse_infill_density"), "%")
+            Regex("""w[äa]nde""").containsMatchIn(clause) -> set(AiCommand.Profile.PRINT, "Wände (Anzahl)", listOf("wall_loops"))
+            Regex("""r[üu]ckzug""").containsMatchIn(clause) -> set(AiCommand.Profile.PRINTER, "Rückzug (mm)", listOf("retraction_length"))
+            Regex("""l[üu]fter""").containsMatchIn(clause) -> set(AiCommand.Profile.FILAMENT, "Lüfter max. (%)", listOf("fan_max_speed"))
+            else -> null
+        }
+    }
+
+    private fun parseRegionCut(clause: String): List<AiCommand>? {
+        // Strecken
+        if (Regex("""streck|auseinanderzieh""").containsMatchIn(clause)) {
+            val by = Regex("""\bum\s*$NUM""").find(clause)?.groupValues?.get(1)?.let(::num) ?: firstNumber(clause) ?: return null
+            val at = Regex("""(?:bei|an|auf)\s*$NUM""").find(clause)?.groupValues?.get(1)?.let(::num)
+            return listOf(AiCommand.StretchZ(at, by))
+        }
+        // Abschneiden bei Höhe
+        Regex("""(?:schneid|kapp|trenn).*?\bbei\s*$NUM""").find(clause)?.let {
+            return listOf(AiCommand.CutAbove(num(it.groupValues[1])))
+        }
+        val cuts = Regex("""ab(?:schneid|kapp)|schneid.*\bab\b|kapp""").containsMatchIn(clause)
+        if (cuts) {
+            val n = firstNumber(clause) ?: return null
+            val big = 10000.0
+            return when {
+                Regex("""links""").containsMatchIn(clause) -> listOf(AiCommand.Cutout(n, big, big, AiCommand.Anchor.MIN, AiCommand.Anchor.FULL, AiCommand.Anchor.FULL))
+                Regex("""rechts""").containsMatchIn(clause) -> listOf(AiCommand.Cutout(n, big, big, AiCommand.Anchor.MAX, AiCommand.Anchor.FULL, AiCommand.Anchor.FULL))
+                Regex("""vorne|vorn\b""").containsMatchIn(clause) -> listOf(AiCommand.Cutout(big, n, big, AiCommand.Anchor.FULL, AiCommand.Anchor.MIN, AiCommand.Anchor.FULL))
+                Regex("""hinten""").containsMatchIn(clause) -> listOf(AiCommand.Cutout(big, n, big, AiCommand.Anchor.FULL, AiCommand.Anchor.MAX, AiCommand.Anchor.FULL))
+                Regex("""unten""").containsMatchIn(clause) -> listOf(AiCommand.Cutout(big, big, n, AiCommand.Anchor.FULL, AiCommand.Anchor.FULL, AiCommand.Anchor.MIN))
+                else -> listOf(AiCommand.Cutout(big, big, n, AiCommand.Anchor.FULL, AiCommand.Anchor.FULL, AiCommand.Anchor.MAX))
+            }
+        }
+        // Nut / Rille / Schlitz
+        if (Regex("""\bnut\b|rille|schlitz|kerbe""").containsMatchIn(clause)) {
+            val w = Regex("""$NUM\s*mm\s*breit|breit\w*\s*$NUM""").find(clause)?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } }?.let(::num)
+            val d = Regex("""$NUM\s*mm\s*tief|tief\w*\s*$NUM""").find(clause)?.let { it.groupValues[1].ifEmpty { it.groupValues[2] } }?.let(::num)
+            val nums = allNumbers(clause)
+            val width = w ?: nums.getOrNull(0) ?: 2.0
+            val depth = d ?: nums.firstOrNull { it != width } ?: 1.0
+            val along = Regex("""l[äa]ngs""").containsMatchIn(clause)
+            val big = 10000.0
+            return listOf(
+                when {
+                    Regex("""unten""").containsMatchIn(clause) ->
+                        if (along) AiCommand.Cutout(width, big, depth, AiCommand.Anchor.CENTER, AiCommand.Anchor.FULL, AiCommand.Anchor.MIN) else AiCommand.Cutout(big, width, depth, AiCommand.Anchor.FULL, AiCommand.Anchor.CENTER, AiCommand.Anchor.MIN)
+                    else ->
+                        if (along) AiCommand.Cutout(width, big, depth, AiCommand.Anchor.CENTER, AiCommand.Anchor.FULL, AiCommand.Anchor.MAX) else AiCommand.Cutout(big, width, depth, AiCommand.Anchor.FULL, AiCommand.Anchor.CENTER, AiCommand.Anchor.MAX)
+                },
+            )
+        }
+        // Box-Aussparung / Ecke / rechteckiges Loch
+        val boxSize = Regex("""$NUM\s*(?:mm)?\s*x\s*$NUM(?:\s*(?:mm)?\s*x\s*$NUM)?""").find(clause)
+        val wantsCut = Regex("""raus|ausschneid|aussparung|ausfr[äa]s|tasche|rechteckig|eckig\w* loch|wegschneid|aushöhl|entfern""").containsMatchIn(clause) ||
+            (Regex("""loch""").containsMatchIn(clause) && boxSize != null)
+        if (!wantsCut) return null
+        val s = boxSize?.groupValues
+        val a = s?.get(1)?.let(::num) ?: firstNumber(clause) ?: return null
+        val b = s?.get(2)?.let(::num) ?: a
+        val c = s?.get(3)?.takeIf { it.isNotEmpty() }?.let(::num)
+        val through = Regex("""durch""").containsMatchIn(clause)
+        var ax = when { Regex("""links""").containsMatchIn(clause) -> AiCommand.Anchor.MIN; Regex("""rechts""").containsMatchIn(clause) -> AiCommand.Anchor.MAX; else -> AiCommand.Anchor.CENTER }
+        var ay = when { Regex("""vorne|vorn\b""").containsMatchIn(clause) -> AiCommand.Anchor.MIN; Regex("""hinten""").containsMatchIn(clause) -> AiCommand.Anchor.MAX; else -> AiCommand.Anchor.CENTER }
+        var az = when { Regex("""unten""").containsMatchIn(clause) -> AiCommand.Anchor.MIN; Regex("""mitte(?!g)""").containsMatchIn(clause) && !Regex("""oben""").containsMatchIn(clause) && c != null -> AiCommand.Anchor.CENTER; else -> AiCommand.Anchor.MAX }
+        val big = 10000.0
+        // Rechteckiges Loch von vorne/hinten durch: Y läuft durch, sonst von oben durch.
+        if (through) {
+            return if (Regex("""vorne|hinten|von vorn""").containsMatchIn(clause) && !Regex("""oben""").containsMatchIn(clause)) {
+                listOf(AiCommand.Cutout(a, big, b, if (ax == AiCommand.Anchor.CENTER) AiCommand.Anchor.CENTER else ax, AiCommand.Anchor.FULL, AiCommand.Anchor.CENTER))
+            } else if (Regex("""links|rechts|seitlich""").containsMatchIn(clause) && !Regex("""oben""").containsMatchIn(clause)) {
+                listOf(AiCommand.Cutout(big, a, b, AiCommand.Anchor.FULL, if (ay == AiCommand.Anchor.CENTER) AiCommand.Anchor.CENTER else ay, AiCommand.Anchor.CENTER))
+            } else listOf(AiCommand.Cutout(a, b, big, ax, ay, AiCommand.Anchor.FULL))
+        }
+        return listOf(AiCommand.Cutout(a, b, c ?: a, ax, ay, az))
     }
 }

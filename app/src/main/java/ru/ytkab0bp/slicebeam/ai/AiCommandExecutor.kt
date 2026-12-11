@@ -21,10 +21,15 @@ import kotlin.math.max
  * All edits of one request form a single history step, so one tap on Undo reverts them.
  */
 object AiCommandExecutor {
-    fun execute(bed: BedFragment, commands: List<AiCommand>) {
-        val glView = bed.glView ?: return
-        val context = bed.getContext() ?: return
-        val edits = commands.filter { !it.createsObject }
+    /** Returns texts of app actions that failed (shown/spoken by the caller). */
+    fun execute(bed: BedFragment, commands: List<AiCommand>): List<String> {
+        val appErrors = ArrayList<String>()
+        for (command in commands.filter { it.isAppAction }) {
+            AiAppActions.apply(bed.getContext() as? android.app.Activity, command)?.let { appErrors += it }
+        }
+        val glView = bed.glView ?: return appErrors
+        val context = bed.getContext() ?: return appErrors
+        val edits = commands.filter { !it.createsObject && !it.isAppAction }
         val creations = commands.filter { it.createsObject }
 
         if (edits.isNotEmpty()) {
@@ -85,6 +90,7 @@ object AiCommandExecutor {
                 }
             }
         }
+        return appErrors
     }
 
     private fun applyOnGlThread(
@@ -182,35 +188,111 @@ object AiCommandExecutor {
             }
             is AiCommand.Hole -> {
                 val target = primary ?: return false
-                val file = holeFiles[command] ?: return false
-                val tool = Model(file)
-                try {
-                    model.addObject(tool, 0)
-                } finally {
-                    tool.release()
+                val (mn, mx) = bounds(model, target)
+                val r = command.diameter / 2.0
+                val c = Vec3d((mn.x + mx.x) / 2.0, (mn.y + mx.y) / 2.0, (mn.z + mx.z) / 2.0)
+                return subtract(renderer, model, target, PrimitiveSpec(PrimitiveShape.CYLINDER, command.diameter, (mx.z - mn.z) + 2.0), c, holeFiles[command]?.parentFile)
+                    .also { if (r <= 0) return false }
+            }
+            is AiCommand.Cutout -> {
+                val target = primary ?: return false
+                val (mn, mx) = bounds(model, target)
+                fun span(lo: Double, hi: Double, size: Double, a: AiCommand.Anchor): Pair<Double, Double> {
+                    val s = minOf(size, hi - lo + 2.0)
+                    return when (a) {
+                        AiCommand.Anchor.FULL -> lo - 1.0 to hi + 1.0
+                        AiCommand.Anchor.MIN -> lo - 1.0 to lo + s
+                        AiCommand.Anchor.MAX -> hi - s to hi + 1.0
+                        AiCommand.Anchor.CENTER -> (lo + hi) / 2.0 - s / 2.0 to (lo + hi) / 2.0 + s / 2.0
+                    }
                 }
-                val toolIndex = model.objectsCount - 1
-                if (toolIndex == target) return false
-                val tMin = Vec3d(); val tMax = Vec3d(); val hMin = Vec3d(); val hMax = Vec3d()
-                model.getBoundingBoxExact(target, tMin, tMax)
-                model.getBoundingBoxExact(toolIndex, hMin, hMax)
-                model.translate(
-                    toolIndex,
-                    (tMin.x + tMax.x) / 2.0 - (hMin.x + hMax.x) / 2.0,
-                    (tMin.y + tMax.y) / 2.0 - (hMin.y + hMax.y) / 2.0,
-                    (tMin.z + tMax.z) / 2.0 - (hMin.z + hMax.z) / 2.0,
-                )
-                val result = model.booleanObjects(intArrayOf(target, toolIndex), BooleanOperation.DIFFERENCE)
-                if (result < 0) {
-                    model.deleteObject(toolIndex)
-                    renderer.resetGlModels()
-                    return false
-                }
+                val x = span(mn.x, mx.x, command.sx, if (command.sx >= 9999.0) AiCommand.Anchor.FULL else command.ax)
+                val y = span(mn.y, mx.y, command.sy, if (command.sy >= 9999.0) AiCommand.Anchor.FULL else command.ay)
+                val z = span(mn.z, mx.z, command.sz, if (command.sz >= 9999.0) AiCommand.Anchor.FULL else command.az)
+                return subtractBox(renderer, model, target, x, y, z)
+            }
+            is AiCommand.CutAbove -> {
+                val target = primary ?: return false
+                val (mn, mx) = bounds(model, target)
+                val zc = mn.z + command.mm
+                if (zc <= mn.z || zc >= mx.z) return false
+                return subtractBox(renderer, model, target, mn.x - 1 to mx.x + 1, mn.y - 1 to mx.y + 1, zc to mx.z + 1)
+            }
+            is AiCommand.StretchZ -> {
+                val target = primary ?: return false
+                if (command.byMm <= 0) return false
+                val (mn, mx) = bounds(model, target)
+                val cutZ = mn.z + (command.atMm ?: ((mx.z - mn.z) / 2.0))
+                if (cutZ <= mn.z + 0.2 || cutZ >= mx.z - 0.2) return false
+                val before = model.objectsCount
+                if (!model.cut(target, cutZ, 0.0, 0.0, true, true)) return false
+                // Find the two halves: the objects whose footprint lies inside the original one.
+                val parts = (0 until model.objectsCount).filter { i ->
+                    val (a, b) = bounds(model, i)
+                    a.x >= mn.x - 0.5 && b.x <= mx.x + 0.5 && a.y >= mn.y - 0.5 && b.y <= mx.y + 0.5 &&
+                        (b.z - a.z) < (mx.z - mn.z) - 0.1
+                }.takeLast(2)
+                if (model.objectsCount < before || parts.size != 2) { renderer.resetGlModels(); return true }
+                val upper = parts.maxByOrNull { i -> bounds(model, i).second.z.let { top -> top } + 0.0 * i }!!
+                    .let { cand -> parts.firstOrNull { i -> abs(bounds(model, i).first.z - cutZ) < 0.5 } ?: parts.maxByOrNull { bounds(model, it).first.z }!! }
+                val lower = parts.first { it != upper }
+                val (ua, ub) = bounds(model, upper)
+                val h = ub.z - ua.z
+                if (h <= 0) { renderer.resetGlModels(); return true }
+                val sc = Vec3d(); model.getScale(upper, sc)
+                model.scale(upper, sc.x, sc.y, sc.z * (h + command.byMm) / h)
+                val (na, nb) = bounds(model, upper)
+                model.translate(upper, (mn.x + mx.x) / 2 - (na.x + nb.x) / 2 + ((ua.x + ub.x) / 2 - (mn.x + mx.x) / 2),
+                    (mn.y + mx.y) / 2 - (na.y + nb.y) / 2 + ((ua.y + ub.y) / 2 - (mn.y + mx.y) / 2), cutZ - na.z)
+                val (la, _) = bounds(model, lower)
+                if (abs(la.z - mn.z) > 0.5) model.translate(lower, 0.0, 0.0, mn.z - la.z)
+                val joined = model.booleanObjects(intArrayOf(lower, upper), BooleanOperation.UNION)
                 renderer.resetGlModels()
-                renderer.setSelectedObject(result)
+                if (joined >= 0) renderer.setSelectedObject(joined)
                 return true
             }
             else -> return false
         }
+    }
+
+    private fun bounds(model: Model, i: Int): Pair<Vec3d, Vec3d> {
+        val a = Vec3d(); val b = Vec3d()
+        model.getBoundingBoxExact(i, a, b)
+        return a to b
+    }
+
+    private fun subtractBox(
+        renderer: ru.ytkab0bp.slicebeam.render.GLRenderer, model: Model, target: Int,
+        x: Pair<Double, Double>, y: Pair<Double, Double>, z: Pair<Double, Double>,
+    ): Boolean {
+        val spec = PrimitiveSpec(PrimitiveShape.BOX,
+            (x.second - x.first).coerceIn(0.2, 999.0), (y.second - y.first).coerceIn(0.2, 999.0), (z.second - z.first).coerceIn(0.2, 999.0))
+        val c = Vec3d((x.first + x.second) / 2.0, (y.first + y.second) / 2.0, (z.first + z.second) / 2.0)
+        return subtract(renderer, model, target, spec, c, null)
+    }
+
+    /** Adds [spec] centred at [center] and subtracts it from [target]; removes the tool again on failure. */
+    private fun subtract(
+        renderer: ru.ytkab0bp.slicebeam.render.GLRenderer, model: Model, target: Int,
+        spec: PrimitiveSpec, center: Vec3d, dirHint: File?,
+    ): Boolean {
+        val dir = dirHint ?: File(ru.ytkab0bp.slicebeam.SliceBeam.requireInstance().cacheDir, "ai/" + System.nanoTime()).apply { mkdirs() }
+        val file = File(dir, "werkzeug_" + System.nanoTime() + ".stl")
+        spec.write(file)
+        val tool = Model(file)
+        try { model.addObject(tool, 0) } finally { tool.release() }
+        val toolIndex = model.objectsCount - 1
+        if (toolIndex == target) return false
+        val (a, b) = bounds(model, toolIndex)
+        model.translate(toolIndex, center.x - (a.x + b.x) / 2.0, center.y - (a.y + b.y) / 2.0, center.z - (a.z + b.z) / 2.0)
+        val result = model.booleanObjects(intArrayOf(target, toolIndex), BooleanOperation.DIFFERENCE)
+        if (result < 0) {
+            model.deleteObject(toolIndex)
+            renderer.resetGlModels()
+            return false
+        }
+        renderer.resetGlModels()
+        renderer.setSelectedObject(result)
+        return true
     }
 }

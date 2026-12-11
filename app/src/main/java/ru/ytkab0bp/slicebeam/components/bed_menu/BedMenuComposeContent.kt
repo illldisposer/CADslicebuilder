@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -251,7 +252,20 @@ internal fun BedMenuActionsContent(
                     }
                 }
                 if (reservePagingSlot) {
-                    if (gridState.canScrollForward) {
+                    // CADslicebuilder: canScrollForward toggles on sub-pixel rests at the end and made
+                    // the button flicker. Decide from the layout with a 2 px tolerance instead.
+                    val canPageForward by remember(gridState) {
+                        derivedStateOf {
+                            val info = gridState.layoutInfo
+                            val items = info.visibleItemsInfo
+                            when {
+                                items.isEmpty() -> false
+                                items.maxOf { it.index } < info.totalItemsCount - 1 -> true
+                                else -> items.maxOf { it.offset.x + it.size.width } > info.viewportEndOffset - info.afterContentPadding + 2
+                            }
+                        }
+                    }
+                    if (canPageForward) {
                         Surface(
                             modifier = Modifier
                                 .padding(end = scrollHintEndGap)

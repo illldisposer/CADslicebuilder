@@ -13,8 +13,8 @@ import java.net.URL
 object AiLocalModel {
     private const val MODEL_URL =
         "https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/" +
-            "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv1280.task"
-    private const val MODEL_NAME = "qwen2.5-1.5b-instruct-q8.task"
+            "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.task"
+    private const val MODEL_NAME = "qwen2.5-1.5b-instruct-q8-4k.task"
 
     // Als Any gehalten: MediaPipe ist mit Java 21 gebaut, kapt-Stubs dürfen den Typ nicht sehen.
     @Volatile private var engine: Any? = null
@@ -79,18 +79,36 @@ object AiLocalModel {
             context.applicationContext,
             com.google.mediapipe.tasks.genai.llminference.LlmInference.LlmInferenceOptions.builder()
                 .setModelPath(modelFile(context).absolutePath)
-                .setMaxTokens(768)
+                .setMaxTokens(4096)
                 .build(),
         ).also { engine = it }
         llm.generateResponse(prompt)
     }
 
-    /** Blocking; translates a free-text request into commands. Empty list when nothing usable came back. */
-    fun interpret(context: Context, request: String): List<AiCommand> {
+    /** Blocking; answers a request with commands and/or spoken text. [history] = earlier (user, cadi) turns. */
+    fun interpret(context: Context, request: String, history: List<Pair<String, String>> = emptyList()): List<AiCommand> {
+        val knowledge = buildString {
+            val places = AiKnowledge.matchPlaces(request, 6)
+            if (places.isNotEmpty()) {
+                append("Fundorte passender Einstellungen in der App:\n")
+                places.forEach { append("- ").append(AiKnowledge.placeText(it)).append('\n') }
+            }
+            val defects = AiKnowledge.matchDefects(request)
+            if (defects.isNotEmpty()) {
+                append("Wissen zu Druckfehlern:\n")
+                defects.forEach { append("- ").append(it.name).append(": ").append(it.advice).append('\n') }
+            }
+        }
         val prompt = buildString {
             append("<|im_start|>system\n")
             append(SYSTEM_PROMPT)
-            append("<|im_end|>\n<|im_start|>user\n")
+            if (knowledge.isNotEmpty()) append("\n").append(knowledge)
+            append("<|im_end|>\n")
+            for ((u, a) in history.takeLast(4)) {
+                append("<|im_start|>user\n").append(u).append("<|im_end|>\n")
+                append("<|im_start|>assistant\n").append(a).append("<|im_end|>\n")
+            }
+            append("<|im_start|>user\n")
             append(request.trim())
             append("<|im_end|>\n<|im_start|>assistant\n")
         }
@@ -99,24 +117,23 @@ object AiLocalModel {
     }
 
     private val SYSTEM_PROMPT = """
-Du steuerst einen 3D-Editor. Übersetze die Anweisung des Nutzers in Befehle, einen pro Zeile.
-Erlaubte Befehle (Längen in mm, Winkel in Grad, Achse X=Breite, Y=Länge, Z=Höhe, ALL=gleichmäßig):
-SCALE_TO <X|Y|Z|ALL> <mm>      Größe einer Achse auf einen Wert setzen
-SCALE_BY <X|Y|Z|ALL> <mm>      Achse um mm vergrößern (negativ = verkleinern)
-SCALE_PCT <X|Y|Z|ALL> <prozent> Größe auf Prozent setzen (100 = unverändert)
-ROTATE <X|Y|Z> <grad>
-MOVE <dx> <dy> <dz>
-MIRROR <X|Y|Z>
-HOLE <durchmesser>             Loch mittig von oben durchbohren
-BOX <x> <y> <z>                neuer Quader
-CYL <durchmesser> <höhe>       neuer Zylinder
-SPHERE <durchmesser>           neue Kugel
-CENTER                         auf dem Bett zentrieren
-ORIENT                         automatisch ausrichten
-Antworte NUR mit Befehlen. Wenn nichts davon passt, antworte mit: NONE
-Beispiel: "mach es 1 cm breiter und dreh es um 45 grad" ->
+Du bist Cadi, die freundliche KI im 3D-Druck-Programm CADslicebuilder (Drucker: Elegoo Centauri Carbon 2, Düse 0,4 mm, max. 350 °C Düse, 110 °C Bett).
+Du duzt den Nutzer, antwortest kurz (1–3 Sätze) auf Deutsch und machst auch Smalltalk mit.
+Antworte zeilenweise. Normale Sprache IMMER als Zeile: SAY <text>
+Willst du etwas ändern, schreibe zusätzlich Befehle, einen pro Zeile:
+SCALE_TO <X|Y|Z|ALL> <mm> | SCALE_BY <X|Y|Z|ALL> <mm> | SCALE_PCT <X|Y|Z|ALL> <prozent>
+ROTATE <X|Y|Z> <grad> | MOVE <dx> <dy> <dz> | MIRROR <X|Y|Z> | CENTER | ORIENT
+HOLE <durchmesser> | BOX <x> <y> <z> | CYL <d> <h> | SPHERE <d>
+CUTOUT <sx> <sy> <sz> <ax> <ay> <az>   (Anker je Achse: MIN, CENTER, MAX, FULL)
+CUT_ABOVE <mm ab Unterkante> | STRETCH_Z <bei mm oder MID> <um mm>
+OPEN <PRINTER|FILAMENT|PRINT|APP|PREVIEW> [suchwort]
+SET <FILAMENT|PRINT|PRINTER> <schlüssel> <wert>      (z. B. SET FILAMENT nozzle_temperature 245)
+Tabs der App: Druck (Druckprofil), Fil. (Filament), Drucker (Drucker, IP, Rückzug), App.
+Bei Druckfehlern nenne die wahrscheinlichen Ursachen und wo man die Einstellung findet; ändere nur, wenn der Nutzer es will.
+Rate dem Nutzer ab, wenn ein Wert für das Material keinen Sinn ergibt, aber führe es aus, wenn er darauf besteht.
+Beispiel: "mach es 1 cm breiter" ->
+SAY Klar, ich mache es 10 mm breiter.
 SCALE_BY X 10
-ROTATE Z 45
 """.trimIndent()
 
     fun release() = synchronized(lock) {
@@ -130,7 +147,8 @@ object AiCommandDsl {
     fun parse(text: String): List<AiCommand> {
         val out = ArrayList<AiCommand>()
         for (rawLine in text.lines()) {
-            val line = rawLine.trim().trimStart('-', '*', ' ').replace(',', '.')
+            val trimmed = rawLine.trim().trimStart('-', '*', ' ')
+            val line = if (trimmed.uppercase().startsWith("SAY")) trimmed.replaceFirst(Regex("^(?i)say:?\\s*"), "SAY ") else trimmed.replace(',', '.')
             if (line.isEmpty()) continue
             val p = line.split(Regex("\\s+"))
             val cmd = p[0].uppercase()
@@ -149,11 +167,30 @@ object AiCommandDsl {
                 "BOX" -> if ((1..3).all { (d(it) ?: 0.0) > 0 }) AiCommand.Box(d(1)!!, d(2)!!, d(3)!!) else null
                 "CYL" -> if ((1..2).all { (d(it) ?: 0.0) > 0 }) AiCommand.Cylinder(d(1)!!, d(2)!!) else null
                 "SPHERE" -> d(1)?.takeIf { it > 0 }?.let { AiCommand.Sphere(it) }
+                "SAY" -> line.substringAfter(' ', "").trim().takeIf { it.isNotEmpty() }?.let { AiCommand.Say(it) }
+                "CUTOUT" -> {
+                    fun anchor(i: Int) = runCatching { AiCommand.Anchor.valueOf(p.getOrNull(i)?.uppercase() ?: "CENTER") }.getOrDefault(AiCommand.Anchor.CENTER)
+                    if ((1..3).all { (d(it) ?: 0.0) > 0 }) AiCommand.Cutout(d(1)!!, d(2)!!, d(3)!!, anchor(4), anchor(5), anchor(6)) else null
+                }
+                "CUT_ABOVE" -> d(1)?.takeIf { it > 0 }?.let { AiCommand.CutAbove(it) }
+                "STRETCH_Z" -> d(2)?.takeIf { it > 0 }?.let { AiCommand.StretchZ(d(1), it) }
+                "OPEN" -> runCatching { AiCommand.Screen.valueOf(p[1].uppercase()) }.getOrNull()
+                    ?.let { AiCommand.Open(it, p.drop(2).joinToString(" ").ifBlank { null }) }
+                "SET" -> {
+                    val prof = runCatching { AiCommand.Profile.valueOf(p[1].uppercase()) }.getOrNull()
+                    val key = p.getOrNull(2)?.takeIf { Regex("[a-z0-9_]+").matches(it) }
+                    val value = p.drop(3).joinToString(" ").ifBlank { null }
+                    if (prof != null && key != null && value != null) AiCommand.SetSetting(prof, key, listOf(key), value) else null
+                }
                 "CENTER" -> AiCommand.Center
                 "ORIENT" -> AiCommand.AutoOrient
                 else -> null
             }
             if (parsed != null) out += parsed
+        }
+        if (out.isEmpty()) {
+            val plain = text.trim()
+            if (plain.isNotEmpty() && !plain.equals("NONE", true)) out += AiCommand.Say(plain.take(400))
         }
         return out
     }
