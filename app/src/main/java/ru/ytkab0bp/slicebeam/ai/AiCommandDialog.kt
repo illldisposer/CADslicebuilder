@@ -13,8 +13,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -55,7 +56,7 @@ internal fun AiCommandDialog(
     var input by remember { mutableStateOf("") }
     var pending by remember { mutableStateOf<List<AiCommand>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
-    var progress by remember { mutableStateOf(-1f) }
+    var tab by remember { mutableStateOf(0) }
     var offerDownload by remember { mutableStateOf(false) }
     var handsFree by remember { mutableStateOf(startHandsFree || AiVoice.pref(AiVoice.PREF_HANDS_FREE)) }
     var wake by remember { mutableStateOf(AiVoice.pref(AiVoice.PREF_WAKE)) }
@@ -116,19 +117,28 @@ internal fun AiCommandDialog(
         if (BYE.containsMatchIn(t)) { cadiSays("Bis später!", false); ViewUtils.postOnMainThread({ close() }, 1500); return }
         val quick = AiCommandParser.parse(t)
         if (quick.isNotEmpty()) { answer(t, quick); return }
-        if (!AiLocalModel.isDownloaded(context)) {
+        if (!AiBrain.isReady(context)) {
             val offline = AiKnowledge.offlineAnswer(t)
             if (offline != null) { history += t to offline; cadiSays(offline, true); return }
             offerDownload = true
-            cadiSays("Dafür brauche ich mein Sprachmodell. Soll ich es laden? Einmalig etwa 1,6 GB, am besten im WLAN.", false)
+            cadiSays("Dafür brauche ich ein Sprachmodell. Wähle eins im Reiter „Modell“ oder trag einen Gemini-Schlüssel ein.", false)
             return
         }
         busy = true
+        val live = messages.size
+        messages += CadiMessage(false, "…")
         Thread {
-            val result = runCatching { AiLocalModel.interpret(context, t, history.toList()) }
+            val result = runCatching {
+                AiBrain.interpret(context, t, history.toList()) { partial ->
+                    if (partial.isNotBlank()) ViewUtils.postOnMainThread {
+                        if (!closed && live < messages.size) messages[live] = CadiMessage(false, partial)
+                    }
+                }
+            }
             ViewUtils.postOnMainThread {
                 busy = false
                 if (closed) return@postOnMainThread
+                if (live < messages.size) messages.removeAt(live)
                 result.onSuccess { answer(t, it) }
                     .onFailure { cadiSays("Fehler in der KI: " + (it.message ?: it.javaClass.simpleName), true) }
             }
@@ -152,22 +162,6 @@ internal fun AiCommandDialog(
     }
     listenNowRef = ::listenNowImpl
 
-    fun download() {
-        busy = true
-        offerDownload = false
-        progress = 0f
-        messages += CadiMessage(false, "Lade mein Sprachmodell …")
-        Thread {
-            val result = runCatching { AiLocalModel.download(context) { p -> ViewUtils.postOnMainThread { progress = p } } }
-            ViewUtils.postOnMainThread {
-                busy = false
-                progress = -1f
-                result.onSuccess { cadiSays("Fertig, ich bin jetzt komplett offline einsatzbereit!", true) }
-                    .onFailure { offerDownload = true; cadiSays("Download fehlgeschlagen. Nochmal versuchen macht weiter, wo er aufgehört hat.", false) }
-            }
-        }.start()
-    }
-
     LaunchedEffect(Unit) {
         CadiLauncher.dialogOpen(true)
         if (messages.isEmpty()) {
@@ -175,12 +169,33 @@ internal fun AiCommandDialog(
             else cadiSays("Hey, ich bin Cadi. Was soll ich machen?", true)
         }
     }
-    DisposableEffect(Unit) { onDispose { CadiLauncher.dialogOpen(false); AiVoice.stopListening() } }
+    DisposableEffect(Unit) { onDispose { CadiLauncher.dialogOpen(false); AiVoice.stopListening(); AiBrain.stop() } }
+    var engineLabel by remember { mutableStateOf(AiBrain.engineLabel(context)) }
 
     AlertDialog(
-        onDismissRequest = { if (progress < 0f) close() },
-        title = { Text("Cadi") },
+        onDismissRequest = { close() },
+        title = {
+            Column {
+                Text("Cadi")
+                Text(engineLabel, style = MaterialTheme.typography.bodySmall)
+            }
+        },
         text = {
+          Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp) {
+                listOf("Chat", "Modell", "Stimme", "Einstellungen").forEachIndexed { i, label ->
+                    Tab(selected = tab == i, onClick = { tab = i; engineLabel = AiBrain.engineLabel(context) }, text = { Text(label) })
+                }
+            }
+            when (tab) {
+            1 -> CadiModelsTab { engineLabel = AiBrain.engineLabel(context); offerDownload = false }
+            2 -> CadiVoiceTab()
+            3 -> CadiSettingsTab {
+                engineLabel = AiBrain.engineLabel(context)
+                handsFree = AiVoice.pref(AiVoice.PREF_HANDS_FREE)
+                wake = AiVoice.pref(AiVoice.PREF_WAKE)
+            }
+            else ->
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(selected = handsFree, onClick = {
@@ -194,9 +209,6 @@ internal fun AiCommandDialog(
                         activity?.let { if (wake && !AiVoice.hasMic(it)) AiVoice.requestMic(it) }
                         CadiLauncher.refresh()
                     }, label = { Text("„Hey Cadi“") })
-                    val modelReady = AiLocalModel.isDownloaded(context) && progress < 0f
-                    FilterChip(selected = modelReady, enabled = !busy && !modelReady, onClick = { download() },
-                        label = { Text(if (modelReady) "KI-Modell ✓" else "KI-Modell laden") })
                 }
                 val scroll = rememberScrollState()
                 LaunchedEffect(messages.size, pending.size) { scroll.animateScrollTo(scroll.maxValue) }
@@ -225,11 +237,7 @@ internal fun AiCommandDialog(
                             for (c in pending) Text("• " + AiAppActions.describe(c))
                         }
                     }
-                    if (busy && progress < 0f) Text("Cadi denkt nach …", style = MaterialTheme.typography.bodySmall)
-                    if (progress >= 0f) {
-                        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-                        Text("${(progress * 100).toInt()} %")
-                    }
+                    if (busy) Text("Cadi denkt nach …", style = MaterialTheme.typography.bodySmall)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
@@ -244,6 +252,8 @@ internal fun AiCommandDialog(
                     }
                 }
             }
+            }
+          }
         },
         confirmButton = {
             Row {
@@ -252,13 +262,15 @@ internal fun AiCommandDialog(
                         TextButton(onClick = { messages += CadiMessage(true, "Nein"); pending = emptyList(); cadiSays("Okay, lasse ich.", true) }) { Text("Nein") }
                         TextButton(onClick = { messages += CadiMessage(true, "Ja"); execute(pending) }) { Text("Ausführen") }
                     }
-                    offerDownload -> TextButton(onClick = { download() }, enabled = !busy) { Text("Modell laden") }
+                    busy -> TextButton(onClick = { AiBrain.stop() }) { Text("Stopp") }
+                    offerDownload && tab == 0 -> TextButton(onClick = { tab = 1 }) { Text("Modell wählen") }
+                    tab != 0 -> TextButton(onClick = { tab = 0 }) { Text("Zum Chat") }
                     else -> TextButton(onClick = { submit(input) }, enabled = !busy && input.isNotBlank()) { Text("Senden") }
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = { close() }, enabled = progress < 0f) { Text("Schließen") }
+            TextButton(onClick = { close() }) { Text("Schließen") }
         },
     )
 }

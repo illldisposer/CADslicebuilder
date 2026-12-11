@@ -21,6 +21,7 @@ pluginManagement {
 rootProject.name = "OrcaSlicer Mobile"
 include ':app', ':eventbus', ':eventbus_api', ':eventbus_processor', ':sapil'
 include ':eventbusdemo', ':sapildemo'
+include ':llama'
 
 project(':eventbus').projectDir = file('EventBus/eventbus')
 project(':eventbus_api').projectDir = file('EventBus/eventbus_api')

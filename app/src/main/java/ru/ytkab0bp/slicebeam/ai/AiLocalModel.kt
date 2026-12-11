@@ -1,122 +1,205 @@
 package ru.ytkab0bp.slicebeam.ai
 
 import android.content.Context
-import java.io.File
-import java.io.FileOutputStream
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import com.illldisposer.llama.LlamaEngine
+import ru.ytkab0bp.slicebeam.utils.Prefs
 import java.net.HttpURLConnection
 import java.net.URL
 
-/**
- * CADslicebuilder: offline language model (Qwen2.5 1.5B Instruct, 8-bit, MediaPipe LLM Inference).
- * Downloaded once (~1.6 GB) into app storage; afterwards everything runs on the phone without internet.
- */
-object AiLocalModel {
-    private const val MODEL_URL =
-        "https://huggingface.co/litert-community/Qwen2.5-1.5B-Instruct/resolve/main/" +
-            "Qwen2.5-1.5B-Instruct_multi-prefill-seq_q8_ekv4096.task"
-    private const val MODEL_NAME = "qwen2.5-1.5b-instruct-q8-4k.task"
+/** Cadi settings (engine, model parameters, online key). */
+object AiSettings {
+    const val ENGINE_AUTO = "auto"
+    const val ENGINE_OFFLINE = "offline"
+    const val ENGINE_ONLINE = "online"
 
-    // Als Any gehalten: MediaPipe ist mit Java 21 gebaut, kapt-Stubs dürfen den Typ nicht sehen.
-    @Volatile private var engine: Any? = null
+    private fun p() = Prefs.getPrefs()
+    var engine: String
+        get() = p()?.getString("cadi_engine", ENGINE_AUTO) ?: ENGINE_AUTO
+        set(v) { p()?.edit()?.putString("cadi_engine", v)?.apply() }
+    var contextSize: Int
+        get() = p()?.getInt("cadi_ctx", 4096) ?: 4096
+        set(v) { p()?.edit()?.putInt("cadi_ctx", v)?.apply(); AiBrain.releaseLocal() }
+    var threads: Int
+        get() = p()?.getInt("cadi_threads", defaultThreads()) ?: defaultThreads()
+        set(v) { p()?.edit()?.putInt("cadi_threads", v)?.apply(); AiBrain.releaseLocal() }
+    var temperature: Float
+        get() = p()?.getFloat("cadi_temp", 0.4f) ?: 0.4f
+        set(v) { p()?.edit()?.putFloat("cadi_temp", v)?.apply() }
+    var maxTokens: Int
+        get() = p()?.getInt("cadi_max_tokens", 384) ?: 384
+        set(v) { p()?.edit()?.putInt("cadi_max_tokens", v)?.apply() }
+    var geminiKey: String
+        get() = p()?.getString("cadi_gemini_key", "") ?: ""
+        set(v) { p()?.edit()?.putString("cadi_gemini_key", v.trim())?.apply() }
+    var geminiModel: String
+        get() = p()?.getString("cadi_gemini_model", "gemini-2.5-flash") ?: "gemini-2.5-flash"
+        set(v) { p()?.edit()?.putString("cadi_gemini_model", v.trim().ifBlank { "gemini-2.5-flash" })?.apply() }
+
+    fun defaultThreads() = (Runtime.getRuntime().availableProcessors() - 2).coerceIn(2, 6)
+}
+
+/**
+ * CADslicebuilder / Cadi brain: local GGUF model via llama.cpp, or Google Gemini online.
+ * Streams the spoken part (SAY lines) word by word through onPartial.
+ */
+object AiBrain {
+    @Volatile private var engine: LlamaEngine? = null
     private val lock = Any()
 
-    fun modelFile(context: Context): File = File(File(context.filesDir, "ai"), MODEL_NAME)
+    fun hasOnline() = AiSettings.geminiKey.isNotBlank()
 
-    fun isDownloaded(context: Context): Boolean = modelFile(context).let { it.isFile && it.length() > 100_000_000L }
+    /** Whether any engine can answer right now. */
+    fun isReady(context: Context): Boolean = when (AiSettings.engine) {
+        AiSettings.ENGINE_ONLINE -> hasOnline()
+        AiSettings.ENGINE_OFFLINE -> AiModels.active(context) != null
+        else -> hasOnline() || AiModels.active(context) != null
+    }
 
-    /** Blocking download with progress 0..1. Call on a background thread. */
-    fun download(context: Context, onProgress: (Float) -> Unit) {
-        val target = modelFile(context)
-        target.parentFile?.mkdirs()
-        val part = File(target.parentFile, "$MODEL_NAME.part")
-        var url = URL(MODEL_URL)
-        var connection: HttpURLConnection
-        var redirects = 0
-        while (true) {
-            connection = url.openConnection() as HttpURLConnection
-            connection.instanceFollowRedirects = false
-            connection.connectTimeout = 20_000
-            connection.readTimeout = 60_000
-            if (part.exists() && part.length() > 0) connection.setRequestProperty("Range", "bytes=${part.length()}-")
-            val code = connection.responseCode
-            if (code in 300..399 && redirects < 8) {
-                url = URL(url, connection.getHeaderField("Location"))
-                connection.disconnect()
-                redirects++
-                continue
-            }
-            if (code !in 200..299) throw IllegalStateException("HTTP $code")
-            break
+    fun engineLabel(context: Context): String {
+        val local = AiModels.active(context)?.name
+        return when (AiSettings.engine) {
+            AiSettings.ENGINE_ONLINE -> "Gemini (online)"
+            AiSettings.ENGINE_OFFLINE -> local ?: "kein Modell"
+            else -> if (hasOnline()) "Gemini, sonst ${local ?: "–"}" else local ?: "kein Modell"
         }
-        val resumed = connection.responseCode == 206
-        if (!resumed && part.exists()) part.delete()
-        val already = if (resumed) part.length() else 0L
-        val total = already + connection.contentLengthLong.coerceAtLeast(0L)
-        connection.inputStream.use { input ->
-            FileOutputStream(part, resumed).use { output ->
-                val buffer = ByteArray(1 shl 16)
-                var done = already
-                var lastReport = 0L
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    output.write(buffer, 0, read)
-                    done += read
-                    if (total > 0 && done - lastReport > 4_000_000L) {
-                        lastReport = done
-                        onProgress((done.toDouble() / total).toFloat())
-                    }
+    }
+
+    fun releaseLocal() = synchronized(lock) {
+        runCatching { engine?.close() }
+        engine = null
+    }
+
+    fun stop() { engine?.stop() }
+
+    private fun local(context: Context): LlamaEngine = synchronized(lock) {
+        val file = AiModels.active(context) ?: throw IllegalStateException("Kein Offline-Modell gewählt – Reiter „Modell“.")
+        engine?.takeIf { it.path == file.absolutePath }?.let { return it }
+        runCatching { engine?.close() }
+        engine = null
+        LlamaEngine.load(file.absolutePath, AiSettings.contextSize, AiSettings.threads).also { engine = it }
+    }
+
+    private fun knowledge(request: String) = buildString {
+        val places = AiKnowledge.matchPlaces(request, 6)
+        if (places.isNotEmpty()) {
+            append("Fundorte passender Einstellungen in der App:\n")
+            places.forEach { append("- ").append(AiKnowledge.placeText(it)).append('\n') }
+        }
+        val defects = AiKnowledge.matchDefects(request)
+        if (defects.isNotEmpty()) {
+            append("Wissen zu Druckfehlern:\n")
+            defects.forEach { append("- ").append(it.name).append(": ").append(it.advice).append('\n') }
+        }
+    }
+
+    /** Blocking. onPartial receives the spoken text so far. */
+    fun interpret(
+        context: Context,
+        request: String,
+        history: List<Pair<String, String>>,
+        onPartial: (String) -> Unit,
+    ): List<AiCommand> {
+        val system = SYSTEM_PROMPT + knowledge(request).let { if (it.isEmpty()) "" else "\n$it" }
+        val raw = StringBuilder()
+        val emit: (String) -> Boolean = { piece -> raw.append(piece); onPartial(spoken(raw.toString())); true }
+        val useOnline = when (AiSettings.engine) {
+            AiSettings.ENGINE_ONLINE -> true
+            AiSettings.ENGINE_OFFLINE -> false
+            else -> hasOnline()
+        }
+        val answer = if (useOnline) {
+            try {
+                gemini(system, history.takeLast(6), request.trim(), emit)
+            } catch (e: Exception) {
+                if (AiSettings.engine == AiSettings.ENGINE_AUTO && AiModels.active(context) != null) {
+                    raw.setLength(0)
+                    localAnswer(context, system, history, request, emit)
+                } else throw e
+            }
+        } else localAnswer(context, system, history, request, emit)
+        return AiCommandDsl.parse(stripThink(answer))
+    }
+
+    private fun localAnswer(context: Context, system: String, history: List<Pair<String, String>>, request: String, emit: (String) -> Boolean): String {
+        val llm = local(context)
+        val roles = ArrayList<String>()
+        val texts = ArrayList<String>()
+        roles += "system"; texts += "$system\n/no_think"
+        for ((u, a) in history.takeLast(4)) { roles += "user"; texts += u; roles += "assistant"; texts += a }
+        roles += "user"; texts += request.trim()
+        var prompt = llm.format(roles.toTypedArray(), texts.toTypedArray())
+        // Qwen3-style thinking off: start the answer with an empty think block.
+        if (prompt.contains("<|im_start|>assistant") && prompt.endsWith("<|im_start|>assistant\n")) prompt += "<think>\n\n</think>\n\n"
+        return llm.generate(prompt, AiSettings.maxTokens, AiSettings.temperature) { emit(it) }
+    }
+
+    private fun gemini(system: String, history: List<Pair<String, String>>, request: String, emit: (String) -> Boolean): String {
+        val body = JsonObject()
+        body.add("systemInstruction", JsonObject().apply { add("parts", JsonArray().apply { add(JsonObject().apply { addProperty("text", system) }) }) })
+        val contents = JsonArray()
+        fun turn(role: String, text: String) = contents.add(JsonObject().apply {
+            addProperty("role", role)
+            add("parts", JsonArray().apply { add(JsonObject().apply { addProperty("text", text) }) })
+        })
+        for ((u, a) in history) { turn("user", u); turn("model", a) }
+        turn("user", request)
+        body.add("contents", contents)
+        body.add("generationConfig", JsonObject().apply {
+            addProperty("temperature", AiSettings.temperature)
+            addProperty("maxOutputTokens", AiSettings.maxTokens.coerceAtLeast(512))
+            add("thinkingConfig", JsonObject().apply { addProperty("thinkingBudget", 0) })
+        })
+        val url = URL("https://generativelanguage.googleapis.com/v1beta/models/${AiSettings.geminiModel}:streamGenerateContent?alt=sse")
+        val c = url.openConnection() as HttpURLConnection
+        c.requestMethod = "POST"
+        c.doOutput = true
+        c.connectTimeout = 15_000
+        c.readTimeout = 60_000
+        c.setRequestProperty("Content-Type", "application/json")
+        c.setRequestProperty("x-goog-api-key", AiSettings.geminiKey)
+        c.outputStream.use { it.write(body.toString().toByteArray()) }
+        if (c.responseCode !in 200..299) {
+            val err = runCatching { c.errorStream?.bufferedReader()?.readText() }.getOrNull().orEmpty()
+            c.disconnect()
+            throw IllegalStateException("Gemini HTTP ${c.responseCode} " + err.take(160))
+        }
+        val out = StringBuilder()
+        c.inputStream.bufferedReader().useLines { lines ->
+            for (line in lines) {
+                if (!line.startsWith("data:")) continue
+                val json = runCatching { JsonParser.parseString(line.substring(5).trim()).asJsonObject }.getOrNull() ?: continue
+                val parts = json.getAsJsonArray("candidates")?.firstOrNull()?.asJsonObject
+                    ?.getAsJsonObject("content")?.getAsJsonArray("parts") ?: continue
+                for (p in parts) {
+                    val o = p.asJsonObject
+                    if (o["thought"]?.asBoolean == true) continue
+                    val t = o["text"]?.asString ?: continue
+                    out.append(t)
+                    emit(t)
                 }
             }
         }
-        connection.disconnect()
-        if (!part.renameTo(target)) throw IllegalStateException("Modell konnte nicht gespeichert werden")
-        onProgress(1f)
+        c.disconnect()
+        return out.toString()
     }
 
-    private fun generate(context: Context, prompt: String): String = synchronized(lock) {
-        val llm = (engine as? com.google.mediapipe.tasks.genai.llminference.LlmInference) ?: com.google.mediapipe.tasks.genai.llminference.LlmInference.createFromOptions(
-            context.applicationContext,
-            com.google.mediapipe.tasks.genai.llminference.LlmInference.LlmInferenceOptions.builder()
-                .setModelPath(modelFile(context).absolutePath)
-                .setMaxTokens(4096)
-                .build(),
-        ).also { engine = it }
-        llm.generateResponse(prompt)
+    private val THINK = Regex("(?s)<think>.*?(</think>|$)")
+    fun stripThink(s: String) = s.replace(THINK, "").trim()
+
+    /** Text of the SAY lines generated so far (or plain text), for live display. */
+    fun spoken(raw: String): String {
+        val text = stripThink(raw)
+        val lines = text.lines()
+        val say = lines.filter { it.trimStart().startsWith("SAY", true) }.map { it.trimStart().drop(3).trim() }
+        if (say.isNotEmpty()) return say.joinToString(" ")
+        val cmd = Regex("^[A-Z_]{3,}( |$)")
+        return lines.filterNot { cmd.containsMatchIn(it.trim()) }.joinToString(" ").trim()
     }
 
-    /** Blocking; answers a request with commands and/or spoken text. [history] = earlier (user, cadi) turns. */
-    fun interpret(context: Context, request: String, history: List<Pair<String, String>> = emptyList()): List<AiCommand> {
-        val knowledge = buildString {
-            val places = AiKnowledge.matchPlaces(request, 6)
-            if (places.isNotEmpty()) {
-                append("Fundorte passender Einstellungen in der App:\n")
-                places.forEach { append("- ").append(AiKnowledge.placeText(it)).append('\n') }
-            }
-            val defects = AiKnowledge.matchDefects(request)
-            if (defects.isNotEmpty()) {
-                append("Wissen zu Druckfehlern:\n")
-                defects.forEach { append("- ").append(it.name).append(": ").append(it.advice).append('\n') }
-            }
-        }
-        val prompt = buildString {
-            append("<|im_start|>system\n")
-            append(SYSTEM_PROMPT)
-            if (knowledge.isNotEmpty()) append("\n").append(knowledge)
-            append("<|im_end|>\n")
-            for ((u, a) in history.takeLast(4)) {
-                append("<|im_start|>user\n").append(u).append("<|im_end|>\n")
-                append("<|im_start|>assistant\n").append(a).append("<|im_end|>\n")
-            }
-            append("<|im_start|>user\n")
-            append(request.trim())
-            append("<|im_end|>\n<|im_start|>assistant\n")
-        }
-        val answer = generate(context, prompt)
-        return AiCommandDsl.parse(answer)
-    }
-
-    private val SYSTEM_PROMPT = """
+    val SYSTEM_PROMPT = """
 Du bist Cadi, die freundliche KI im 3D-Druck-Programm CADslicebuilder (Drucker: Elegoo Centauri Carbon 2, Düse 0,4 mm, max. 350 °C Düse, 110 °C Bett).
 Du duzt den Nutzer, antwortest kurz (1–3 Sätze) auf Deutsch und machst auch Smalltalk mit.
 Antworte zeilenweise. Normale Sprache IMMER als Zeile: SAY <text>
@@ -135,11 +218,6 @@ Beispiel: "mach es 1 cm breiter" ->
 SAY Klar, ich mache es 10 mm breiter.
 SCALE_BY X 10
 """.trimIndent()
-
-    fun release() = synchronized(lock) {
-        runCatching { (engine as? com.google.mediapipe.tasks.genai.llminference.LlmInference)?.close() }
-        engine = null
-    }
 }
 
 /** Parses the line-based command language the model is asked to produce. */

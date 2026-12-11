@@ -8,7 +8,7 @@ Android-App zum Bearbeiten, Slicen und Drucken von 3D-Modellen – komplett auf 
 
 Fork von [OrkanSlicer](https://github.com/Exa201/OrkanSlicer) 0.8.409 · App-ID `com.illldisposer.cadslicebuilder`
 
-**Version:** 1.3.0-beta
+**Version:** 1.4.0-beta
 
 **Download:** [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) (Android 7.0+, 64-bit ARM)
 
@@ -40,7 +40,7 @@ Cadi ist eine KI, die direkt auf dem Handy läuft – per Text oder Sprache, auf
 - Jede Änderung erst nach Bestätigung, ein Tipp auf Rückgängig nimmt sie zurück
 - Offline: klare Befehle sofort; für freie Sätze einmalig Sprachmodell laden (Qwen2.5 1.5B, ca. 1,6 GB)
 
-Öffnen: Modell-Menü → **Cadi (KI)**. Für Sprache ohne Internet das deutsche Offline-Sprachpaket von Google installieren.
+Öffnen: unten im Hauptmenü → **Cadi**. Reiter **Modell**: GGUF-Modelle von Hugging Face laden oder eigene Datei wählen (llama.cpp), optional online mit Gemini. Für Sprache ohne Internet das deutsche Offline-Sprachpaket von Google installieren.
 
 ## Was die App kann
 

@@ -42,6 +42,36 @@ object AiVoice {
     fun pref(key: String, def: Boolean = false): Boolean = Prefs.getPrefs()?.getBoolean(key, def) ?: def
     fun setPref(key: String, value: Boolean) { Prefs.getPrefs()?.edit()?.putBoolean(key, value)?.apply() }
 
+    var voiceName: String
+        get() = Prefs.getPrefs()?.getString("cadi_voice", "") ?: ""
+        set(v) { Prefs.getPrefs()?.edit()?.putString("cadi_voice", v)?.apply(); applyVoice() }
+    var rate: Float
+        get() = Prefs.getPrefs()?.getFloat("cadi_rate", 1f) ?: 1f
+        set(v) { Prefs.getPrefs()?.edit()?.putFloat("cadi_rate", v)?.apply(); applyVoice() }
+    var pitch: Float
+        get() = Prefs.getPrefs()?.getFloat("cadi_pitch", 1f) ?: 1f
+        set(v) { Prefs.getPrefs()?.edit()?.putFloat("cadi_pitch", v)?.apply(); applyVoice() }
+
+    /** German voices of the installed TTS engine (initialises it if needed). */
+    fun voices(context: Context, onResult: (List<android.speech.tts.Voice>) -> Unit) {
+        if (tts == null || !ttsReady) { speak(context, "") { onResult(voicesNow()) }; return }
+        onResult(voicesNow())
+    }
+
+    private fun voicesNow(): List<android.speech.tts.Voice> = runCatching {
+        tts?.voices.orEmpty().filter { it.locale.language == "de" }.sortedWith(compareBy({ it.isNetworkConnectionRequired }, { it.name }))
+    }.getOrDefault(emptyList())
+
+    private fun applyVoice() {
+        val engine = tts ?: return
+        if (!ttsReady) return
+        engine.setSpeechRate(rate)
+        engine.setPitch(pitch)
+        val name = voiceName
+        val v = if (name.isNotEmpty()) runCatching { engine.voices?.firstOrNull { it.name == name } }.getOrNull() else null
+        if (v != null) engine.voice = v else engine.language = Locale.GERMANY
+    }
+
     fun speak(context: Context, text: String, onDone: (() -> Unit)? = null) {
         val engine = tts
         if (engine == null) {
@@ -49,6 +79,7 @@ object AiVoice {
             tts = TextToSpeech(context.applicationContext) { status ->
                 ttsReady = status == TextToSpeech.SUCCESS
                 tts?.language = Locale.GERMANY
+                applyVoice()
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) { speaking = true }
                     override fun onDone(utteranceId: String?) { finished(utteranceId) }
@@ -62,6 +93,7 @@ object AiVoice {
             return
         }
         if (!ttsReady) { pendingSpeech += text to onDone; return }
+        if (text.isBlank()) { onDone?.let { ViewUtils.postOnMainThread { it() } }; return }
         val id = "cadi-" + System.nanoTime()
         callbacks[id] = onDone
         speaking = true

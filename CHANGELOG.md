@@ -1,5 +1,15 @@
 # Changelog
 
+## CADslicebuilder 1.4.0-beta – 2026-12-11
+
+- Cadi läuft jetzt mit **llama.cpp**: beliebige GGUF-Modelle (Qwen3, Qwen3.5, Gemma 3, Llama …).
+- Eigenes Cadi-Hauptmenü mit Reitern **Chat, Modell, Stimme, Einstellungen**.
+- Modell-Reiter: installierte Modelle wählen/löschen, eigene GGUF-Datei importieren, empfohlene Modelle, **Suche über alle GGUF-Modelle auf Hugging Face**.
+- Download mit Fortsetzen, Größen- und Formatprüfung (behebt „Unable to read the file in zip archive“).
+- Antworten erscheinen Wort für Wort, Stopp-Knopf.
+- Stimme wählbar, Tempo und Tonhöhe einstellbar.
+- Optional online mit Google Gemini (eigener API-Schlüssel), Automatik fällt offline zurück.
+
 ## CADslicebuilder 1.3.0-beta – 2026-12-11
 
 - **Cadi**, die KI der App: Chat mit Text und Sprache, Freihand-Modus mit Sprachausgabe und Ja/Nein-Bestätigung, Weckwort „Hey Cadi“, Smalltalk.
