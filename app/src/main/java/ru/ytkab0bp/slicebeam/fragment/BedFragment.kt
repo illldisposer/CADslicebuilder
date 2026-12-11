@@ -504,6 +504,7 @@ val cfg = SliceBeam.getCurrentConfigFile()
 val gcode = tempGCodePath
 val settingsRevision = TemporaryProjectSettings.sliceRevision
 if (!DEBUG_VIEWER) showSliceProgress(ctx)
+ru.ytkab0bp.slicebeam.utils.ProjectHistory.hold()
 Thread({ try
 {
 Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT)
@@ -557,6 +558,7 @@ ViewUtils.postOnMainThread({
     )
 })
 }
+finally { ru.ytkab0bp.slicebeam.utils.ProjectHistory.release() }
 }).start()
 }
 internal fun captureSelectedObjectForSimplification(onCaptured: (ModelSelectionSnapshot, Int) -> Unit) {

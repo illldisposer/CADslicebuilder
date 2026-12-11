@@ -39,6 +39,12 @@ object ProjectHistory {
     private const val DELAY_MS = 4000L
     private val sessionStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
     private var pending: Runnable? = null
+    private val holds = java.util.concurrent.atomic.AtomicInteger(0)
+
+    /** Slicing or sending in progress: no autosave until release(). */
+    @JvmStatic fun hold() { holds.incrementAndGet() }
+    @JvmStatic fun release() { if (holds.decrementAndGet() < 0) holds.set(0) }
+    private fun busy() = holds.get() > 0
     private var offeredOnStart = false
 
     fun dir(context: Context): File = File(context.filesDir, "projects").apply { mkdirs() }
@@ -51,7 +57,11 @@ object ProjectHistory {
     /** Called after every model edit; debounced so slow 3MF writing does not run on each tap. */
     fun scheduleAutosave(bed: BedFragment) {
         pending?.let { ViewUtils.getUiHandler().removeCallbacks(it) }
-        val task = Runnable { save(bed) }
+        lateinit var task: Runnable
+        task = Runnable {
+            if (busy()) { pending = task; ViewUtils.postOnMainThread(task, DELAY_MS); return@Runnable }
+            save(bed)
+        }
         pending = task
         ViewUtils.postOnMainThread(task, DELAY_MS)
     }
@@ -70,8 +80,11 @@ object ProjectHistory {
                 directory.listFiles { f -> f.name.startsWith(sessionStamp + "__") }?.forEach { it.delete() }
                 val target = File(directory, sessionStamp + "__" + name + ".3mf")
                 val temp = File(directory, "." + target.name + ".tmp")
-                SliceBeam.genCurrentConfig()
-                model.export3mf(SliceBeam.getCurrentConfigFile().absolutePath, temp.absolutePath)
+                if (busy()) return@runCatching
+                // Eigene Konfigurationsdatei: die Slice-/Sende-Konfiguration wird nie angefasst.
+                val cfg = File(directory, ".autosave_config.ini")
+                SliceBeam.genConfigTo(cfg)
+                model.export3mf(cfg.absolutePath, temp.absolutePath)
                 if (!temp.renameTo(target)) temp.delete()
                 list(context).drop(KEEP).forEach { it.delete() }
             }.onFailure { android.util.Log.w("ProjectHistory", "Autosave failed", it) }

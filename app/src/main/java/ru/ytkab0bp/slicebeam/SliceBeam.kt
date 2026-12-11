@@ -497,7 +497,14 @@ open class SliceBeam : Application() {
         @JvmStatic
         @Throws(IOException::class)
         fun genCurrentConfig(model: Model?, includePreviewThumbnail: Boolean) {
-            val outputFile = getCurrentConfigFile()
+            genConfigTo(getCurrentConfigFile(), model, includePreviewThumbnail)
+        }
+
+        /** Writes the engine config to [outputFile] (e.g. for the project autosave). */
+        @JvmStatic
+        @JvmOverloads
+        @Throws(IOException::class)
+        fun genConfigTo(outputFile: File, model: Model? = null, includePreviewThumbnail: Boolean = false) {
             val config = if (model == null) {
                 buildCurrentConfigObject()
             } else {

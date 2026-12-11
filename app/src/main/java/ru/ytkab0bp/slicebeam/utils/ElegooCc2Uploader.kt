@@ -82,10 +82,37 @@ object ElegooCc2Uploader {
         suggestedName: String?,
         progress: (Long, Long) -> Unit,
     ): String {
-        val total = file.length()
-        if (!file.isFile || total <= 0L) throw IOException("Die G-Code-Datei ist leer oder fehlt.")
+        if (!file.isFile || file.length() <= 0L) throw IOException("Die G-Code-Datei ist leer oder fehlt.")
+        checkReachable(uploadUrl)
         val token = accessCode?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_ACCESS_CODE
-        val name = remoteFileName(suggestedName)
+        val baseName = remoteFileName(suggestedName)
+        // Feste Kopie: Prüfsumme und gesendete Bytes kommen garantiert aus derselben Datei.
+        val snapshot = File(file.parentFile, "cc2_upload_snapshot.gcode")
+        file.copyTo(snapshot, overwrite = true)
+        ProjectHistory.hold()
+        try {
+            var attempt = 0
+            while (true) {
+                val name = if (attempt < 2) baseName else baseName.removeSuffix(".gcode") + "_2.gcode"
+                try {
+                    uploadOnce(uploadUrl, token, snapshot, name, progress)
+                    return name
+                } catch (e: PrinterRejected) {
+                    // 9000 Offset / 9004 Prüfsumme: zweiter Versuch gleich, dritter mit neuem Namen.
+                    if ((e.code == 9004 || e.code == 9000 || e.code == 9008 || e.code == 9009) && attempt < 2) { attempt++; continue }
+                    throw IOException(e.message)
+                }
+            }
+        } finally {
+            ProjectHistory.release()
+            snapshot.delete()
+        }
+    }
+
+    private class PrinterRejected(val code: Int, message: String) : IOException(message)
+
+    private fun uploadOnce(uploadUrl: String, token: String, file: File, name: String, progress: (Long, Long) -> Unit) {
+        val total = file.length()
         val md5 = md5Hex(file)
         // Elegoo's own SDK sends the access code as header and as query parameter.
         val separator = if (uploadUrl.contains('?')) '&' else '?'
@@ -101,7 +128,32 @@ object ElegooCc2Uploader {
                 progress(offset, total)
             }
         }
-        return name
+    }
+
+    /** Fails fast with a clear message when nothing answers at the printer's address. */
+    private fun checkReachable(uploadUrl: String) {
+        val u = runCatching { URL(uploadUrl) }.getOrNull() ?: throw IOException("Die Druckeradresse ist ungültig.")
+        val port = if (u.port > 0) u.port else 80
+        try {
+            java.net.Socket().use { it.connect(java.net.InetSocketAddress(u.host, port), 3000) }
+        } catch (e: IOException) {
+            throw IOException(
+                "Drucker unter ${u.host} nicht gefunden. Ist er eingeschaltet, im selben WLAN wie das Handy " +
+                    "und ist am Drucker „LAN Only“ an? Die IP steht am Drucker unter Einstellungen → Netzwerk.", e,
+            )
+        }
+    }
+
+    /** German text for the printer's upload error codes (from Elegoo's elegoo-link SDK). */
+    internal fun describeCode(code: Int): String = when (code) {
+        1000 -> "Zugriff verweigert – Zugangscode im Druckerprofil prüfen"
+        1001, 1002, 9007 -> "Speicherort am Drucker nicht gefunden"
+        1003 -> "ungültige Anfrage"
+        1004, 9001, 9002, 9003 -> "Datei konnte am Drucker nicht geschrieben werden – Speicher prüfen und Drucker neu starten"
+        1009 -> "Drucker ist beschäftigt – laufenden Druck/Vorgang abwarten"
+        9000 -> "Dateiteile kamen in falscher Reihenfolge an"
+        9004, 9008, 9009 -> "Prüfsumme stimmt nicht – Datei kam nicht vollständig an (WLAN gestört?)"
+        else -> "unbekannter Fehler"
     }
 
     private fun readChunk(input: FileInputStream, buffer: ByteArray): Int {
@@ -168,7 +220,7 @@ object ElegooCc2Uploader {
             }
             val errorCode = errorCodeOf(body)
             if (errorCode != null && errorCode != 0) {
-                throw IOException("Der Drucker hat den Upload abgelehnt (Fehlercode $errorCode).")
+                throw PrinterRejected(errorCode, "Der Drucker hat den Upload abgelehnt: ${describeCode(errorCode)} (Code $errorCode).")
             }
         } finally {
             connection.disconnect()

@@ -847,11 +847,12 @@ object SliceUploadController {
             Log.w("SliceMenu", "Could not decode the CC2 preview image", error)
             null
         }
-        // Screen capture can time out or come back empty; then draw the preview from the G-code itself.
-        val image = (if (captured != null && !isBlankPreview(captured)) captured else {
-            captured?.recycle()
-            renderGCodeTopView(source, 600)
-        }) ?: return source
+        // Immer gleich: Vorschau aus dem G-Code selbst (unabhängig von Kamera, Zoom und Bildschirm).
+        // Die Bildschirmaufnahme ist nur noch Reserve.
+        val fromGcode = renderGCodeTopView(source, 432)
+        val image = fromGcode ?: (if (captured != null && !isBlankPreview(captured)) captured else null)
+            ?: placeholderPreview(source.nameWithoutExtension, 432)
+        if (image !== captured) captured?.recycle()
         // Like the official OrcaSlicer CC2 profile: a single 144x144 PNG behind the header block.
         val block = try {
             ElegooCc2Thumbnail.block(createSquarePngBase64(image, ElegooCc2Thumbnail.SIZE))
@@ -861,7 +862,30 @@ object SliceUploadController {
         val parent = source.parentFile ?: return source
         val prepared = File(parent, "elegoo_${source.name}")
         ElegooCc2Thumbnail.write(source, prepared, block)
+        // Prüfen, ob das Bild wirklich drin ist; sonst ganz an den Anfang setzen.
+        if (!ElegooCc2Thumbnail.contains(prepared)) {
+            Log.w("SliceMenu", "CC2 thumbnail missing after insert; prepending")
+            val again = File(parent, "elegoo2_${source.name}")
+            again.outputStream().use { out ->
+                out.write(block.toByteArray(Charsets.ISO_8859_1))
+                source.inputStream().use { it.copyTo(out, 64 * 1024) }
+            }
+            prepared.delete()
+            return again
+        }
         return prepared
+    }
+
+    /** Last resort printer thumbnail: plain card with the file name. */
+    private fun placeholderPreview(name: String, size: Int): Bitmap {
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(Color.rgb(35, 39, 45))
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(0, 200, 150); style = Paint.Style.STROKE; strokeWidth = size * 0.03f }
+        c.drawRoundRect(size * 0.2f, size * 0.2f, size * 0.8f, size * 0.62f, size * 0.05f, size * 0.05f, p)
+        p.style = Paint.Style.FILL; p.textSize = size * 0.09f; p.textAlign = Paint.Align.CENTER
+        c.drawText(name.take(16), size / 2f, size * 0.8f, p)
+        return bmp
     }
 
     /** True when a captured preview is (almost) a single flat color, e.g. an empty GL frame. */
@@ -896,9 +920,26 @@ object SliceUploadController {
         var x = 0f; var y = 0f; var e = 0f
         var relativeE = false
         var absolute = true
+        var inLayers = false
+        var skipType = false
+        var wall = false
+        val wallSegs = ArrayList<FloatArray>()
+        var wbuf = FloatArray(4096)
+        var wn = 0
         try {
             gcode.bufferedReader(Charsets.US_ASCII).useLines { lines ->
                 for (raw in lines) {
+                    if (raw.startsWith(";")) {
+                        when {
+                            raw.startsWith(";LAYER_CHANGE") -> inLayers = true
+                            raw.startsWith(";TYPE:") -> {
+                                val t = raw.substring(6).lowercase(Locale.ROOT)
+                                skipType = t.contains("prime tower") || t.contains("wipe") || t.contains("purge")
+                                wall = t.contains("outer wall") || t.contains("perimeter") && !t.contains("inner")
+                            }
+                        }
+                        continue
+                    }
                     val line = raw.substringBefore(';').trim()
                     if (line.isEmpty()) continue
                     when {
@@ -924,9 +965,14 @@ object SliceUploadController {
                     }
                     val extruding = ne != null && (if (relativeE) ne > 0f else ne > e)
                     if (ne != null && !relativeE) e = ne
-                    if (extruding && (nx != x || ny != y)) {
-                        if (n + 4 > buf.size) { segments.add(buf.copyOf(n)); buf = FloatArray(4096); n = 0 }
-                        buf[n++] = x; buf[n++] = y; buf[n++] = nx; buf[n++] = ny
+                    if (extruding && inLayers && !skipType && (nx != x || ny != y)) {
+                        if (wall) {
+                            if (wn + 4 > wbuf.size) { wallSegs.add(wbuf.copyOf(wn)); wbuf = FloatArray(4096); wn = 0 }
+                            wbuf[wn++] = x; wbuf[wn++] = y; wbuf[wn++] = nx; wbuf[wn++] = ny
+                        } else {
+                            if (n + 4 > buf.size) { segments.add(buf.copyOf(n)); buf = FloatArray(4096); n = 0 }
+                            buf[n++] = x; buf[n++] = y; buf[n++] = nx; buf[n++] = ny
+                        }
                         minX = minOf(minX, x, nx); maxX = maxOf(maxX, x, nx)
                         minY = minOf(minY, y, ny); maxY = maxOf(maxY, y, ny)
                     }
@@ -938,7 +984,8 @@ object SliceUploadController {
             return null
         }
         if (n > 0) segments.add(buf.copyOf(n))
-        if (segments.isEmpty() || maxX <= minX || maxY <= minY) return null
+        if (wn > 0) wallSegs.add(wbuf.copyOf(wn))
+        if ((segments.isEmpty() && wallSegs.isEmpty()) || maxX <= minX || maxY <= minY) return null
         val bitmap = try {
             Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         } catch (error: OutOfMemoryError) {
@@ -955,13 +1002,19 @@ object SliceUploadController {
             strokeWidth = maxOf(1f, 0.45f * scale)
             strokeCap = Paint.Cap.ROUND
         }
-        for (arr in segments) {
-            for (i in arr.indices step 2) {
-                arr[i] = offX + (arr[i] - minX) * scale
-                arr[i + 1] = size - (offY + (arr[i + 1] - minY) * scale)
+        fun draw(list: List<FloatArray>) {
+            for (arr in list) {
+                for (i in arr.indices step 2) {
+                    arr[i] = offX + (arr[i] - minX) * scale
+                    arr[i + 1] = size - (offY + (arr[i + 1] - minY) * scale)
+                }
+                canvas.drawLines(arr, paint)
             }
-            canvas.drawLines(arr, paint)
         }
+        paint.color = Color.rgb(0, 140, 105)
+        draw(segments)
+        paint.color = Color.rgb(90, 255, 190)
+        draw(wallSegs)
         return bitmap
     }
 
@@ -978,7 +1031,7 @@ object SliceUploadController {
                 source,
                 Rect(left, top, left + side, top + side),
                 Rect(0, 0, size, size),
-                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG),
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
             )
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, png)
         } finally {

@@ -59,6 +59,12 @@ object ElegooCc2Thumbnail {
         }
     }
 
+    /** True when [file] has a 144x144 thumbnail in its first part. */
+    @JvmStatic
+    fun contains(file: File): Boolean = FileInputStream(file).use {
+        String(readUpTo(it, HEAD_LIMIT + 64 * 1024), Charsets.ISO_8859_1).contains("; thumbnail begin ${SIZE}x$SIZE ")
+    }
+
     private fun readUpTo(input: InputStream, limit: Int): ByteArray {
         val buffer = ByteArray(limit)
         var filled = 0

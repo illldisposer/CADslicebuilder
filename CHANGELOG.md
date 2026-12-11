@@ -1,5 +1,11 @@
 # Changelog
 
+## CADslicebuilder 1.4.2-beta – 2026-12-11
+
+- Fix: Die automatische Projektsicherung überschrieb die Slicer-Konfiguration und lief parallel zum Slicen/Senden (Ursache für Fehlercode 9004). Sie hat jetzt eine eigene Datei und pausiert beim Slicen und Senden.
+- Centauri Carbon 2: Senden aus einer festen Kopie, automatische Wiederholung bei Prüfsummenfehler, verständliche Meldungen für alle Druckercodes, Vorabprüfung „Drucker nicht gefunden“.
+- Vorschaubild am Drucker: immer aus dem G-Code gezeichnet (ohne Startlinie und Reinigungsturm), wird nach dem Einbauen geprüft; nie mehr „No Data“.
+
 ## CADslicebuilder 1.4.1-beta – 2026-12-11
 
 - Cadi kennt den Stand des Druckbetts (Objekte, Auswahl, Maße) und baut bei „erstelle …“ einen neuen Körper statt zu skalieren.
