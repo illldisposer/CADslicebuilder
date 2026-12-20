@@ -1,5 +1,10 @@
 # Changelog
 
+## CADslicebuilder 1.4.3-beta – 2026-12-20
+
+- Centauri Carbon 2, Farbwechsel: Kein Prusa-„Rammen“ mehr vor dem Wechsel. Bisher zog der Extruder das heiße Filament vor jedem `M6211` rund 94 mm schnell zurück und pumpte es viermal hin und her – die weiche Spitze landete in den Förderrädern und blockierte den Druckkopf. Jetzt wie im offiziellen Elegoo-Profil: Rammen aus, Entlade-/Parkposition 90 mm, 2 mm Rückzug beim Wechsel, Spülen in den Auswurf statt in den Turm. Gilt beim Slicen auch für ältere, schon gespeicherte Druckerprofile.
+- Schnell-Slicen: Das Profil „CADslicebuilder Quick Slice“ übernimmt bei jedem Anwenden alle Einstellungen des aktiven Profils. Bisher blieb eine alte Kopie stehen – z. B. war der Reinigungsturm dort noch an, obwohl er im eigenen Profil ausgeschaltet war.
+
 ## CADslicebuilder 1.4.2-beta – 2026-12-11
 
 - Fix: Die automatische Projektsicherung überschrieb die Slicer-Konfiguration und lief parallel zum Slicen/Senden (Ursache für Fehlercode 9004). Sie hat jetzt eine eigene Datei und pausiert beim Slicen und Senden.

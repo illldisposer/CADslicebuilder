@@ -47,6 +47,12 @@ internal object QuickSliceProfileTransaction {
                 it.setTitle(PROFILE_NAME)
                 config.printConfigs.add(it)
             }
+            // An existing Quick Slice copy is refreshed from the active profile, otherwise it keeps
+            // stale settings such as a prime tower that was switched off in the active profile.
+            if (quick !== base) {
+                quick.values.clear()
+                quick.values.putAll(base.values)
+            }
             quick.put("layer_height", values.layerHeight)
             quick.put("fill_density", "${values.infillPercent}%")
             quick.put("support_material", if (values.supports) "1" else "0")

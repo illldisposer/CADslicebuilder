@@ -51,6 +51,48 @@ class QuickSliceProfileTransactionTest {
     }
 
     @Test
+    fun existingQuickProfileTakesOverSettingsOfActiveProfile() {
+        val config = sampleConfig().apply {
+            printConfigs.add(ConfigObject(QuickSliceProfileTransaction.PROFILE_NAME).apply {
+                profileListType = ConfigObject.PROFILE_LIST_PRINT
+                put("enable_prime_tower", "1")
+                put("layer_height", "0.12")
+            })
+            findPrint("Balanced")!!.put("enable_prime_tower", "0")
+        }
+
+        val result = QuickSliceProfileTransaction.apply(
+            config,
+            QuickSliceProfileTransaction.Values("0.2", "22", supports = false, brim = false),
+        ) { true }
+
+        assertEquals(QuickSliceProfileTransaction.Result.SAVED, result)
+        val quick = config.findPrint(QuickSliceProfileTransaction.PROFILE_NAME)
+        assertEquals("0", quick?.get("enable_prime_tower"))
+        assertEquals("0.2", quick?.get("layer_height"))
+        assertEquals(QuickSliceProfileTransaction.PROFILE_NAME, quick?.title)
+        assertEquals(2, config.printConfigs.size)
+    }
+
+    @Test
+    fun quickProfileAsActiveProfileKeepsItsOwnSettings() {
+        val config = sampleConfig().apply {
+            printConfigs.add(ConfigObject(QuickSliceProfileTransaction.PROFILE_NAME).apply {
+                profileListType = ConfigObject.PROFILE_LIST_PRINT
+                put("enable_prime_tower", "0")
+            })
+            presets?.put("print", QuickSliceProfileTransaction.PROFILE_NAME)
+        }
+
+        QuickSliceProfileTransaction.apply(
+            config,
+            QuickSliceProfileTransaction.Values("0.2", "22", supports = false, brim = false),
+        ) { true }
+
+        assertEquals("0", config.findPrint(QuickSliceProfileTransaction.PROFILE_NAME)?.get("enable_prime_tower"))
+    }
+
+    @Test
     fun failedSaveRestoresExistingQuickProfileAndActivePrintSelection() {
         val config = sampleConfig().apply {
             printConfigs.add(ConfigObject(QuickSliceProfileTransaction.PROFILE_NAME).apply {

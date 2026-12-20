@@ -523,6 +523,8 @@ open class SliceBeam : Application() {
             applyEngineSafetyDefaults(config)
             // The native multi-colour path adds a prime tower whenever this switch is missing.
             ru.ytkab0bp.slicebeam.config.PrimeTowerPolicy.apply({ key -> config[key] }, { key, value -> config.put(key, value) })
+            // CC2: no Prusa ramming/unload before M6211; it pulled hot filament into the extruder gears.
+            ru.ytkab0bp.slicebeam.config.Cc2ToolchangePolicy.apply({ key -> config[key] }, { key, value -> config.put(key, value) })
             FileOutputStream(outputFile).use { output ->
                 output.write(config.serialize().toByteArray(StandardCharsets.UTF_8))
             }
