@@ -97,7 +97,7 @@ object AiVoice {
         val id = "cadi-" + System.nanoTime()
         callbacks[id] = onDone
         speaking = true
-        engine.speak(text.replace("Ø", "Durchmesser ").replace("°", " Grad").replace("×", " mal "), TextToSpeech.QUEUE_FLUSH, null, id)
+        engine.speak(text.substringBefore("\nQuellen:").replace("Ø", "Durchmesser ").replace("°", " Grad").replace("×", " mal "), TextToSpeech.QUEUE_FLUSH, null, id)
     }
 
     private val callbacks = HashMap<String, (() -> Unit)?>()

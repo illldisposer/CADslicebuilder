@@ -117,6 +117,40 @@ object AiKnowledge {
 
     fun matchDefects(request: String): List<Defect> = defects.filter { it.words.containsMatchIn(request.lowercase()) }
 
+    /** Everyday parts with their usual dimensions (nominal values, without print clearance). */
+    private val PARTS = listOf(
+        """18650""" to "Zelle 18650: Ø 18,4 × 65,2 mm (mit Schutzschaltung bis ca. 70 mm lang)",
+        """21700""" to "Zelle 21700: Ø 21,2 × 70,2 mm",
+        """\baaa\b|micro.?batterie""" to "AAA-Batterie: Ø 10,5 × 44,5 mm",
+        """\baa\b|mignon""" to "AA-Batterie: Ø 14,5 × 50,5 mm",
+        """cr ?2032|knopfzelle""" to "CR2032: Ø 20 × 3,2 mm",
+        """9 ?v.?block""" to "9-V-Block: 48,5 × 26,5 × 17,5 mm",
+        """\b608\b|kugellager|skate.?lager""" to "Kugellager 608: außen Ø 22, innen Ø 8, Breite 7 mm",
+        """nema ?17""" to "NEMA 17: Flansch 42,3 × 42,3 mm, Lochabstand 31 mm (M3), Bund Ø 22 mm, Welle Ø 5 mm",
+        """raspberry|\bpi [345]\b""" to "Raspberry Pi 3/4/5: Platine 85 × 56 mm, Lochabstand 58 × 49 mm, Löcher Ø 2,7 mm, 3,5 mm vom Rand",
+        """esp32""" to "ESP32 DevKit (30/38 Pins, je nach Hersteller): ca. 52–55 × 28 mm – nachmessen",
+        """arduino uno""" to "Arduino Uno: Platine 68,6 × 53,4 mm",
+        """\bm3\b""" to "M3: Durchgangsloch 3,4 mm; Zylinderkopf Ø 5,5 × 3 mm; Mutter SW 5,5 × 2,4 mm; Einpressmutter-Loch ca. 4 mm",
+        """\bm4\b""" to "M4: Durchgangsloch 4,5 mm; Zylinderkopf Ø 7 × 4 mm; Mutter SW 7 × 3,2 mm",
+        """\bm5\b""" to "M5: Durchgangsloch 5,5 mm; Zylinderkopf Ø 8,5 × 5 mm; Mutter SW 8 × 4,7 mm (alte DIN: 4 mm)",
+        """\bm6\b""" to "M6: Durchgangsloch 6,6 mm; Zylinderkopf Ø 10 × 6 mm; Mutter SW 10 × 5,2 mm (alte DIN: 5 mm)",
+        """\bm8\b""" to "M8: Durchgangsloch 9 mm; Zylinderkopf Ø 13 × 8 mm; Mutter SW 13 × 6,8 mm (alte DIN: 6,5 mm)",
+        """scheckkarte|visitenkarte|ec.?karte|kreditkarte""" to "Scheckkarte: 85,6 × 54 × 0,76 mm; Visitenkarte: 85 × 55 mm",
+        """\bsd.?karte""" to "SD-Karte: 32 × 24 × 2,1 mm; microSD: 15 × 11 × 1 mm",
+        """usb.?c""" to "USB-C-Stecker: 8,3 × 2,5 mm (Metallteil)",
+        """usb.?a|usb.?stick""" to "USB-A-Stecker: 12 × 4,5 mm (Metallteil)",
+        """teelicht""" to "Teelicht: Ø 38–39 mm, ca. 16 mm hoch",
+        """getr[äa]nkedose|bierdose|\bdose""" to "Getränkedose 0,33/0,5 l: Ø 66 mm; schlanke Dose 0,25 l: Ø 53 mm",
+        """pet.?flasche|flaschengewinde|flaschendeckel""" to "PET-Flasche: Gewinde PCO 1881, Mündung außen ca. Ø 28 mm",
+        """lego""" to "Klemmbausteine: Raster 8 mm, Noppe Ø 4,8 × 1,7 mm, Steinhöhe 9,6 mm",
+        """fahrradlenker|lenker""" to "Fahrradlenker: Griffbereich Ø 22,2 mm, Klemmung 25,4/31,8/35 mm",
+        """sattelst[üu]tze""" to "Sattelstütze: häufig Ø 27,2, 30,9 oder 31,6 mm",
+        """besenstiel""" to "Besenstiel: meist Ø 24 oder 28 mm",
+        """din ?a4|\ba4\b""" to "DIN A4: 210 × 297 mm; A5: 148 × 210 mm; A6: 105 × 148 mm",
+    ).map { Regex(it.first) to it.second }
+
+    fun matchParts(request: String): List<String> = request.lowercase().let { t -> PARTS.filter { it.first.containsMatchIn(t) }.map { it.second } }
+
     fun placeText(p: SettingPlace): String = "${p.key}: Tab ${p.tab} > ${p.category} > ${p.section}"
 
     /** Offline answer without the language model; null when nothing fits. */
@@ -127,11 +161,11 @@ object AiKnowledge {
             matchPlaces(t, 2).firstOrNull()?.let { return "Das findest du unter " + it.tab + " › " + it.category + " › " + it.section + "." }
         }
         return when {
-            Regex("""wie geht'?s|wie geht es|alles klar\?|was geht""").containsMatchIn(t) -> "Mir geht's gut, danke! Ich bin bereit. Was bauen wir heute?"
-            Regex("""^(?:hallo|hi|hey|moin|servus|guten (?:morgen|tag|abend))\b""").containsMatchIn(t) -> "Hey! Ich bin Cadi. Sag mir einfach, was ich am Modell oder an den Einstellungen ändern soll."
-            Regex("""danke""").containsMatchIn(t) -> "Gerne!"
-            Regex("""wer bist du|wie heisst du|wie heißt du""").containsMatchIn(t) -> "Ich bin Cadi, die KI in deinem CADslicebuilder. Ich ändere Modelle, Einstellungen und helfe bei Druckfehlern."
-            Regex("""was kannst du""").containsMatchIn(t) -> "Ich kann Teile skalieren, drehen, schneiden, Löcher bohren, Körper erstellen, Menüs öffnen, Einstellungen ändern und Druckfehler erklären."
+            Regex("""wie geht'?s|wie geht es|alles klar\?|was geht""").containsMatchIn(t) -> "Richtig gut, danke der Nachfrage! Und bei dir? Erzähl, was wir heute drucken."
+            Regex("""^(?:hallo|hi|hey|moin|servus|guten (?:morgen|tag|abend))\b""").containsMatchIn(t) -> "Hey, schön dass du da bist! Woran basteln wir gerade?"
+            Regex("""danke""").containsMatchIn(t) -> "Sehr gerne! Macht Spaß mit dir zu bauen."
+            Regex("""wer bist du|wie heisst du|wie heißt du""").containsMatchIn(t) -> "Ich bin Cadi, die KI hier in CADslicebuilder. Ich ändere deine Teile, baue neue und helfe, wenn der Druck zickt."
+            Regex("""was kannst du""").containsMatchIn(t) -> "Eine Menge: Teile größer oder ein paar Schichten kleiner machen, Löcher genau setzen, schneiden, einzelne Schichten oder Seiten färben, Körper erstellen und Einstellungen ändern. Mit einem Sprachmodell baue ich dir auch ganze Modelle nach Beschreibung."
             else -> null
         }
     }

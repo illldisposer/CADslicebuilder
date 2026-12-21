@@ -210,7 +210,7 @@ internal fun CadiVoiceTab() {
         Slider(value = rate, onValueChange = { rate = it }, onValueChangeFinished = { AiVoice.rate = rate }, valueRange = 0.5f..2f)
         Text("Tonhöhe: ${String.format(Locale.GERMANY, "%.2f", pitch)}")
         Slider(value = pitch, onValueChange = { pitch = it }, onValueChangeFinished = { AiVoice.pitch = pitch }, valueRange = 0.5f..2f)
-        OutlinedButton(onClick = { AiVoice.speak(context, "Hey, ich bin Cadi. Was drucken wir heute?") }, modifier = Modifier.fillMaxWidth()) { Text("Probe hören") }
+        OutlinedButton(onClick = { AiVoice.speak(context, "Hey, ich bin Cadi. Schön, dass du da bist! Was drucken wir heute?") }, modifier = Modifier.fillMaxWidth()) { Text("Probe hören") }
         Text("Stimme", fontWeight = FontWeight.Bold)
         Row(Modifier.fillMaxWidth().clickable { selected = ""; AiVoice.voiceName = "" }.padding(6.dp)) {
             Text((if (selected.isEmpty()) "✓ " else "") + "Standard (Deutsch)")
@@ -245,6 +245,10 @@ internal fun CadiSettingsTab(onChanged: () -> Unit) {
     var maxTok by remember { mutableStateOf(AiSettings.maxTokens.toFloat()) }
     var key by remember { mutableStateOf(AiSettings.geminiKey) }
     var model by remember { mutableStateOf(AiSettings.geminiModel) }
+    var picture by remember { mutableStateOf(AiSettings.sendPicture) }
+    var testing by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<String?>(null) }
+    val found = remember { mutableStateListOf<String>() }
 
     Column(Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("KI-Quelle", fontWeight = FontWeight.Bold)
@@ -277,11 +281,37 @@ internal fun CadiSettingsTab(onChanged: () -> Unit) {
         Text("Kreativität: ${String.format(Locale.GERMANY, "%.2f", temp)}")
         Slider(value = temp, onValueChange = { temp = it }, onValueChangeFinished = { AiSettings.temperature = temp }, valueRange = 0f..1.2f)
         Text("Max. Antwortlänge: ${maxTok.toInt()} Tokens")
-        Slider(value = maxTok, onValueChange = { maxTok = (Math.round(it / 64f) * 64).toFloat() }, onValueChangeFinished = { AiSettings.maxTokens = maxTok.toInt() }, valueRange = 128f..1024f)
+        Slider(value = maxTok, onValueChange = { maxTok = (Math.round(it / 64f) * 64).toFloat() }, onValueChangeFinished = { AiSettings.maxTokens = maxTok.toInt() }, valueRange = 128f..2048f)
 
         Text("Online (Google Gemini)", fontWeight = FontWeight.Bold)
         OutlinedTextField(value = key, onValueChange = { key = it; AiSettings.geminiKey = it; onChanged() }, label = { Text("API-Schlüssel") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(value = model, onValueChange = { model = it; AiSettings.geminiModel = it }, label = { Text("Modell") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedButton(
+            enabled = key.isNotBlank() && !testing,
+            onClick = {
+                testing = true; result = "Ich teste die Verbindung …"
+                Thread {
+                    val r = runCatching {
+                        val all = CadiGemini.models()
+                        CadiGemini.chat("Antworte mit einem Wort.", listOf(AiBrain.Turn(true, "Sag Hallo."))) { true }
+                        all
+                    }
+                    ViewUtils.postOnMainThread {
+                        testing = false
+                        r.onSuccess { found.clear(); found.addAll(it.take(8)); result = "Verbindung steht. Verfügbare Modelle:" }
+                            .onFailure { result = it.message ?: "Keine Verbindung" }
+                    }
+                }.start()
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Verbindung testen & Modelle zeigen") }
+        result?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        for (name in found) FilterChip(selected = model == name, onClick = { model = name; AiSettings.geminiModel = name }, label = { Text(name) })
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Bild vom Modell mitsenden (damit Cadi es erkennt)", Modifier.weight(1f))
+            Switch(checked = picture, onCheckedChange = { picture = it; AiSettings.sendPicture = it })
+        }
+        Text("Online gehen deine Nachrichten, die Maße und das Bild an Google. Im Gratis-Tarif darf Google sie zur Verbesserung nutzen.", style = MaterialTheme.typography.bodySmall)
         Text("Kostenloser Schlüssel: aistudio.google.com/apikey", style = MaterialTheme.typography.bodySmall)
     }
 }

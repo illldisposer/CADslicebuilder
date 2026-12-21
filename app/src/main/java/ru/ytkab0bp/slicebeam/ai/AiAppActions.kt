@@ -10,6 +10,8 @@ import ru.ytkab0bp.slicebeam.config.ProfileSettingsRepository
 import ru.ytkab0bp.slicebeam.navigation.MobileNavigationDelegate
 import ru.ytkab0bp.slicebeam.navigation.MobileNavigationPolicy
 import ru.ytkab0bp.slicebeam.ui.settings.ProfileSettingsViewModel
+import ru.ytkab0bp.slicebeam.utils.FilamentSlot
+import ru.ytkab0bp.slicebeam.utils.Prefs
 
 /** CADslicebuilder/Cadi: opening screens and changing profile values. Runs on the main thread. */
 object AiAppActions {
@@ -46,6 +48,58 @@ object AiAppActions {
             AiCommand.Profile.FILAMENT -> config.findFilament(presets["filament"]?.split(';')?.firstOrNull())
             AiCommand.Profile.PRINTER -> config.findPrinter(presets["printer"])
         }
+    }
+
+    private fun value(p: AiCommand.Profile, key: String): String? = runCatching {
+        activeProfile(p)?.let { ProfileSettingsRepository.valueFor(profileType(p), it, key, true) }
+    }.getOrNull()
+
+    private fun number(p: AiCommand.Profile, key: String): Double? =
+        value(p, key)?.split(',', ';')?.firstOrNull()?.trim()?.removeSuffix("%")?.toDoubleOrNull()
+
+    /** Layer heights of the active print profile. */
+    fun layerInfo(): LayerInfo {
+        val height = number(AiCommand.Profile.PRINT, "layer_height")?.takeIf { it in 0.02..2.0 } ?: 0.2
+        return LayerInfo(number(AiCommand.Profile.PRINT, "initial_layer_print_height")?.takeIf { it in 0.02..2.0 } ?: height, height)
+    }
+
+    /** Loaded filaments and the values Cadi is asked about most. */
+    fun profileSummary(): String = buildString {
+        val slots = Prefs.getFilamentSlots()
+        append("Filamentplätze: ")
+        append(slots.withIndex().joinToString(", ") { (i, s) -> "${i + 1} = ${AiColors.family(s.color)} (${s.type ?: "?"})" }).append(". ")
+        val l = layerInfo()
+        append("Schichthöhe ${l.height} mm, erste ${l.first} mm. ")
+        for ((p, key, label) in listOf(
+            Triple(AiCommand.Profile.FILAMENT, "nozzle_temperature", "Düse"), Triple(AiCommand.Profile.FILAMENT, "hot_plate_temp", "Bett"),
+            Triple(AiCommand.Profile.PRINT, "wall_loops", "Wände"), Triple(AiCommand.Profile.PRINT, "sparse_infill_density", "Füllung"),
+            Triple(AiCommand.Profile.PRINT, "enable_support", "Stützen"), Triple(AiCommand.Profile.PRINT, "brim_type", "Brim"),
+        )) value(p, key)?.let { append(label).append(' ').append(AiCommand.valueText(key, it.substringBefore(','))).append(", ") }
+        append("Filamentprofil ").append(runCatching { activeProfile(AiCommand.Profile.FILAMENT)?.title }.getOrNull() ?: "?").append('.')
+    }
+
+    fun slotOf(color: AiCommand.ColorRef): Int? = AiColors.slotFor(color, Prefs.getFilamentSlots().map { it.color and 0xFFFFFF })
+
+    /** Why [color] cannot be used, or null. */
+    fun colorProblem(color: AiCommand.ColorRef): String? {
+        if (slotOf(color) != null) return null
+        val loaded = Prefs.getFilamentSlots().withIndex().joinToString(", ") { (i, s) -> "Platz ${i + 1} ${AiColors.family(s.color)}" }
+        return "${color.name} ist in keinem Filamentplatz. Geladen ist: $loaded. Liegt die Farbe doch drin? Dann sag mir zum Beispiel „Auf Platz 2 liegt Rot“."
+    }
+
+    fun colorProblem(command: AiCommand): String? = when (command) {
+        is AiCommand.ColorAll -> colorProblem(command.color)
+        is AiCommand.ColorSide -> colorProblem(command.color)
+        is AiCommand.ColorLayers -> colorProblem(command.color)
+        is AiCommand.ColorHeight -> colorProblem(command.color)
+        else -> null
+    }
+
+    fun settingProblem(c: AiCommand.SetSetting): String? {
+        val key = c.keys.firstOrNull() ?: return "SET ohne Schlüssel"
+        val known = activeProfile(c.profile)?.has(key) == true || AiKnowledge.places.any { it.key == key }
+        if (!known) return "SET $key: diese Einstellung gibt es nicht. Ähnliche: " + AiKnowledge.matchPlaces(key.replace('_', ' '), 4).joinToString(", ") { it.key }
+        return plan(c).blocked?.let { "SET $key: $it" }
     }
 
     private fun mapNumbers(raw: String, transform: (Double) -> Double): String? {
@@ -110,7 +164,17 @@ object AiAppActions {
                 plan.warnings.forEach { append("\n   ⚠ ").append(it) }
             }
         }
+        is AiCommand.ColorAll -> colored(command, command.color)
+        is AiCommand.ColorSide -> colored(command, command.color)
+        is AiCommand.ColorLayers -> colored(command, command.color)
+        is AiCommand.ColorHeight -> colored(command, command.color)
         else -> command.describe()
+    }
+
+    private fun colored(command: AiCommand, color: AiCommand.ColorRef): String {
+        val slot = slotOf(color) ?: return command.describe() + "\n   ⛔ " + colorProblem(color)
+        val name = AiColors.family(Prefs.getFilamentSlots()[slot - 1].color)
+        return command.describe().replace(" in ${color.name}", " in $name (Platz $slot)")
     }
 
     /** Returns an error text or null on success. */
@@ -129,6 +193,16 @@ object AiAppActions {
             }
         }
         is AiCommand.Open -> open(activity, command)
+        is AiCommand.SetSlot -> {
+            val slots = Prefs.getFilamentSlots().toMutableList()
+            if (command.slot > slots.size + 1) "Platz ${command.slot}: es gibt erst ${slots.size} Plätze"
+            else {
+                val new = FilamentSlot(command.rgb, command.material ?: slots.getOrNull(command.slot - 1)?.type ?: "PLA")
+                if (command.slot > slots.size) slots += new else slots[command.slot - 1] = new
+                Prefs.setFilamentSlots(slots)
+                null
+            }
+        }
         else -> null
     }
 

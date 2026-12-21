@@ -31,14 +31,18 @@ termux-setup-storage; curl -L --retry 5 -o ~/storage/downloads/CADslicebuilder.a
 
 Cadi ist eine KI, die direkt auf dem Handy läuft – per Text oder Sprache, auf Wunsch komplett freihändig wie ein Telefonat.
 
-- **Modell ändern:** Größe (mm, %, je Achse), Drehen, Verschieben, Spiegeln, Loch bohren, Abschneiden, Ecken/Nuten/Durchbrüche ausschneiden, in der Höhe strecken, Quader/Zylinder/Kugel erstellen
+- **Modell ändern:** Größe (mm, %, Schichten, je Achse), Drehen, Verschieben, Spiegeln, Löcher mit Randabstand, Tiefe und Seite, Lochreihen, Abschneiden, Aussparungen, Strecken
+- **Farben:** einzelne Schichten („letzte Schicht rot“) oder eine Seite („färbe nur diese Seite“) – nutzt die geladenen Filamentplätze
+- **Modell erkennen:** misst Form, Öffnungen und Überhänge; mit Gemini erkennt sie das Teil auch am Bild
+- **Eigene Modelle:** baut Teile nach Beschreibung aus mehreren Formen und zeigt vorher ein Bild
+- **Recherche:** sucht fehlende Maße und nennt die Quelle
 - **Einstellungen:** „Düse auf 245 Grad“, „erste Schicht 5 Grad heißer“, „Brim aus“, „Füllung 20 %“ – mit Vorschau alt → neu und Warnung, wenn der Wert nicht zum Filament passt (Grenzen: 350 °C Düse, 110 °C Bett)
 - **Menüs öffnen:** „Öffne die Druckereinstellungen“, „Zeig mir die Filament-Temperatur“
 - **Druckfehler:** kennt Ursachen und passende Einstellungen für Fäden, Verzug, Elefantenfuß, Haftung, Brücken u. v. m.
 - **Gespräch:** antwortet mit Stimme, versteht „ja“/„nein“, macht auch Smalltalk
 - **„Hey Cadi“** startet sie, solange die App offen ist
 - Jede Änderung erst nach Bestätigung, ein Tipp auf Rückgängig nimmt sie zurück
-- Offline: klare Befehle sofort; für freie Sätze einmalig Sprachmodell laden (Qwen2.5 1.5B, ca. 1,6 GB)
+- Offline: klare Befehle sofort; für freie Sätze einmalig ein Sprachmodell laden (empfohlen Qwen3 4B, ca. 2,5 GB). Am besten versteht Cadi mit Gemini (online, eigener Schlüssel)
 
 Öffnen: unten im Hauptmenü → **Cadi**. Reiter **Modell**: GGUF-Modelle von Hugging Face laden oder eigene Datei wählen (llama.cpp), optional online mit Gemini. Für Sprache ohne Internet das deutsche Offline-Sprachpaket von Google installieren.
 

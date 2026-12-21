@@ -9,10 +9,88 @@ import ru.ytkab0bp.slicebeam.ai.AiCommand.Axis
 object AiCommandParser {
     private const val NUM = """(\d+(?:\.\d+)?)"""
 
+    private val NUMBER_WORDS = listOf("eine", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn")
+    private val ORDINALS = listOf("erste", "zweite", "dritte", "vierte", "fünfte", "sechste", "siebte", "achte", "neunte", "zehnte")
+
+    /** Words the rules fully account for; any other word means the sentence needs the language model. */
+    private val PLAIN = Regex(
+        """(?:bitte|mal|mach|mache|macht|das|es|den|die|der|dem|teil|bauteil|modell|objekt|um|auf|ein|eine|einen|einem|und|dann|danach|mir|in|mm|cm|zentimeter|""" +
+            """grad|prozent|h[öo]her|h[öo]he|niedriger|flacher|breiter|breite|schmaler|l[äa]nger|l[äa]nge|k[üu]rzer|gr[öo]sser|kleiner|gleichm[äa]ssig|""" +
+            """doppelt|halb|so|gross|hoch|breit|lang|schicht|schichten|dreh|drehe|kipp|kippe|spiegel|spiegle|nach|links|rechts|vorne|hinten|oben|unten|verschieb|verschiebe|schieb|schiebe|""" +
+            """zentrier|zentriere|zentrieren|mitte|mittig|x|y|z|achse|d[üu]se|bett|temperatur|erste|ersten|heisser|w[äa]rmer|k[äa]lter|k[üu]hler|brim|an|aus|f[üu]llung|infill|""" +
+            """st[üu]tzen|öffne|zeig|zeige|druckereinstellungen|filament|w[üu]rfel|quader|zylinder|kugel|erstelle|bau|baue|neuen|neuer|durchmesser|r[üu]ckg[äa]ngig|undo|loch|bohr|bohre|durch|""" +
+            """f[äa]rb|f[äa]rbe|letzte|letzten|oberste|unterste|farbe|diese|seite|ganze|komplett|alles|[\d.x%°ø/+-]+)""")
+
+    /** True when every word of a short sentence is covered by the rules, so the result can be trusted without the AI. */
+    fun isClear(input: String): Boolean {
+        val words = normalize(input).replace(Regex("""[,;:!?]|\.(?!\d)"""), " ").split(' ').filter { it.isNotEmpty() }
+        return words.size <= 12 && words.all { PLAIN.matches(it) || AiColors.rgbOf(it) != null || it in ORDINALS || it.removeSuffix("n") in ORDINALS || it in NUMBER_WORDS }
+    }
+
+    /** Colours for layers, sides or the whole part; also undo and "3 Schichten kleiner". */
+    private fun parseWhole(text: String): List<AiCommand>? {
+        if (Regex("""^(?:bitte )?(?:mach(?:e)? )?(?:das |es |alles )?(?:wieder )?(?:r[üu]ckg[äa]ngig|undo|zur[üu]cknehmen)(?: machen| bitte)?[.!]?$""").matches(text)) return listOf(AiCommand.Undo)
+
+        Regex("""platz (\d+)(?: ist| mit| auf|:)? (.+)""").find(text)?.let { m ->
+            val c = AiColors.find(m.groupValues[2])
+            if (c?.rgb != null && !text.contains("schicht") && !text.contains("seite") && m.groupValues[1].toInt() in 1..16 && Regex("""\bist\b|liegt|eingelegt|geladen""").containsMatchIn(text))
+                return listOf(AiCommand.SetSlot(m.groupValues[1].toInt(), c.rgb, c.name, Regex("""(?<!\p{L})(?:petg|pla|abs|asa|tpu)(?!\p{L})""").find(text)?.value?.uppercase()))
+        }
+
+        val slot = Regex("""(?:platz|slot|filament|farbe)\s*(?:nr\.?|nummer)?\s*(\d+)""").find(text)
+        val named = AiColors.find(text)
+        val wants = Regex("""f[äa]rb|farbe|farbig""").containsMatchIn(text) || (named != null && Regex("""schicht|seite|komplett|ganz""").containsMatchIn(text))
+        if (!wants || Regex("""loch|bohr|w[üu]rfel|zylinder|kugel|quader|schneid|temperatur|gr[öo]sser|kleiner|h[öo]her""").containsMatchIn(text)) return null
+        val color = slot?.let { AiCommand.ColorRef(it.groupValues[1].toInt().takeIf { n -> n in 1..16 } ?: return null, null, "Filament " + it.groupValues[1]) } ?: named
+            ?: return listOf(AiCommand.Say("Mach ich gern! In welcher Farbe denn? Sag mir die Farbe oder den Filamentplatz."))
+        val body = slot?.let { text.removeRange(it.range) } ?: text
+        val number = (NUMBER_WORDS.drop(1).withIndex().associate { it.value to it.index + 2 } + ("eine" to 1))
+        fun count(w: String) = w.toIntOrNull() ?: number[w]
+        if (Regex("""schicht""").containsMatchIn(body)) {
+            Regex("""(ersten|untersten|letzten|obersten) (\d+|\p{L}+) schichten""").find(body)?.let { m ->
+                val n = count(m.groupValues[2])
+                if (n != null) return listOf(if (m.groupValues[1].startsWith("e") || m.groupValues[1].startsWith("u")) AiCommand.ColorLayers(1, n, color) else AiCommand.ColorLayers(-n, -1, color))
+            }
+            Regex("""(\d+)\.?\s*(?:bis|-)\s*(?:zur\s*)?(\d+)""").find(body)?.let { m ->
+                val a = m.groupValues[1].toInt(); val b = m.groupValues[2].toInt()
+                if (a > 0 && b >= a) return listOf(AiCommand.ColorLayers(a, b, color))
+            }
+            val layers = sortedSetOf<Int>()
+            for ((i, o) in ORDINALS.withIndex()) if (Regex("""(?<!\p{L})${o}n?(?!\p{L})""").containsMatchIn(body)) layers += i + 1
+            Regex("""(?<![\d.])(\d+)(?![\d]|\.\d)""").findAll(body).forEach { m -> m.groupValues[1].toInt().takeIf { it > 0 }?.let { layers += it } }
+            if (Regex("""unterste""").containsMatchIn(body)) layers += 1
+            if (Regex("""letzte|oberste|ganz oben""").containsMatchIn(body)) layers += -1
+            if (layers.isEmpty()) return null
+            val out = ArrayList<AiCommand>()
+            var from: Int? = null; var last = 0
+            for (n in layers) {
+                if (from != null && n == last + 1 && n > 1) { last = n; continue }
+                from?.let { out += AiCommand.ColorLayers(it, last, color) }
+                from = n; last = n
+            }
+            from?.let { out += AiCommand.ColorLayers(it, last, color) }
+            return out
+        }
+        if (Regex("""ganz oben""").containsMatchIn(body)) return listOf(AiCommand.ColorLayers(-1, -1, color))
+        val face = when {
+            Regex("""(?:diese|die) (?:eine |einzelne )?seite(?! (?:oben|unten|links|rechts|vorn|hinten))""").containsMatchIn(body) && !Regex("""link|recht|vorder|vorn|hint|r[üu]ck|ober|unter|oben|unten""").containsMatchIn(body) -> AiCommand.Face.VIEW
+            Regex("""link""").containsMatchIn(body) -> AiCommand.Face.LEFT
+            Regex("""recht""").containsMatchIn(body) -> AiCommand.Face.RIGHT
+            Regex("""vorder|vorn""").containsMatchIn(body) -> AiCommand.Face.FRONT
+            Regex("""hint|r[üu]ckseite""").containsMatchIn(body) -> AiCommand.Face.BACK
+            Regex("""ober|oben""").containsMatchIn(body) -> AiCommand.Face.TOP
+            Regex("""unter|unten""").containsMatchIn(body) -> AiCommand.Face.BOTTOM
+            else -> null
+        }
+        if (face != null) return listOf(AiCommand.ColorSide(face, color))
+        return listOf(AiCommand.ColorAll(color))
+    }
+
     /** Returns the understood commands, or an empty list when a clause was not understood. */
-    fun parse(input: String): List<AiCommand> {
+    fun parse(input: String, layers: LayerInfo = LayerInfo(0.2, 0.2)): List<AiCommand> {
         val text = normalize(input)
         if (text.isBlank()) return emptyList()
+        parseWhole(text)?.let { return it }
         val clauses = text.split(Regex("""\s*(?:,|;|\bund dann\b|\bdann\b|\bdanach\b|\bund\b|\bsowie\b)\s*"""))
             .map { it.trim() }.filter { it.isNotEmpty() }
             .fold(ArrayList<String>()) { acc, c ->
@@ -24,10 +102,35 @@ object AiCommandParser {
             }
         val result = ArrayList<AiCommand>()
         for (clause in clauses) {
-            val parsed = parseClause(clause) ?: return emptyList()
+            val parsed = parseLayers(clause, layers) ?: parseClause(clause) ?: return emptyList()
             result += parsed
         }
         return result
+    }
+
+    private fun parseLayers(clause: String, layers: LayerInfo): List<AiCommand>? {
+        val m = Regex("""(\d+|${NUMBER_WORDS.joinToString("|")}) schicht(?:en)?(?!\p{L})""").find(clause) ?: return null
+        val n = m.groupValues[1].toIntOrNull() ?: (NUMBER_WORDS.indexOf(m.groupValues[1]) + 1)
+        if (n <= 0) return null
+        val mm = Math.round(n * layers.height * 1000) / 1000.0
+        return when {
+            Regex("""kleiner|niedriger|flacher|weniger|k[üu]rzer|d[üu]nner|runter""").containsMatchIn(clause) -> listOf(AiCommand.ScaleBy(Axis.Z, -mm, -n.toDouble()))
+            Regex("""gr[öo]sser|h[öo]her|mehr|dicker|l[äa]nger""").containsMatchIn(clause) -> listOf(AiCommand.ScaleBy(Axis.Z, mm, n.toDouble()))
+            Regex("""abschneid|schneid.* ab|wegschneid|kapp""").containsMatchIn(clause) -> {
+                val big = 10000.0
+                val end = if (Regex("""unten|unterste|erste""").containsMatchIn(clause)) AiCommand.Anchor.MIN else AiCommand.Anchor.MAX
+                listOf(AiCommand.Cutout(big, big, mm, AiCommand.Anchor.FULL, AiCommand.Anchor.FULL, end))
+            }
+            else -> null
+        }
+    }
+
+    /** "10 mm vom linken Rand", "5 mm von oben" -> position on a face axis. */
+    private fun edge(clause: String, lo: String, hi: String): AiCommand.Pos? {
+        fun dist(word: String) = Regex("""$NUM\s*(?:mm)?\s*(?:abstand\s*)?(?:vom|von|zum|zur|der|dem|den|entfernt|\s)*\s*(?:$word)""").find(clause)?.groupValues?.get(1)?.let(::num)
+        dist(lo)?.let { return AiCommand.Pos(AiCommand.Anchor.MIN, it) }
+        dist(hi)?.let { return AiCommand.Pos(AiCommand.Anchor.MAX, it) }
+        return null
     }
 
     internal fun normalize(input: String): String =
@@ -71,9 +174,24 @@ object AiCommandParser {
 
         // Loch / bohren
         if (Regex("""loch|bohr""").containsMatchIn(clause)) {
-            val d = Regex("""(?:ø|durchmesser|d\s*=?)\s*$NUM""").find(clause)?.groupValues?.get(1)?.let(::num)
-                ?: firstNumber(clause) ?: 5.0
-            return listOf(AiCommand.Hole(d))
+            val u = edge(clause, "link", "recht"); val v = edge(clause, "vorder|vorn|unter|unten", "hint|ober|oben")
+            // Numbers that describe a position or depth are not the diameter.
+            val rest = clause.replace(Regex("""$NUM\s*(?:mm)?\s*(?:abstand\s*)?(?:vom|von|zum|zur|der|dem|den|entfernt|\s)*\s*(?:link|recht|vorder|vorn|unter|unten|hint|ober|oben)\p{L}*"""), " ")
+            val depth = Regex("""$NUM\s*(?:mm)?\s*tief""").find(rest)
+            val sizes = depth?.let { rest.removeRange(it.range) } ?: rest
+            val d = Regex("""(?:ø|durchmesser|d\s*=?)\s*$NUM""").find(sizes)?.groupValues?.get(1)?.let(::num)
+                ?: Regex("""$NUM(?:er|\s*mm|-mm)[\s-]*(?:grosses\s*)?(?:loch|bohrung)""").find(sizes)?.groupValues?.get(1)?.let(::num)
+                ?: firstNumber(sizes) ?: 5.0
+            val face = when {
+                Regex("""(?:von|an der|in die) (?:der )?(?:vorn|vorder)""").containsMatchIn(rest) -> AiCommand.Face.FRONT
+                Regex("""(?:von|an der|in die) (?:der )?(?:hint|r[üu]ck)""").containsMatchIn(rest) -> AiCommand.Face.BACK
+                Regex("""(?:von|an der|in die) (?:der )?link""").containsMatchIn(rest) -> AiCommand.Face.LEFT
+                Regex("""(?:von|an der|in die) (?:der )?recht""").containsMatchIn(rest) -> AiCommand.Face.RIGHT
+                Regex("""von unten|unterseite""").containsMatchIn(rest) -> AiCommand.Face.BOTTOM
+                else -> AiCommand.Face.TOP
+            }
+            if (d <= 0) return null
+            return listOf(AiCommand.Hole(d, face, depth?.groupValues?.get(1)?.let(::num), u ?: AiCommand.Pos(), v ?: AiCommand.Pos()))
         }
 
         // Neue Grundkörper

@@ -1,5 +1,20 @@
 # Changelog
 
+## CADslicebuilder 1.5.0-beta – 2026-12-22
+
+- **Cadi versteht Sätze jetzt mit der KI zuerst.** Feste Regeln greifen nur noch bei eindeutigen Kurzbefehlen oder ohne Sprachmodell.
+- **Schichten:** „3 Schichten kleiner“, einzelne oder mehrere Schichten in einer anderen Farbe („dritte, vierte und fünfte Schicht blau“, „letzte Schicht rot“).
+- **Seiten färben:** „färbe nur diese Seite“ nimmt die Seite, die man gerade sieht; auch links, rechts, vorne, hinten, oben, unten.
+- **Modell erkennen:** Cadi misst Form, Öffnungen, Auflage und Überhänge; mit Gemini sieht sie zusätzlich ein Bild aus vier Richtungen (abschaltbar).
+- **Eigene Modelle:** Cadi baut Teile aus mehreren Formen, prüft sie und zeigt vor dem Einfügen ein Bild.
+- **Löcher** mit Randabstand, Tiefe, Seite und Lochreihen; Aussparungen mit genauem Abstand; Objekte auswählen, kopieren, löschen; „mach das rückgängig“.
+- **Recherche:** Google-Suche über Gemini (wenn der Tarif sie enthält), sonst eingebaute Teileliste, Wikipedia und DuckDuckGo – mit Quellenangabe.
+- **Gedächtnis:** Das Gespräch bleibt beim Schließen des Fensters erhalten, Cadi kennt ihre letzten Änderungen.
+- Cadi prüft ihre Antwort und bessert Fehler selbst nach. „Erledigt“ kommt erst, wenn die Änderung wirklich ausgeführt ist, mit neuer Größe oder dem Grund, falls etwas nicht ging.
+- Neues Standardmodell Gemini 3.8 Flash (2.5 Flash ist abgekündigt), Verbindungstest und Modellauswahl in den Einstellungen.
+- Freundlichere, natürlichere Sprache.
+- Fix: „Strecken“ ließ die obere Hälfte versetzt liegen. „am Ende …“ schloss das Fenster, „mach das Loch größer“ galt als „Ja“.
+
 ## CADslicebuilder 1.4.3-beta – 2026-12-20
 
 - Centauri Carbon 2, Farbwechsel: Kein Prusa-„Rammen“ mehr vor dem Wechsel. Bisher zog der Extruder das heiße Filament vor jedem `M6211` rund 94 mm schnell zurück und pumpte es viermal hin und her – die weiche Spitze landete in den Förderrädern und blockierte den Druckkopf. Jetzt wie im offiziellen Elegoo-Profil: Rammen aus, Entlade-/Parkposition 90 mm, 2 mm Rückzug beim Wechsel, Spülen in den Auswurf statt in den Turm. Gilt beim Slicen auch für ältere, schon gespeicherte Druckerprofile.
