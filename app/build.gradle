@@ -12,6 +12,9 @@ def usePrebuiltNative = (project.findProperty("usePrebuiltNative") ?: "false").t
 def nativeSlicerVersion = "0.8.408"
 def nativeSlicerBuildId = 443
 
+// Permanent signing key from the build server, so every new version installs as an update.
+def signingKeystore = System.getenv("CADI_KEYSTORE")
+
 android {
     namespace 'ru.ytkab0bp.slicebeam'
     compileSdk 36
@@ -50,6 +53,18 @@ android {
         }
     }
 
+    if (signingKeystore) {
+        signingConfigs {
+            cadi {
+                storeFile file(signingKeystore)
+                storeType "PKCS12"
+                storePassword System.getenv("CADI_KEYSTORE_PASSWORD")
+                keyAlias "cadslicebuilder"
+                keyPassword System.getenv("CADI_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
@@ -62,6 +77,7 @@ android {
             }
         }
         debug {
+            if (signingKeystore) signingConfig signingConfigs.cadi
             buildConfigField "boolean", "IS_GOOGLE_PLAY", "false"
             buildConfigField "String", "COMMIT", "\"" + commit + "\""
             ndk {
