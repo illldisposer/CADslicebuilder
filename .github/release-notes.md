@@ -14,6 +14,9 @@ Modelle bearbeiten, mit der nativen **OrcaSlicer-Engine** direkt auf dem Gerät 
 - Deutsche Oberfläche
 
 **Installation**
+
+> Einmalig: Wer eine Version vor 1.6.1 hat, muss sie vorher deinstallieren (Projekte vorher sichern). Danach sind neue Versionen normale Updates.
+
 1. `CADslicebuilder.apk` unten herunterladen (Android 6.0+, 64-bit ARM, ca. 249 MB)
 2. Installation aus unbekannten Quellen erlauben
 3. APK öffnen und installieren

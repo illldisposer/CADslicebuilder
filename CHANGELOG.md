@@ -1,5 +1,9 @@
 # Changelog
 
+## CADslicebuilder 1.6.1-beta – 2026-12-22
+
+- Feste Signatur: Ab dieser Version lassen sich neue Versionen einfach als Update installieren. Ältere Versionen müssen dafür **einmal** deinstalliert werden.
+
 ## CADslicebuilder 1.6.0-beta – 2026-12-22
 
 - **Cadi benutzt Blender:** Ist die Blender-App auf demselben Handy installiert, baut Cadi darin runde Kanten, Text und freie Formen und kann auch das Teil auf der Druckplatte bearbeiten („mach die Kanten rund“). Braucht Gemini und das Add-on [`blender/cadi_blender.py`](https://raw.githubusercontent.com/illldisposer/CADslicebuilder/native/blender/cadi_blender.py).
