@@ -249,6 +249,8 @@ internal fun CadiSettingsTab(onChanged: () -> Unit) {
     var testing by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<String?>(null) }
     val found = remember { mutableStateListOf<String>() }
+    var blenderCode by remember { mutableStateOf(CadiBlender.code) }
+    var blenderResult by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxWidth().heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("KI-Quelle", fontWeight = FontWeight.Bold)
@@ -313,5 +315,28 @@ internal fun CadiSettingsTab(onChanged: () -> Unit) {
         }
         Text("Online gehen deine Nachrichten, die Maße und das Bild an Google. Im Gratis-Tarif darf Google sie zur Verbesserung nutzen.", style = MaterialTheme.typography.bodySmall)
         Text("Kostenloser Schlüssel: aistudio.google.com/apikey", style = MaterialTheme.typography.bodySmall)
+
+        Text("Blender", fontWeight = FontWeight.Bold)
+        Text("Mit Blender baut Cadi runde Kanten, Text und freie Formen (braucht zusätzlich Gemini). Installiere in Blender das Add-on cadi_blender.py und trag hier den Zugangscode ein, der dort steht.", style = MaterialTheme.typography.bodySmall)
+        OutlinedTextField(
+            value = blenderCode,
+            onValueChange = { v -> blenderCode = v.filter { it.isDigit() }.take(8); CadiBlender.code = blenderCode; blenderResult = null },
+            label = { Text("Zugangscode (8 Ziffern)") }, singleLine = true,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedButton(
+            enabled = blenderCode.length == 8,
+            onClick = {
+                blenderResult = "Ich frage Blender …"
+                CadiBlender.askForNotifications(context as? android.app.Activity)
+                Thread {
+                    val problem = CadiBlender.test(context)
+                    ViewUtils.postOnMainThread { blenderResult = problem ?: "Blender ist verbunden." }
+                }.start()
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Blender-Verbindung testen") }
+        blenderResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
     }
 }

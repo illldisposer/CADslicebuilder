@@ -3,7 +3,7 @@
 Modelle bearbeiten, mit der nativen **OrcaSlicer-Engine** direkt auf dem Gerät slicen und an den Drucker senden – ohne PC.
 
 **Funktionen**
-- **Cadi**, die KI in der App: ändert Modelle nach Beschreibung, färbt Schichten und Seiten, erkennt das Teil, baut eigene Modelle, recherchiert Maße
+- **Cadi**, die KI in der App: ändert Modelle nach Beschreibung, färbt Schichten und Seiten, erkennt das Teil, baut eigene Modelle (auf Wunsch mit der Blender-App, [Add-on](https://raw.githubusercontent.com/illldisposer/CADslicebuilder/native/blender/cadi_blender.py)), recherchiert Maße
 - Import: STL, OBJ, STEP, 3MF
 - Grundkörper mit Maßen, Bohrungen, 3D-Text, Boolesche Vereinigung
 - Mehrfarb-Bemalung mit Live-Vorschau

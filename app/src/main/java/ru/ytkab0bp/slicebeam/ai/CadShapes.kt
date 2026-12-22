@@ -24,7 +24,10 @@ data class CadOp(
 
 /** Finished, checked model ready to be placed on the plate. */
 class BuiltModel(
-    val file: File, val sx: Double, val sy: Double, val sz: Double,
+    val file: File,
+    /** Lowest corner in the model's own coordinates. */
+    val min: DoubleArray,
+    val sx: Double, val sy: Double, val sz: Double,
     /** ARGB pixels of a square picture. */
     val picture: IntArray, val pictureSize: Int,
 )

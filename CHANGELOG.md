@@ -1,5 +1,12 @@
 # Changelog
 
+## CADslicebuilder 1.6.0-beta – 2026-12-22
+
+- **Cadi benutzt Blender:** Ist die Blender-App auf demselben Handy installiert, baut Cadi darin runde Kanten, Text und freie Formen und kann auch das Teil auf der Druckplatte bearbeiten („mach die Kanten rund“). Braucht Gemini und das Add-on [`blender/cadi_blender.py`](https://raw.githubusercontent.com/illldisposer/CADslicebuilder/native/blender/cadi_blender.py).
+- Vor dem Einfügen prüft Cadi Maße und Geschlossenheit und zeigt ein Bild. Fehler im Skript bessert sie selbst nach.
+- Ist Blender nicht sichtbar, öffnet Cadi es und meldet sich per Benachrichtigung, wenn das Teil fertig ist.
+- Zugangscode zwischen beiden Apps, Verbindungstest unter Cadi → Einstellungen. Das Add-on sperrt Skripte mit Datei- oder Netzzugriff und lässt das offene Blender-Projekt unverändert.
+
 ## CADslicebuilder 1.5.0-beta – 2026-12-22
 
 - **Cadi versteht Sätze jetzt mit der KI zuerst.** Feste Regeln greifen nur noch bei eindeutigen Kurzbefehlen oder ohne Sprachmodell.

@@ -139,6 +139,25 @@ object AiMeshInsight {
         if (x.faces.isNotEmpty()) append("; ebene Flächen: " + x.faces.entries.sortedByDescending { it.value }.joinToString(", ") { "${it.key.label} ${mm(it.value / 100)} cm²" })
     }
 
+    /** Vertices (equal points shared) and triangles of a binary STL, or null. */
+    fun readStl(data: ByteArray): Pair<FloatArray, IntArray>? {
+        if (data.size < 84) return null
+        val b = java.nio.ByteBuffer.wrap(data).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val n = b.getInt(80)
+        if (n <= 0 || data.size.toLong() != 84L + 50L * n) return null
+        val ids = HashMap<Triple<Float, Float, Float>, Int>()
+        val f = IntArray(n * 3)
+        for (t in 0 until n) for (k in 0..2) {
+            val o = 84 + 50 * t + 12 + 12 * k
+            val p = Triple(b.getFloat(o), b.getFloat(o + 4), b.getFloat(o + 8))
+            if (!p.first.isFinite() || !p.second.isFinite() || !p.third.isFinite()) return null
+            f[t * 3 + k] = ids.getOrPut(p) { ids.size }
+        }
+        val v = FloatArray(ids.size * 3)
+        for ((p, i) in ids) { v[i * 3] = p.first; v[i * 3 + 1] = p.second; v[i * 3 + 2] = p.third }
+        return v to f
+    }
+
     fun bounds(v: FloatArray, f: IntArray): DoubleArray {
         val b = doubleArrayOf(1e30, 1e30, 1e30, -1e30, -1e30, -1e30)
         for (i in f) for (k in 0..2) { val x = v[i * 3 + k].toDouble(); if (x < b[k]) b[k] = x; if (x > b[k + 3]) b[k + 3] = x }

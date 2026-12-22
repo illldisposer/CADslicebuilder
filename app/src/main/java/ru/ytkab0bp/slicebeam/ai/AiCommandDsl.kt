@@ -28,7 +28,7 @@ object AiCommandDsl {
     private val KNOWN = setOf(
         "SAY", "SCALE_TO", "SCALE_BY", "SCALE_PCT", "ROTATE", "MOVE", "MIRROR", "HOLE", "BOX", "CYL", "SPHERE", "CUTOUT", "CUT_ABOVE",
         "STRETCH_Z", "OPEN", "SET", "CENTER", "ORIENT", "SELECT", "DELETE", "DUPLICATE", "UNDO", "COLOR_LAYERS", "COLOR_Z", "COLOR_SIDE",
-        "COLOR_ALL", "SLOT", "MODEL", "ADD", "SUB", "END", "SEARCH",
+        "COLOR_ALL", "SLOT", "MODEL", "ADD", "SUB", "END", "SEARCH", "BLENDER", "BLENDER_EDIT", "END_BLENDER",
     )
 
     fun isCommandLine(line: String): Boolean = line.trim().trimStart('-', '*', '`', ' ').substringBefore(' ').trimEnd(':') in KNOWN
@@ -47,7 +47,21 @@ object AiCommandDsl {
             modelName = null; ops = ArrayList()
         }
         val plain = StringBuilder()
+        var script: StringBuilder? = null
+        var scriptName = ""; var scriptEdit = false
+        fun closeScript(complete: Boolean) {
+            val body = script?.toString() ?: return
+            script = null
+            // Models like to wrap code in Markdown fences.
+            val code = body.lines().filterNot { it.trim().startsWith("```") }.joinToString("\n").trimIndent().trim()
+            if (!complete) errors += "BLENDER $scriptName: END_BLENDER fehlt, das Skript ist abgeschnitten. Schreibe es kürzer"
+            else if (code.isEmpty()) errors += "BLENDER $scriptName: das Skript ist leer"
+            else out += AiCommand.Script(scriptName, code, scriptEdit)
+        }
         for (rawLine in text.lines()) {
+            val open = script
+            if (rawLine.trim() == "END_BLENDER") { closeScript(true); continue }
+            if (open != null) { open.append(rawLine).append('\n'); continue }
             val trimmed = rawLine.trim().trimStart('-', '*', '`', ' ').trimEnd('`')
             if (trimmed.isEmpty()) continue
             val head = trimmed.substringBefore(' ').trimEnd(':')
@@ -58,6 +72,11 @@ object AiCommandDsl {
             if (cmd == "SAY") { if (rest.isNotEmpty()) out += AiCommand.Say(rest); continue }
             if (cmd == "SEARCH") { if (rest.isNotEmpty()) searches += rest; continue }
             val p = listOf(cmd) + rest.replace(Regex("""(\d),(\d)"""), "$1.$2").replace(Regex("""[;,()=]"""), " ").split(Regex("""\s+""")).filter { it.isNotEmpty() }
+            if (cmd == "BLENDER" || cmd == "BLENDER_EDIT") {
+                closeModel()
+                script = StringBuilder(); scriptEdit = cmd == "BLENDER_EDIT"; scriptName = rest.ifBlank { if (scriptEdit) "Teil" else "Modell" }.take(40)
+                continue
+            }
             if (cmd == "MODEL") { closeModel(); modelName = rest.ifBlank { "Modell" }.take(40); continue }
             if (cmd == "END") { closeModel(); continue }
             if (cmd == "ADD" || cmd == "SUB") {
@@ -71,6 +90,7 @@ object AiCommandDsl {
             val c = runCatching { command(cmd, p, rest, layers) }.getOrNull()
             if (c != null) out += c else errors += "„$trimmed“: ungültig"
         }
+        closeScript(false)
         closeModel()
         if (out.isEmpty() && errors.isEmpty() && searches.isEmpty()) {
             val t = plain.toString().trim()

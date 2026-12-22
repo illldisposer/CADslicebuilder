@@ -9,7 +9,12 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
     <queries>
+        <!-- Cadi: Blender app on the same device -->
+        <package android:name="org.blender.blender"/>
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
@@ -101,6 +106,10 @@
         </activity>
         <activity android:name=".SetupActivity" android:exported="false" />
         <activity android:name=".SafeStartActivity" android:exported="false"/>
+        <service
+            android:name=".ai.CadiBlenderService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
         <provider
             android:authorities="${fileProviderAuthority}"
             android:name="androidx.core.content.FileProvider"

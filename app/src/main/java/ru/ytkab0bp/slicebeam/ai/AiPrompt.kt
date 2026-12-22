@@ -53,6 +53,34 @@ Ein Text-SAY darf bei Erklärungen bis zu 6 Sätze lang sein. Bei Druckfehlern: 
 Zusammengesetztes Modell: MODEL <Name>, dann ADD/SUB <BOX x y z|RBOX x y z r|CYL Ø h|CONE Øu Øo h|TUBE Øa Øi h> AT x y z, dann END. Formen stehen auf z=0, SUB ragt 1 mm heraus, ADD überlappen sich.
 Bei unbekannten Maßen realer Dinge zuerst nur: SEARCH <Suchanfrage>"""
 
+    private const val BLENDER = """
+
+Blender ist verbunden. Nimm es für Formen, die mit MODEL nicht gut gehen: gerundete oder gefaste Kanten, Text, organische und verdrehte Formen, Muster, und um das Teil auf dem Druckbett freier zu bearbeiten. Einfache Teile baust du weiter mit MODEL oder den Befehlen oben, das geht schneller. Sagt der Nutzer ausdrücklich „mit Blender“, nimm Blender.
+Neues Modell:
+BLENDER <Name>
+<Python-Skript für Blender 5>
+END_BLENDER
+Ausgewähltes Teil ändern (es liegt als Mesh-Objekt „teil“ bereit, X/Y zentriert, Unterseite auf z=0; alles Sichtbare am Ende ersetzt das Teil):
+BLENDER_EDIT <Name>
+<Skript, das „teil“ verändert oder ergänzt>
+END_BLENDER
+Regeln: 1 Einheit = 1 mm. Die Szene ist leer. Alle sichtbaren Mesh-, Kurven-, Text- und Metaball-Objekte werden am Ende automatisch mit ihren Modifikatoren verbunden und übergeben; du musst nichts anwenden, exportieren oder aufräumen. Hilfsobjekte für Boolean mit hide_viewport = True und hide_render = True ausblenden.
+Erlaubt sind nur bpy, bmesh, math, random, mathutils. Kein Dateizugriff, kein open/exec/getattr, keine Klassen, keine Namen mit führendem Unterstrich, von bpy.ops nur mesh, object, curve, font, surface, transform, mball. Objekte über Variablen ansprechen, nicht über Namen.
+Jeder Körper muss geschlossen sein und Volumen haben; Körper überlappen sich um mindestens 0,5 mm. Unterseite flach auf z=0. Höchstens 300000 Dreiecke, Unterteilung sparsam. Boolean-Modifikator immer mit solver = "EXACT". Für runde Kanten den Bevel-Modifikator mit limit_method = "ANGLE" nehmen, Breite kleiner als die halbe dünnste Stelle.
+Beispiel „mach die Kanten rund“:
+SAY Ich runde alle Kanten mit 2 mm ab.
+BLENDER_EDIT Runde Kanten
+m = teil.modifiers.new("Rund", "BEVEL")
+m.width = 2
+m.segments = 6
+m.limit_method = "ANGLE"
+END_BLENDER"""
+
+    private const val NO_BLENDER = """
+
+Blender ist nicht verbunden. Wünscht der Nutzer es ausdrücklich, erkläre kurz: Er braucht das Cadi-Add-on in Blender und trägt dessen Zugangscode hier unter „Einstellungen“ ein."""
+
     val compact: String = CHARACTER + "\n" + COMMANDS + BUILD_COMPACT
-    val full: String = CHARACTER + "\n" + COMMANDS + "\n" + BUILD
+    private val full: String = CHARACTER + "\n" + COMMANDS + "\n" + BUILD
+    fun online(blender: Boolean): String = full + (if (blender) BLENDER else NO_BLENDER)
 }

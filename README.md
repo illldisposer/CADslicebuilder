@@ -35,6 +35,7 @@ Cadi ist eine KI, die direkt auf dem Handy läuft – per Text oder Sprache, auf
 - **Farben:** einzelne Schichten („letzte Schicht rot“) oder eine Seite („färbe nur diese Seite“) – nutzt die geladenen Filamentplätze
 - **Modell erkennen:** misst Form, Öffnungen und Überhänge; mit Gemini erkennt sie das Teil auch am Bild
 - **Eigene Modelle:** baut Teile nach Beschreibung aus mehreren Formen und zeigt vorher ein Bild
+- **Blender:** baut über die Blender-App runde Kanten, Text und freie Formen ([Add-on](https://raw.githubusercontent.com/illldisposer/CADslicebuilder/native/blender/cadi_blender.py) in Blender installieren, Zugangscode in Cadi → Einstellungen eintragen)
 - **Recherche:** sucht fehlende Maße und nennt die Quelle
 - **Einstellungen:** „Düse auf 245 Grad“, „erste Schicht 5 Grad heißer“, „Brim aus“, „Füllung 20 %“ – mit Vorschau alt → neu und Warnung, wenn der Wert nicht zum Filament passt (Grenzen: 350 °C Düse, 110 °C Bett)
 - **Menüs öffnen:** „Öffne die Druckereinstellungen“, „Zeig mir die Filament-Temperatur“

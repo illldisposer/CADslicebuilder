@@ -92,6 +92,26 @@ class CadiCoreTest {
         assertNull(layers.range(9, 9, 1.05))
     }
 
+    @Test fun blenderScripts() {
+        val r = AiCommandDsl.parseAll("SAY Mach ich.\nBLENDER_EDIT Runde Kanten\n```python\nfor i in (1, 2):\n    x = i\nSET = 3\n```\nEND_BLENDER\nCENTER")
+        val s = r.commands[1] as AiCommand.Script
+        assertEquals("for i in (1, 2):\n    x = i\nSET = 3", s.code)
+        assertTrue(s.edit && !s.createsObject && r.commands[2] == AiCommand.Center && r.errors.isEmpty())
+        assertTrue((AiCommandDsl.parse("BLENDER Vase\nx = 1\nEND_BLENDER").single() as AiCommand.Script).createsObject)
+        assertEquals(1, AiCommandDsl.parseAll("BLENDER Vase\nx = 1").errors.size)
+    }
+
+    @Test fun readsStl() {
+        val file = java.io.File.createTempFile("cadi", ".stl")
+        CadShapes.mesh(CadOp("CYL", listOf(20.0, 10.0))).write(file)
+        val (v, f) = AiMeshInsight.readStl(file.readBytes())!!
+        val facts = AiMeshInsight.analyze(v, f)
+        assertTrue(facts.closed)
+        assertEquals("Zylinder", facts.shape)
+        assertNull(AiMeshInsight.readStl(file.readBytes().copyOf(200)))
+        file.delete()
+    }
+
     @Test fun colours() {
         val slots = listOf(0x111111, 0xFFFFFF, 0xC41E3A, 0x3A6EA5)
         for ((name, slot) in listOf("schwarz" to 1, "weiß" to 2, "rot" to 3, "blau" to 4, "grün" to null)) assertEquals(name, slot, AiColors.slotFor(AiColors.find(name)!!, slots))

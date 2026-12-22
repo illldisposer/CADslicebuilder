@@ -95,6 +95,21 @@ sealed class AiCommand {
         @Volatile var built: BuiltModel? = null
     }
 
+    /**
+     * A model made by a Blender script, or with [edit] a changed version of the selected object.
+     * [built] is filled before the preview is shown.
+     */
+    data class Script(val name: String, val code: String, val edit: Boolean) : AiCommand() {
+        @Volatile var built: BuiltModel? = null
+        /** Object number and state the edited part had when it was sent to Blender. */
+        @Volatile var source: String = ""
+        /** Where the part's own zero point lies on the plate. */
+        @Volatile var origin: DoubleArray = doubleArrayOf(0.0, 0.0, 0.0)
+    }
+
+    /** Checked geometry of a designed model, if any. */
+    val model: BuiltModel? get() = when (this) { is Build -> built; is Script -> built; else -> null }
+
     enum class Screen { PRINTER, FILAMENT, PRINT, APP, PREVIEW }
     data class Open(val screen: Screen, val search: String?) : AiCommand()
 
@@ -113,7 +128,7 @@ sealed class AiCommand {
     data class Say(val text: String) : AiCommand()
 
     /** Creates a new object instead of editing the selection. */
-    val createsObject: Boolean get() = this is Box || this is Cylinder || this is Sphere || this is Build
+    val createsObject: Boolean get() = this is Box || this is Cylinder || this is Sphere || this is Build || (this is Script && !edit)
 
     /** Not an edit of the 3D model. */
     val isAppAction: Boolean get() = this is Open || this is SetSetting || this is Say || this is SetSlot || this is Undo
@@ -160,6 +175,8 @@ sealed class AiCommand {
         is ColorSide -> (if (face == Face.VIEW) "Die dir zugewandte Seite" else "Seite ${face.label}") + " in ${color.name}"
         is ColorAll -> "Ganzes Teil in ${color.name}"
         is SetSlot -> "Filamentplatz $slot: $name" + (material?.let { " ($it)" } ?: "")
+        is Script -> (if (edit) "Teil in Blender geändert: „$name“" else "Neues Modell aus Blender „$name“") +
+            (built?.let { ": ${fmt(it.sx)} × ${fmt(it.sy)} × ${fmt(it.sz)} mm" } ?: "")
         is Build -> "Neues Modell „$name“" + (built?.let { ": ${fmt(it.sx)} × ${fmt(it.sy)} × ${fmt(it.sz)} mm" } ?: "") + " (${ops.size} Formen)"
     }
 

@@ -27,6 +27,7 @@ object CadiLauncher {
 
     fun onResume(activity: Activity) {
         this.activity = activity
+        CadiBlenderService.clearDone(activity)
         refresh()
         ViewUtils.postOnMainThread({
             val bed = runCatching { (activity as? MainActivity)?.navigationDelegate?.getCurrentFragment() as? BedFragment }.getOrNull()

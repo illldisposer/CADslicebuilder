@@ -123,7 +123,7 @@ internal fun AiCommandDialog(
             val text = buildString {
                 if (report.failures.isEmpty()) append(when {
                     commands.any { it is AiCommand.Undo } && report.done == 1 -> "Alles klar, ist zurückgenommen."
-                    commands.any { it is AiCommand.Build } -> "Da steht es! Dreh es ruhig mal und schau, ob es dir so gefällt."
+                    commands.any { it is AiCommand.Build || (it is AiCommand.Script && !it.edit) } -> "Da steht es! Dreh es ruhig mal und schau, ob es dir so gefällt."
                     commands.any { it.isColor } && report.done == 1 -> "Fertig, die Farbe sitzt."
                     report.size != null -> "Fertig! Das Teil misst jetzt ${report.size}."
                     else -> "Erledigt."
@@ -161,7 +161,7 @@ internal fun AiCommandDialog(
             else -> says.ifBlank { "Hab ich so verstanden – passt das?" }
         } + (if (sources.isEmpty()) "" else "\nQuellen: " + sources.joinToString(", "))
         if (opensOnly) { messages += CadiMessage(false, reply); execute(actions); return }
-        for (b in actions.filterIsInstance<AiCommand.Build>()) b.built?.let { messages += CadiMessage(false, b.describe(), picture(it)) }
+        for (b in actions) b.model?.let { messages += CadiMessage(false, b.describe(), picture(it)) }
         pending = actions
         cadiSays(reply, true)
     }
@@ -213,16 +213,18 @@ internal fun AiCommandDialog(
         }
         val events = CadiMemory.events.toString()
         val past = CadiMemory.history.toList()
+        CadiBlender.begin()
         Thread {
             val result = runCatching {
                 val scene = AiCommandExecutor.scene(bed, AiBrain.usesOnline() && AiSettings.sendPicture)
                 AiBrain.interpret(
                     context, t, past, scene.text + (if (events.isEmpty()) "" else "\n$events"), layers, jpeg(scene),
-                    check = { AiCommandExecutor.check(bed, it) },
+                    check = { commands, tell -> AiCommandExecutor.check(bed, commands, tell) },
                     onStatus = { s -> ViewUtils.postOnMainThread { status = s } },
                     onPartial = { partial -> if (partial.isNotBlank()) ViewUtils.postOnMainThread { if (busy) show(partial) } },
                 )
             }
+            CadiBlender.finish(context.applicationContext, result.isSuccess)
             ViewUtils.postOnMainThread {
                 busy = false
                 show(null)

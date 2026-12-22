@@ -59,6 +59,8 @@ object AiCommandExecutor {
 
     /** Measures and recognises the plate. Blocking; call from a worker thread. */
     fun scene(bed: BedFragment, withPicture: Boolean): Scene {
+        exported?.file?.parentFile?.deleteRecursively()
+        exported = null
         val head = AiAppActions.profileSummary()
         val basic = onGl(bed, 20) { renderer ->
             val model = renderer.model
@@ -115,7 +117,7 @@ object AiCommandExecutor {
     // ------------------------------------------------------------------ checks before the preview
 
     /** Problems the language model should fix before the user sees the preview. Blocking. */
-    fun check(bed: BedFragment, commands: List<AiCommand>): List<String> {
+    fun check(bed: BedFragment, commands: List<AiCommand>, onStatus: (String) -> Unit): List<String> {
         val problems = ArrayList<String>()
         val count = objectCount(bed)
         val creates = commands.any { it.createsObject }
@@ -123,6 +125,12 @@ object AiCommandExecutor {
         for (c in commands) {
             when (c) {
                 is AiCommand.Build -> if (c.built == null) try { c.built = build(c) } catch (e: CadError) { problems += "MODEL ${c.name}: ${e.message}" }
+                is AiCommand.Script -> if (c.built == null && (count > 0 || !c.edit)) {
+                    if (c.edit && undo) problems += "BLENDER_EDIT ${c.name}: UNDO geht nicht im selben Schritt. Gib jetzt nur UNDO aus und sage, dass du die neue Fassung direkt danach machst."
+                    else if (c.edit && commands.any { !it.isAppAction && it !== c && it !is AiCommand.Select && !it.createsObject })
+                        problems += "BLENDER_EDIT ${c.name}: Mische es nicht mit anderen Änderungen am Teil. Mache alles im Blender-Skript oder nacheinander."
+                    else try { blender(bed, c, commands, onStatus) } catch (e: CadError) { problems += (if (c.edit) "BLENDER_EDIT " else "BLENDER ") + c.name + ": " + e.message }
+                }
                 is AiCommand.SetSetting -> AiAppActions.settingProblem(c)?.let { problems += it }
                 is AiCommand.Select -> if (c.index != null && c.index > count) problems += "SELECT ${c.index}: Es gibt nur $count Objekt(e)."
                 is AiCommand.ColorAll, is AiCommand.ColorSide, is AiCommand.ColorLayers, is AiCommand.ColorHeight ->
@@ -147,7 +155,7 @@ object AiCommandExecutor {
                 val file = File(dir, "form$n.stl")
                 mesh.write(file)
                 val b = mesh.bounds()
-                if (command.ops.size == 1) return finish(command, dir, mesh.vertices(), mesh.indices())
+                if (command.ops.size == 1) return finish(command.name, dir, mesh.vertices(), mesh.indices())
                 addAt(work, file, b[0], b[1], b[2])
                 val added = work.objectsCount - 1
                 if (current < 0) { current = added; continue }
@@ -158,7 +166,7 @@ object AiCommandExecutor {
             val out = export(work, current)
             val mesh = MeshSolidify.read3mf(out) ?: throw CadError("Das Ergebnis ist leer")
             out.parentFile?.deleteRecursively()
-            return finish(command, dir, mesh.v, mesh.f)
+            return finish(command.name, dir, mesh.v, mesh.f)
         } catch (e: CadError) {
             throw e
         } catch (e: Exception) {
@@ -168,16 +176,63 @@ object AiCommandExecutor {
         }
     }
 
-    private fun finish(command: AiCommand.Build, dir: File, v: FloatArray, f: IntArray): BuiltModel {
+    /** Lets Blender carry out a script and checks what comes back. Blocking. */
+    private fun blender(bed: BedFragment, command: AiCommand.Script, all: List<AiCommand>, onStatus: (String) -> Unit) {
+        val context = bed.getContext() ?: throw CadiBlender.UserError("Die App ist gerade nicht bereit.")
+        val dir = tempDir()
+        var part: File? = null
+        var bodies = 1
+        if (command.edit) {
+            val wanted = all.takeWhile { it !== command }.filterIsInstance<AiCommand.Select>().lastOrNull()?.index
+            val p = exported?.takeIf { it.wanted == wanted } ?: exportForBlender(bed, wanted).also { exported = it }
+            command.source = p.source
+            command.origin = p.origin
+            bodies = p.bodies
+            part = p.file
+        }
+        val stl = CadiBlender.run(context, command.code, part, onStatus)
+        val (v, f) = AiMeshInsight.readStl(stl) ?: throw CadError("Blender hat kein lesbares Modell geliefert")
+        if (!AiMeshInsight.analyze(v, f).closed) throw CadError("Das Modell ist nicht geschlossen. Einfacher aufbauen, Flächen brauchen Dicke")
+        command.built = finish(command.name, dir, v, f, bodies)
+    }
+
+    private class Exported(val wanted: Int?, val source: String, val origin: DoubleArray, val bodies: Int, val file: File)
+
+    /**
+     * The part as sent to Blender, kept for the whole request: while Blender is in front this app's
+     * 3D view is paused and could not hand the part out a second time.
+     */
+    @Volatile private var exported: Exported? = null
+
+    private fun exportForBlender(bed: BedFragment, wanted: Int?): Exported {
+        val source = onGl(bed, 20) { renderer ->
+            val model = renderer.model ?: return@onGl null
+            val selected = renderer.selectedObjectIndices().filter { it in 0 until model.objectsCount }
+            val i = wanted?.minus(1) ?: renderer.selectedObject.takeIf { it in selected } ?: selected.firstOrNull() ?: if (model.objectsCount == 1) 0 else -1
+            if (i !in 0 until model.objectsCount || model.getTriangleCount(i) > MAX_INSIGHT_TRIANGLES) return@onGl null
+            sourceKey(model, i) to export(model, i)
+        } ?: throw CadiBlender.UserError("Ich konnte das Teil nicht an Blender geben. Tippe es an, und wenn es sehr fein ist, vereinfache es vorher im Modell-Menü.")
+        val mesh = try { MeshSolidify.read3mf(source.second) } finally { source.second.parentFile?.deleteRecursively() } ?: throw CadiBlender.UserError("Ich konnte das Teil nicht lesen.")
+        val b = AiMeshInsight.bounds(mesh.v, mesh.f)
+        val origin = doubleArrayOf((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, b[2])
+        val moved = FloatArray(mesh.v.size) { (mesh.v[it] - origin[it % 3]).toFloat() }
+        val file = File(tempDir(), "teil.stl")
+        MeshSolidify.writeStl(MeshSolidify.Mesh(moved, mesh.f), file)
+        return Exported(wanted, source.first, origin, AiMeshInsight.analyze(moved, mesh.f).bodies, file)
+    }
+
+    private fun sourceKey(model: Model, i: Int) = "${model.key}/${model.geometryRevision}/$i"
+
+    private fun finish(title: String, dir: File, v: FloatArray, f: IntArray, maxBodies: Int = 1): BuiltModel {
         val b = AiMeshInsight.bounds(v, f)
         val sizes = doubleArrayOf(b[3] - b[0], b[4] - b[1], b[5] - b[2])
         if (sizes.any { it > 1000 }) throw CadError("Das Modell ist größer als 1000 mm")
         val facts = AiMeshInsight.analyze(v, f)
-        if (facts.bodies > 1) throw CadError("Das Modell besteht aus ${facts.bodies} losen Einzelteilen – die Formen müssen sich überlappen")
-        val name = command.name.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').ifBlank { "Modell" }
+        if (facts.bodies > maxBodies) throw CadError("Das Modell besteht aus ${facts.bodies} losen Einzelteilen – die Formen müssen sich überlappen")
+        val name = title.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_").trim('_').ifBlank { "Modell" }
         val file = File(dir, "$name.stl")
         MeshSolidify.writeStl(MeshSolidify.Mesh(v, f), file)
-        return BuiltModel(file, sizes[0], sizes[1], sizes[2], AiMeshInsight.render(v, f, 480, 35.0, 30.0), 480)
+        return BuiltModel(file, b.copyOf(3), sizes[0], sizes[1], sizes[2], AiMeshInsight.render(v, f, 480, 35.0, 30.0), 480)
     }
 
     /** Loads an STL into [model] with its bounding box starting at the given corner. */
@@ -261,6 +316,7 @@ object AiCommandExecutor {
     }
 
     private fun creationFile(command: AiCommand): File {
+        if (command is AiCommand.Script) return command.built?.file ?: throw CadError("das Modell aus Blender fehlt")
         if (command is AiCommand.Build) return (command.built ?: build(command).also { command.built = it }).file
         val (spec, name) = when (command) {
             is AiCommand.Box -> PrimitiveSpec(PrimitiveShape.BOX, command.x, command.y, command.z) to "Quader"
@@ -343,6 +399,7 @@ object AiCommandExecutor {
                     if (command.mm >= b.z - a.z) "das Teil ist nur ${AiCommand.fmt(round(b.z - a.z))} mm hoch"
                     else subtractBox(model, t, a.x - 1 to b.x + 1, a.y - 1 to b.y + 1, a.z + command.mm to b.z + 1)
                 }
+                is AiCommand.Script -> replace(model, t, command)
                 is AiCommand.StretchZ -> onCopy(model) { work, offset -> stretch(work, t, command, offset) }
                 is AiCommand.ColorAll -> {
                     val slot = AiAppActions.slotOf(command.color) ?: return AiAppActions.colorProblem(command.color)
@@ -450,6 +507,21 @@ object AiCommandExecutor {
             }
             if (multi) notes += "Die Schichtfarben sind dabei zu einer Farbe verschmolzen, färb sie bitte danach neu."
             replaced(t, r)
+            return null
+        }
+
+        /** Puts the version changed in Blender exactly where the part was. */
+        private fun replace(model: Model, t: Int, c: AiCommand.Script): String? {
+            val built = c.built ?: return "das Ergebnis aus Blender fehlt"
+            if (sourceKey(model, t) != c.source) return "das Teil hat sich inzwischen geändert, sag mir bitte nochmal, was ich machen soll"
+            val used = model.getUsedFilaments(t)
+            if (model.hasPaint(t) || used.size > 1) notes += "Die Farben am Teil musst du danach neu setzen."
+            addAt(model, built.file, c.origin[0] + built.min[0], c.origin[1] + built.min[1], c.origin[2] + built.min[2])
+            val added = model.objectsCount - 1
+            model.setUniformFilament(added, used.firstOrNull() ?: 1)
+            if (built.min[2] < -0.01) model.ensureOnBed(added)
+            model.deleteObject(t)
+            replaced(t, model.objectsCount - 1)
             return null
         }
 
