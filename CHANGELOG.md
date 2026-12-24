@@ -1,5 +1,10 @@
 # Changelog
 
+## CADslicebuilder 1.6.3-beta – 2026-12-24
+
+- Centauri Carbon 2, Senden: Manche Dateien scheiterten immer mit Code 9004 (Prüfsumme), obwohl der Drucker alle Bytes bekommen hatte (`offset` = Dateigröße). Gemeinsam war ihnen, dass ein 1-MiB-Teil mit Leerzeichen oder Zeilenumbruch begann. Die App setzt jetzt vor dem Senden bei Bedarf eine kurze Kommentarzeile (`; pad xxx`) hinter das Vorschaubild, sodass jeder Teil mit einem normalen Zeichen beginnt. Am Druck ändert das nichts.
+- Höchstens ein zweiter Versuch (neuer Name, bei 9004 andere Schnittlage) statt bis zu drei – spart Datenvolumen.
+
 ## CADslicebuilder 1.6.2-beta – 2026-12-24
 
 - Centauri Carbon 2, Senden an den Drucker: Lehnt der Drucker den Upload ab (z. B. weil dort schon eine gleichnamige oder halb übertragene Datei liegt), schickt die App die Datei automatisch noch einmal unter einem eindeutigen Namen mit angehängter Uhrzeit (`…_HHMMSS.gcode`). Bei Prüfsummen-/Reihenfolgefehlern wird wie bisher zuerst unverändert wiederholt.

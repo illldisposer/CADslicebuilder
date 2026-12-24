@@ -90,27 +90,105 @@ object ElegooCc2Uploader {
         val baseName = remoteFileName(suggestedName)
         // Feste Kopie: Prüfsumme und gesendete Bytes kommen garantiert aus derselben Datei.
         val snapshot = File(file.parentFile, "cc2_upload_snapshot.gcode")
-        file.copyTo(snapshot, overwrite = true)
         ProjectHistory.hold()
         try {
+            val insertAt = paddingInsertPoint(file)
+            // Erster Versuch: Schnitte so legen, dass kein 1-MiB-Teil mit Leerzeichen/Zeilenumbruch beginnt
+            // (der Drucker verfaelscht sonst offenbar die Pruefsumme, Code 9004, obwohl alles ankam).
+            var shift = chooseShiftFor(file, insertAt, exclude = -1)
+            writePadded(file, snapshot, insertAt, shift)
             var name = baseName
-            var sameNameRetried = false
-            var renamed = false
+            var retried = false
             while (true) {
                 try {
                     uploadOnce(uploadUrl, token, snapshot, name, progress)
                     return name
                 } catch (e: PrinterRejected) {
-                    // Offset/Pruefsumme: einmal unveraendert wiederholen.
-                    if (e.transferError && !sameNameRetried) { sameNameRetried = true; continue }
-                    // Jede andere Ablehnung (z. B. Name schon auf dem Drucker): einmal unter eindeutigem Namen.
-                    if (!renamed) { renamed = true; name = uniqueName(baseName, Date()); continue }
-                    throw IOException(e.message)
+                    if (retried) throw IOException(e.message)
+                    // Genau ein zweiter Versuch: neuer Name; bei Pruefsummenfehler zusaetzlich andere Schnittlage.
+                    retried = true
+                    name = uniqueName(baseName, Date())
+                    if (e.transferError) {
+                        shift = chooseShiftFor(file, insertAt, exclude = shift)
+                        writePadded(file, snapshot, insertAt, shift)
+                    }
                 }
             }
         } finally {
             ProjectHistory.release()
             snapshot.delete()
+        }
+    }
+
+    private fun isBlank(b: Int) = b == '\n'.code || b == ' '.code || b == '\t'.code || b == '\r'.code
+
+    /** Einfuegestelle fuer die Fuellzeile: hinter dem Vorschaubild-Block, sonst hinter dem Kopfblock, sonst -1. */
+    @JvmStatic
+    fun paddingInsertPoint(file: File): Long {
+        val head = ByteArray(minOf(file.length(), CHUNK_SIZE.toLong() - 4096).toInt())
+        FileInputStream(file).use { input -> var n = 0; while (n < head.size) { val r = input.read(head, n, head.size - n); if (r < 0) break; n += r } }
+        val text = String(head, Charsets.ISO_8859_1)
+        for (marker in listOf("; THUMBNAIL_BLOCK_END\n", "; HEADER_BLOCK_END\n")) {
+            val i = text.indexOf(marker)
+            if (i >= 0) return (i + marker.length).toLong()
+        }
+        return -1L
+    }
+
+    /**
+     * Laenge der Fuellzeile (0 = keine), damit kein Teil ab dem zweiten mit Leerraum beginnt.
+     * byteAt liefert ein Byte der Originaldatei; die Fuellzeile ist "; pad xxxx\n" (mind. 8 Bytes).
+     */
+    @JvmStatic
+    fun chooseShift(insertAt: Long, total: Long, byteAt: (Long) -> Int, exclude: Int): Int {
+        if (insertAt < 0) return 0
+        val candidates = sequenceOf(0) + (8..400).asSequence()
+        for (s in candidates) {
+            if (s == exclude) continue
+            var ok = true
+            var p = CHUNK_SIZE.toLong()
+            while (p < total + s) {
+                val b = when {
+                    p < insertAt -> byteAt(p)
+                    p < insertAt + s -> padByte((p - insertAt).toInt(), s)
+                    else -> byteAt(p - s)
+                }
+                if (isBlank(b)) { ok = false; break }
+                p += CHUNK_SIZE
+            }
+            if (ok) return s
+        }
+        return 0
+    }
+
+    /** Byte i der Fuellzeile der Laenge s: "; pad " + x… + "\n". */
+    @JvmStatic
+    fun padByte(i: Int, s: Int): Int = when {
+        i == s - 1 -> '\n'.code
+        i < PAD_PREFIX.length -> PAD_PREFIX[i].code
+        else -> 'x'.code
+    }
+
+    private const val PAD_PREFIX = "; pad "
+
+    private fun chooseShiftFor(file: File, insertAt: Long, exclude: Int): Int =
+        java.io.RandomAccessFile(file, "r").use { raf ->
+            chooseShift(insertAt, file.length(), { pos -> raf.seek(pos); raf.read() }, exclude)
+        }
+
+    /** Kopie mit Fuellzeile ("; pad " + x… + "\n", Laenge shift) an der Einfuegestelle. */
+    @JvmStatic
+    fun writePadded(source: File, target: File, insertAt: Long, shift: Int) {
+        if (shift <= 0 || insertAt < 0) { source.copyTo(target, overwrite = true); return }
+        val pad = ByteArray(shift) { padByte(it, shift).toByte() }
+        FileInputStream(source).use { input ->
+            java.io.FileOutputStream(target).use { out ->
+                val buf = ByteArray(64 * 1024)
+                var left = insertAt
+                while (left > 0) { val r = input.read(buf, 0, minOf(buf.size.toLong(), left).toInt()); if (r < 0) break; out.write(buf, 0, r); left -= r }
+                out.write(pad)
+                while (true) { val r = input.read(buf); if (r < 0) break; out.write(buf, 0, r) }
+            }
         }
     }
 
