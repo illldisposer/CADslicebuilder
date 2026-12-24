@@ -1,5 +1,10 @@
 # Changelog
 
+## CADslicebuilder 1.6.2-beta – 2026-12-24
+
+- Centauri Carbon 2, Senden an den Drucker: Lehnt der Drucker den Upload ab (z. B. weil dort schon eine gleichnamige oder halb übertragene Datei liegt), schickt die App die Datei automatisch noch einmal unter einem eindeutigen Namen mit angehängter Uhrzeit (`…_HHMMSS.gcode`). Bei Prüfsummen-/Reihenfolgefehlern wird wie bisher zuerst unverändert wiederholt.
+- Die Fehlermeldung nennt jetzt den Dateinamen und die Antwort des Druckers (HTML bereinigt, gekürzt), damit die Ursache sichtbar ist.
+
 ## CADslicebuilder 1.6.1-beta – 2026-12-22
 
 - Feste Signatur: Ab dieser Version lassen sich neue Versionen einfach als Update installieren. Ältere Versionen müssen dafür **einmal** deinstalliert werden.

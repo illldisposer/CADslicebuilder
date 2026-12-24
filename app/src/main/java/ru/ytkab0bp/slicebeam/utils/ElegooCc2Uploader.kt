@@ -11,6 +11,8 @@ import java.net.URL
 import java.net.URLEncoder
 import java.net.UnknownHostException
 import java.security.MessageDigest
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 /**
@@ -91,15 +93,18 @@ object ElegooCc2Uploader {
         file.copyTo(snapshot, overwrite = true)
         ProjectHistory.hold()
         try {
-            var attempt = 0
+            var name = baseName
+            var sameNameRetried = false
+            var renamed = false
             while (true) {
-                val name = if (attempt < 2) baseName else baseName.removeSuffix(".gcode") + "_2.gcode"
                 try {
                     uploadOnce(uploadUrl, token, snapshot, name, progress)
                     return name
                 } catch (e: PrinterRejected) {
-                    // 9000 Offset / 9004 Prüfsumme: zweiter Versuch gleich, dritter mit neuem Namen.
-                    if ((e.code == 9004 || e.code == 9000 || e.code == 9008 || e.code == 9009) && attempt < 2) { attempt++; continue }
+                    // Offset/Pruefsumme: einmal unveraendert wiederholen.
+                    if (e.transferError && !sameNameRetried) { sameNameRetried = true; continue }
+                    // Jede andere Ablehnung (z. B. Name schon auf dem Drucker): einmal unter eindeutigem Namen.
+                    if (!renamed) { renamed = true; name = uniqueName(baseName, Date()); continue }
                     throw IOException(e.message)
                 }
             }
@@ -109,7 +114,27 @@ object ElegooCc2Uploader {
         }
     }
 
-    private class PrinterRejected(val code: Int, message: String) : IOException(message)
+    /** `stem_HHmmss.gcode`: eindeutiger Name fuer den zweiten Versuch, Laenge bleibt im Limit. */
+    @JvmStatic
+    fun uniqueName(baseName: String, now: Date): String {
+        val time = SimpleDateFormat("HHmmss", Locale.ROOT).format(now)
+        val stem = baseName.removeSuffix(".gcode").take(MAX_NAME_LENGTH - time.length - 1).trimEnd('_', '.')
+        return remoteFileName(stem + "_" + time)
+    }
+
+    /** Kurzfassung der Druckerantwort fuer die Fehlermeldung (HTML-Tags raus, max. 160 Zeichen). */
+    @JvmStatic
+    fun replySnippet(body: String): String {
+        val text = body.replace(Regex("(?s)<(script|style)[^>]*>.*?</\\1>"), " ")
+            .replace(Regex("<[^>]+>"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        return if (text.length > 160) text.substring(0, 157).trimEnd() + "…" else text
+    }
+
+    private class PrinterRejected(val code: Int, message: String) : IOException(message) {
+        val transferError: Boolean get() = code == 9000 || code == 9004 || code == 9008 || code == 9009
+    }
 
     private fun uploadOnce(uploadUrl: String, token: String, file: File, name: String, progress: (Long, Long) -> Unit) {
         val total = file.length()
@@ -215,12 +240,13 @@ object ElegooCc2Uploader {
                         "im Druckerprofil als API-Schlüssel ein.",
                 )
             }
+            val reply = replySnippet(body).let { if (it.isEmpty()) "" else " Antwort des Druckers: $it" }
             if (status != 200 && status != 201 && status != 204) {
-                throw IOException("Der Drucker hat den Upload abgelehnt (HTTP $status).")
+                throw PrinterRejected(-status, "Der Drucker hat den Upload von $name abgelehnt (HTTP $status).$reply")
             }
             val errorCode = errorCodeOf(body)
             if (errorCode != null && errorCode != 0) {
-                throw PrinterRejected(errorCode, "Der Drucker hat den Upload abgelehnt: ${describeCode(errorCode)} (Code $errorCode).")
+                throw PrinterRejected(errorCode, "Der Drucker hat den Upload von $name abgelehnt: ${describeCode(errorCode)} (Code $errorCode).$reply")
             }
         } finally {
             connection.disconnect()
