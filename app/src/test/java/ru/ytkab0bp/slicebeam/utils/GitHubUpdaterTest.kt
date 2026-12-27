@@ -25,4 +25,10 @@ class GitHubUpdaterTest {
     fun invalidVersionDoesNotCompareAsANewerRelease() {
         assertEquals(-1, GitHubUpdater.compareVersions("not-a-version", "0.8.404"))
     }
+
+    @Test
+    fun suffixedReleaseTitlesCompareByNumber() {
+        assertEquals(1, GitHubUpdater.compareVersions("1.6.10-beta", "1.6.9-beta"))
+        assertEquals(0, GitHubUpdater.compareVersions("1.6.8-beta", "1.6.8-beta"))
+    }
 }

@@ -786,6 +786,7 @@ invalidateTitleY()
 },
 onPagerStateChanged = ::onSetupPagerStateChanged,
 )
+if (about) ru.ytkab0bp.slicebeam.ui.components.UpdateDialog()
 setupMessageDialog?.let { dialog ->
     SetupMessageDialog(
         title = dialog.title,
@@ -1051,10 +1052,10 @@ override fun Content() {
 SetupAboutScreen(versionName, updateStatus, onCheckUpdate = {
     if (!updateRunning) {
         updateRunning = true
-        updateStatus = "Suche nach neuer Version …"
+        updateStatus = getString(R.string.UpdateChecking)
         ru.ytkab0bp.slicebeam.utils.GitHubUpdater.check(this@SetupActivity) { message ->
             updateStatus = message
-            if (!message.contains("wird geladen") && !message.contains("gefunden.")) updateRunning = false
+            updateRunning = false
         }
     }
 }, onClose = { finish() })

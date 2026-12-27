@@ -146,7 +146,7 @@ internal fun SetupAboutScreen(versionName: String, updateStatus: String, onCheck
             )
         }
         Button(onClick = onCheckUpdate, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 52.dp)) {
-            Text("Auf GitHub nach Updates suchen")
+            Text(stringResource(R.string.UpdateCheckNow))
         }
         if (updateStatus.isNotEmpty()) Surface(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),

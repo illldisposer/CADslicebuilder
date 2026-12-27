@@ -239,6 +239,9 @@ val composeDialogHost = ComposeView(this).apply {
                 if (changeLogDialog === dialog) changeLogDialog = null
             }
         }
+        if (changeLogDialog == null) {
+            ru.ytkab0bp.slicebeam.ui.BeamComposeTheme { ru.ytkab0bp.slicebeam.ui.components.UpdateDialog() }
+        }
     }
 }
 (v as ViewGroup).addView(
@@ -246,8 +249,7 @@ val composeDialogHost = ComposeView(this).apply {
     ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
 )
 setContentView(v)
-// Check the stable GitHub release in the background. DownloadManager owns the transfer,
-// so it continues if this activity is stopped or the process is reclaimed.
+// Look for a new release on GitHub; the window appears only when there is one.
 ru.ytkab0bp.slicebeam.utils.GitHubUpdater.checkAtAppStart(applicationContext)
 onBackPressedDispatcher.addCallback(this, object:OnBackPressedCallback(true) {
 override fun handleOnBackPressed() {

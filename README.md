@@ -8,7 +8,7 @@ Android-App zum Bearbeiten, Slicen und Drucken von 3D-Modellen – komplett auf 
 
 Fork von [OrkanSlicer](https://github.com/Exa201/OrkanSlicer) 0.8.409 · App-ID `com.illldisposer.cadslicebuilder`
 
-**Version:** 1.6.7-beta
+**Version:** 1.6.8-beta
 
 **Download:** [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) (Android 7.0+, 64-bit ARM)
 
@@ -53,7 +53,7 @@ termux-setup-storage; curl -L --retry 5 -o ~/storage/downloads/CADslicebuilder.a
 **Sonstiges**
 - Letzte Projekte werden automatisch gesichert (Projekt → Letzte Projekte), beim Start wird das letzte Projekt angeboten
 - Deutsche Oberfläche
-- Automatische Update-Prüfung auf OrkanSlicer-Releases abgeschaltet
+- Neue Versionen meldet die App beim Start und lädt sie auf Wunsch direkt von GitHub
 
 ## Extra: Cadi, die KI in der App
 

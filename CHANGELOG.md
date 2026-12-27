@@ -1,5 +1,10 @@
 # Changelog
 
+## CADslicebuilder 1.6.8-beta – 2026-12-27
+
+- **Updates direkt in der App:** Gibt es auf GitHub eine neue Version, meldet die App das beim Start. Herunterladen und Installieren gehen aus demselben Fenster. Von Hand: App → App-Informationen → „Nach Updates suchen“.
+- Fix: Bei der Ersteinrichtung und im Fenster „Änderungen“ lag der Knopf unten halb hinter den Android-Navigationstasten.
+
 ## CADslicebuilder 1.6.7-beta – 2026-12-27
 
 - Ersteinrichtung: Kein Drucker ist mehr vorausgewählt (bisher Centauri Carbon 2). Ohne Auswahl geht es nicht weiter.
