@@ -28,14 +28,16 @@ termux-setup-storage; curl -L --retry 5 -o ~/storage/downloads/CADslicebuilder.a
 ## Was die App kann
 
 **Import & Bearbeiten**
-- Import von STL, OBJ, STEP und 3MF
+- Import von STL, OBJ, STEP, 3MF und SVG
 - Grundkörper mit frei einstellbaren Maßen, Bohrungen
 - Objekte platzieren, mehrteilige Modelle zusammenfügen, Boolesche Vereinigung
 - Verschieben, Skalieren, Zentrieren und Ablegen auf die Bauplatte – auch bei 3MF-Projekten aus Bambu Studio oder von MakerWorld
+- Seriendruck: Objekte duplizieren (Anzahl wählbar), Druckplatte mit Kopien füllen, automatisch anordnen und ausrichten, mehrere Druckplatten
 - 3D-Text
 - Mehrfarb-Bemalung (Color Paint) mit Live-Vorschau, Farbzuordnung zu Filament-Slots
 - Integrierter Farbmodell-Editor (Kromacut)
-- Offline-Maker-Werkzeuge, grafische Werkzeugleiste oben
+- Offline-Maker-Werkzeuge: Schrauben und Muttern, Halter, Organizer, Schilder, Lithophanien aus Fotos
+- Grafische Werkzeugleiste oben
 
 **Slicen**
 - Natives Slicing auf dem Handy (OrcaSlicer / libslic3r)
@@ -43,6 +45,8 @@ termux-setup-storage; curl -L --retry 5 -o ~/storage/downloads/CADslicebuilder.a
 - Bei der Ersteinrichtung wählst du deinen Drucker selbst aus, nichts ist vorausgewählt
 - Alle Einstellungen frei wählbar (z. B. PETG), eigene Filament-Einstellungen bleiben gespeichert
 - 3MF-Projektwerte werden als temporäre Projekteinstellungen übernommen, eigene Profile bleiben getrennt
+- Stützen und Naht direkt auf das Modell malen, variable Schichthöhe
+- Kalibrierdrucke (Pressure Advance, Retraktion) und Testmodelle
 - G-Code-Vorschau
 
 **Drucken**
