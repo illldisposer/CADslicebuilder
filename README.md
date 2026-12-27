@@ -8,7 +8,7 @@ Android-App zum Bearbeiten, Slicen und Drucken von 3D-Modellen – komplett auf 
 
 Fork von [OrkanSlicer](https://github.com/Exa201/OrkanSlicer) 0.8.409 · App-ID `com.illldisposer.cadslicebuilder`
 
-**Version:** 1.6.6-beta
+**Version:** 1.6.7-beta
 
 **Download:** [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) (Android 7.0+, 64-bit ARM)
 
@@ -40,7 +40,7 @@ termux-setup-storage; curl -L --retry 5 -o ~/storage/downloads/CADslicebuilder.a
 **Slicen**
 - Natives Slicing auf dem Handy (OrcaSlicer / libslic3r)
 - OrcaSlicer-Profile für Drucker, Prozess und Filament
-- Elegoo **Centauri Carbon 2** als Standardprofil bei der Ersteinrichtung
+- Bei der Ersteinrichtung wählst du deinen Drucker selbst aus, nichts ist vorausgewählt
 - Alle Einstellungen frei wählbar (z. B. PETG), eigene Filament-Einstellungen bleiben gespeichert
 - 3MF-Projektwerte werden als temporäre Projekteinstellungen übernommen, eigene Profile bleiben getrennt
 - G-Code-Vorschau

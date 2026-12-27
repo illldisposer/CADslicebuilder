@@ -1,5 +1,9 @@
 # Changelog
 
+## CADslicebuilder 1.6.7-beta – 2026-12-27
+
+- Ersteinrichtung: Kein Drucker ist mehr vorausgewählt (bisher Centauri Carbon 2). Ohne Auswahl geht es nicht weiter.
+
 ## CADslicebuilder 1.6.6-beta – 2026-12-27
 
 - Neues App-Symbol mit dem Orca vom Startbildschirm (Motiv aus OrkanSlicer).

@@ -7,7 +7,7 @@ Modelle bearbeiten, mit der nativen **OrcaSlicer-Engine** direkt auf dem Gerät 
 - Grundkörper mit Maßen, Bohrungen, 3D-Text, Boolesche Vereinigung
 - Mehrfarb-Bemalung mit Live-Vorschau
 - Natives Slicing mit OrcaSlicer-Profilen, G-Code-Vorschau
-- Elegoo Centauri Carbon 2 als Standardprofil, Direktversand per WLAN
+- Druckerprofil bei der Ersteinrichtung frei wählbar, Direktversand per WLAN an den Elegoo Centauri Carbon 2
 - Direktversand an Bambu Lab (z. B. P1S) im „LAN Only“-Modus
 - Alle Filament-Einstellungen frei wählbar und dauerhaft gespeichert
 - Deutsche Oberfläche
