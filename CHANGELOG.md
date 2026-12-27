@@ -1,5 +1,9 @@
 # Changelog
 
+## CADslicebuilder 1.6.6-beta – 2026-12-27
+
+- Neues App-Symbol mit dem Orca vom Startbildschirm (Motiv aus OrkanSlicer).
+
 ## CADslicebuilder 1.6.5-beta – 2026-12-27
 
 - **Cadi ist standardmäßig aus.** Ausgeschaltet gibt es keinen Cadi-Knopf und kein Mithören auf „Hey Cadi“. Einschalten: App → Benutzeroberfläche → Cadi (KI).
