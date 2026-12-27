@@ -1,5 +1,10 @@
 # Changelog
 
+## CADslicebuilder 1.6.5-beta – 2026-12-27
+
+- **Cadi ist standardmäßig aus.** Ausgeschaltet gibt es keinen Cadi-Knopf und kein Mithören auf „Hey Cadi“. Einschalten: App → Benutzeroberfläche → Cadi (KI).
+- Fix: Nach einer Neuinstallation war Cadi wieder an, weil Android die alten Einstellungen aus der Sicherung zurückholt. Der Schalter gilt jetzt nur für die Installation, in der er gesetzt wurde.
+
 ## CADslicebuilder 1.6.4-beta – 2026-12-27
 
 - Schnell slicen: Die Brim-Breite ist jetzt ein Feld und übernimmt den Wert aus dem Druckprofil. Bisher schrieb der Haken immer fest 5 mm.

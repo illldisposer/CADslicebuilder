@@ -38,10 +38,12 @@ internal class ModelMenuItems(
         val objectCount = currentSelection.objectCount
         val glView = fragment.glView
         val renderer = glView?.renderer
-        return listOf(
+        val cadiAction = if (!ru.ytkab0bp.slicebeam.ai.CadiSwitch.enabled) emptyList() else listOf(
             BedComposeMenuAction(R.string.ModelMenuAiCommand, R.drawable.edit_outline_28, {
                 ru.ytkab0bp.slicebeam.ai.CadiLauncher.open(fragment)
             }),
+        )
+        return cadiAction + listOf(
             BedComposeMenuAction(R.string.WorkspaceObjects, R.drawable.square_stack_up_outline_28, {
                 objectActions.showObjectsDialog(it)
             }, enabled = availability.canArrange),

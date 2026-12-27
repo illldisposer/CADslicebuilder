@@ -14,7 +14,7 @@ object CadiLauncher {
     private var isOpen = false
 
     fun open(bed: BedFragment, initialRequest: String? = null, handsFree: Boolean = false) {
-        if (isOpen || !bed.canShowWorkspaceComposeDialog()) return
+        if (!CadiSwitch.enabled || isOpen || !bed.canShowWorkspaceComposeDialog()) return
         bed.showWorkspaceComposeDialog { dismiss ->
             AiCommandDialog(bed = bed, initialRequest = initialRequest, startHandsFree = handsFree, onDismiss = dismiss)
         }
@@ -27,6 +27,7 @@ object CadiLauncher {
 
     fun onResume(activity: Activity) {
         this.activity = activity
+        CadiSwitch.init(activity)
         CadiBlenderService.clearDone(activity)
         refresh()
         ViewUtils.postOnMainThread({
@@ -44,7 +45,7 @@ object CadiLauncher {
     /** Starts or stops „Hey Cadi“ according to the setting. */
     fun refresh() {
         val act = activity ?: return
-        val enabled = AiVoice.pref(AiVoice.PREF_WAKE) && AiVoice.hasMic(act) && AiVoice.isAvailable(act)
+        val enabled = CadiSwitch.enabled && AiVoice.pref(AiVoice.PREF_WAKE) && AiVoice.hasMic(act) && AiVoice.isAvailable(act)
         if (!enabled) { wakeListener?.stop(); wakeListener = null; return }
         if (wakeListener == null) {
             wakeListener = CadiWakeListener(act) { rest -> onWake(act, rest) }.also {

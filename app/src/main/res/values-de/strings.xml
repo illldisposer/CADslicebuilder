@@ -1691,4 +1691,7 @@
     <string name="ModelMenuAiCommand">Cadi (KI)</string>
     <string name="MenuFileRecentProjects">Letzte Projekte</string>
     <string name="MenuCadi">Cadi</string>
+    <string name="SettingsCadiOn">An</string>
+    <string name="SettingsCadiOff">Aus</string>
+    <string name="SettingsCadiDescription">KI-Assistent zum Ändern von Modellen. Nach jeder Neuinstallation aus.</string>
 </resources>

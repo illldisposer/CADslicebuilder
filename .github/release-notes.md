@@ -3,7 +3,6 @@
 Modelle bearbeiten, mit der nativen **OrcaSlicer-Engine** direkt auf dem Gerät slicen und an den Drucker senden – ohne PC.
 
 **Funktionen**
-- **Cadi**, die KI in der App: ändert Modelle nach Beschreibung, färbt Schichten und Seiten, erkennt das Teil, baut eigene Modelle (auf Wunsch mit der Blender-App, [Add-on](https://raw.githubusercontent.com/illldisposer/CADslicebuilder/native/blender/cadi_blender.py)), recherchiert Maße
 - Import: STL, OBJ, STEP, 3MF
 - Grundkörper mit Maßen, Bohrungen, 3D-Text, Boolesche Vereinigung
 - Mehrfarb-Bemalung mit Live-Vorschau
@@ -12,12 +11,13 @@ Modelle bearbeiten, mit der nativen **OrcaSlicer-Engine** direkt auf dem Gerät 
 - Direktversand an Bambu Lab (z. B. P1S) im „LAN Only“-Modus
 - Alle Filament-Einstellungen frei wählbar und dauerhaft gespeichert
 - Deutsche Oberfläche
+- Extra: **Cadi**, die KI in der App (standardmäßig aus, einschalten unter App → Benutzeroberfläche): ändert Modelle nach Beschreibung, färbt Schichten und Seiten, erkennt das Teil, baut eigene Modelle (auf Wunsch mit der Blender-App, [Add-on](https://raw.githubusercontent.com/illldisposer/CADslicebuilder/native/blender/cadi_blender.py)), recherchiert Maße
 
 **Installation**
 
 > Einmalig: Wer eine Version vor 1.6.1 hat, muss sie vorher deinstallieren (Projekte vorher sichern). Danach sind neue Versionen normale Updates.
 
-1. `CADslicebuilder.apk` unten herunterladen (Android 6.0+, 64-bit ARM, ca. 249 MB)
+1. `CADslicebuilder.apk` unten herunterladen (Android 6.0+, 64-bit ARM, ca. 310 MB)
 2. Installation aus unbekannten Quellen erlauben
 3. APK öffnen und installieren
 

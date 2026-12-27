@@ -8,13 +8,13 @@ Android-App zum Bearbeiten, Slicen und Drucken von 3D-Modellen – komplett auf 
 
 Fork von [OrkanSlicer](https://github.com/Exa201/OrkanSlicer) 0.8.409 · App-ID `com.illldisposer.cadslicebuilder`
 
-**Version:** 1.6.1-beta
+**Version:** 1.6.5-beta
 
 **Download:** [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) (Android 7.0+, 64-bit ARM)
 
 ## Installation
 
-1. [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) herunterladen (ca. 260 MB)
+1. [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) herunterladen (ca. 310 MB)
 2. Installation aus unbekannten Quellen erlauben, APK öffnen
 
 Hängt der Download im Browser oder kommt „Problem beim Parsen“, per Termux laden:
@@ -24,28 +24,6 @@ termux-setup-storage; curl -L --retry 5 -o ~/storage/downloads/CADslicebuilder.a
 ```
 
 ⚠️ Beta – vor dem Druck G-Code-Vorschau und Profil prüfen. Fehler bitte als [Issue](https://github.com/illldisposer/CADslicebuilder/issues) melden.
-
-## 🆕 Cadi – die KI in der App
-
-**„Hey Cadi, mach das Teil 10 mm höher und bohr in die Mitte ein 5-mm-Loch.“**
-
-Cadi ist eine KI, die direkt auf dem Handy läuft – per Text oder Sprache, auf Wunsch komplett freihändig wie ein Telefonat.
-
-- **Modell ändern:** Größe (mm, %, Schichten, je Achse), Drehen, Verschieben, Spiegeln, Löcher mit Randabstand, Tiefe und Seite, Lochreihen, Abschneiden, Aussparungen, Strecken
-- **Farben:** einzelne Schichten („letzte Schicht rot“) oder eine Seite („färbe nur diese Seite“) – nutzt die geladenen Filamentplätze
-- **Modell erkennen:** misst Form, Öffnungen und Überhänge; mit Gemini erkennt sie das Teil auch am Bild
-- **Eigene Modelle:** baut Teile nach Beschreibung aus mehreren Formen und zeigt vorher ein Bild
-- **Blender:** baut über die Blender-App runde Kanten, Text und freie Formen ([Add-on](https://raw.githubusercontent.com/illldisposer/CADslicebuilder/native/blender/cadi_blender.py) in Blender installieren, Zugangscode in Cadi → Einstellungen eintragen)
-- **Recherche:** sucht fehlende Maße und nennt die Quelle
-- **Einstellungen:** „Düse auf 245 Grad“, „erste Schicht 5 Grad heißer“, „Brim aus“, „Füllung 20 %“ – mit Vorschau alt → neu und Warnung, wenn der Wert nicht zum Filament passt (Grenzen: 350 °C Düse, 110 °C Bett)
-- **Menüs öffnen:** „Öffne die Druckereinstellungen“, „Zeig mir die Filament-Temperatur“
-- **Druckfehler:** kennt Ursachen und passende Einstellungen für Fäden, Verzug, Elefantenfuß, Haftung, Brücken u. v. m.
-- **Gespräch:** antwortet mit Stimme, versteht „ja“/„nein“, macht auch Smalltalk
-- **„Hey Cadi“** startet sie, solange die App offen ist
-- Jede Änderung erst nach Bestätigung, ein Tipp auf Rückgängig nimmt sie zurück
-- Offline: klare Befehle sofort; für freie Sätze einmalig ein Sprachmodell laden (empfohlen Qwen3 4B, ca. 2,5 GB). Am besten versteht Cadi mit Gemini (online, eigener Schlüssel)
-
-Öffnen: unten im Hauptmenü → **Cadi**. Reiter **Modell**: GGUF-Modelle von Hugging Face laden oder eigene Datei wählen (llama.cpp), optional online mit Gemini. Für Sprache ohne Internet das deutsche Offline-Sprachpaket von Google installieren.
 
 ## Was die App kann
 
@@ -76,6 +54,30 @@ Cadi ist eine KI, die direkt auf dem Handy läuft – per Text oder Sprache, auf
 - Letzte Projekte werden automatisch gesichert (Projekt → Letzte Projekte), beim Start wird das letzte Projekt angeboten
 - Deutsche Oberfläche
 - Automatische Update-Prüfung auf OrkanSlicer-Releases abgeschaltet
+
+## Extra: Cadi, die KI in der App
+
+Cadi ist nach der Installation **ausgeschaltet**. Einschalten: App → Benutzeroberfläche → **Cadi (KI)**.
+
+**„Hey Cadi, mach das Teil 10 mm höher und bohr in die Mitte ein 5-mm-Loch.“**
+
+Cadi ist eine KI, die direkt auf dem Handy läuft – per Text oder Sprache, auf Wunsch komplett freihändig wie ein Telefonat.
+
+- **Modell ändern:** Größe (mm, %, Schichten, je Achse), Drehen, Verschieben, Spiegeln, Löcher mit Randabstand, Tiefe und Seite, Lochreihen, Abschneiden, Aussparungen, Strecken
+- **Farben:** einzelne Schichten („letzte Schicht rot“) oder eine Seite („färbe nur diese Seite“) – nutzt die geladenen Filamentplätze
+- **Modell erkennen:** misst Form, Öffnungen und Überhänge; mit Gemini erkennt sie das Teil auch am Bild
+- **Eigene Modelle:** baut Teile nach Beschreibung aus mehreren Formen und zeigt vorher ein Bild
+- **Blender:** baut über die Blender-App runde Kanten, Text und freie Formen ([Add-on](https://raw.githubusercontent.com/illldisposer/CADslicebuilder/native/blender/cadi_blender.py) in Blender installieren, Zugangscode in Cadi → Einstellungen eintragen)
+- **Recherche:** sucht fehlende Maße und nennt die Quelle
+- **Einstellungen:** „Düse auf 245 Grad“, „erste Schicht 5 Grad heißer“, „Brim aus“, „Füllung 20 %“ – mit Vorschau alt → neu und Warnung, wenn der Wert nicht zum Filament passt (Grenzen: 350 °C Düse, 110 °C Bett)
+- **Menüs öffnen:** „Öffne die Druckereinstellungen“, „Zeig mir die Filament-Temperatur“
+- **Druckfehler:** kennt Ursachen und passende Einstellungen für Fäden, Verzug, Elefantenfuß, Haftung, Brücken u. v. m.
+- **Gespräch:** antwortet mit Stimme, versteht „ja“/„nein“, macht auch Smalltalk
+- **„Hey Cadi“** startet sie, solange die App offen ist (extra einschalten)
+- Jede Änderung erst nach Bestätigung, ein Tipp auf Rückgängig nimmt sie zurück
+- Offline: klare Befehle sofort; für freie Sätze einmalig ein Sprachmodell laden (empfohlen Qwen3 4B, ca. 2,5 GB). Am besten versteht Cadi mit Gemini (online, eigener Schlüssel)
+
+Öffnen: Ist Cadi eingeschaltet, unten im Hauptmenü → **Cadi**. Reiter **Modell**: GGUF-Modelle von Hugging Face laden oder eigene Datei wählen (llama.cpp), optional online mit Gemini. Für Sprache ohne Internet das deutsche Offline-Sprachpaket von Google installieren.
 
 ## Build
 

@@ -62,6 +62,7 @@ import ru.ytkab0bp.slicebeam.launchAppActivityResult
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.SetupActivity
 import ru.ytkab0bp.slicebeam.SliceBeam
+import ru.ytkab0bp.slicebeam.ai.CadiSwitch
 import ru.ytkab0bp.slicebeam.components.ColorChooserDialog
 import ru.ytkab0bp.slicebeam.events.BeamServerDataUpdatedEvent
 import ru.ytkab0bp.slicebeam.events.CloudUserInfoUpdatedEvent
@@ -138,6 +139,8 @@ class SettingsFragment : Fragment() {
                             onAbout = { startSetup(SetupActivity.EXTRA_ABOUT) },
                             onBoosty = { startSetup(SetupActivity.EXTRA_BOOSTY_ONLY) },
                             onReset = ::confirmReset,
+                            cadiState = ctx.getString(if (CadiSwitch.enabled) R.string.SettingsCadiOn else R.string.SettingsCadiOff),
+                            onCadi = { CadiSwitch.set(!CadiSwitch.enabled) },
                         )
                         activeChoiceDialog?.let { dialog ->
                             SettingsChoiceDialog(dialog) { activeChoiceDialog = null }
@@ -471,6 +474,8 @@ internal fun SettingsContent(
     onAbout: () -> Unit,
     onBoosty: () -> Unit,
     onReset: () -> Unit,
+    cadiState: String = "",
+    onCadi: () -> Unit = {},
 ) {
     val configuration = LocalConfiguration.current
     val compactLayout = SettingsMenuLayoutPolicy.usesCompactLayout(
@@ -575,6 +580,13 @@ internal fun SettingsContent(
                         description = stringResource(R.string.SettingsInterfaceTextSizeDescription),
                         value = uiTextScale,
                         onClick = onUiTextScale,
+                        compactLayout = compactLayout,
+                    )
+                    SettingsRow(
+                        R.string.ModelMenuAiCommand,
+                        description = stringResource(R.string.SettingsCadiDescription),
+                        value = cadiState,
+                        onClick = onCadi,
                         compactLayout = compactLayout,
                     )
                 }

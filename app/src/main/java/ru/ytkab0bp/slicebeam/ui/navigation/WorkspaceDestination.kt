@@ -3,6 +3,7 @@ package ru.ytkab0bp.slicebeam.ui.navigation
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import ru.ytkab0bp.slicebeam.R
+import ru.ytkab0bp.slicebeam.ai.CadiSwitch
 
 /** Stable destinations for the model workspace and its adaptive navigation. */
 internal enum class WorkspaceDestination(
@@ -23,6 +24,7 @@ internal enum class WorkspaceDestination(
 
     companion object {
         /** Camera presets stay on the view cube; projection and gesture settings live under App. */
-        val visibleNavigationDestinations: List<WorkspaceDestination> = values().filterNot { it == CAMERA }
+        val visibleNavigationDestinations: List<WorkspaceDestination>
+            get() = values().filterNot { it == CAMERA || (it == CADI && !CadiSwitch.enabled) }
     }
 }
