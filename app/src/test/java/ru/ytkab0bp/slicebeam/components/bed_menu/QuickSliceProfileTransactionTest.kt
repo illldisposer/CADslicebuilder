@@ -15,7 +15,7 @@ class QuickSliceProfileTransactionTest {
         TemporaryProjectSettings.activate(ThreeMfProjectSettings("project.3mf", mapOf("layer_height" to "0.2"), emptyList(), emptyMap()))
         try {
             val result = QuickSliceProfileTransaction.apply(config,
-                QuickSliceProfileTransaction.Values("0.24", "35", supports = true, brim = false),
+                QuickSliceProfileTransaction.Values("0.24", "35", supports = true, brim = true, brimWidth = "10"),
             ) { error("Temporary project must never be persisted") }
             assertEquals(QuickSliceProfileTransaction.Result.SAVED, result)
             assertEquals(before, config.serialize())
@@ -24,6 +24,7 @@ class QuickSliceProfileTransactionTest {
             assertEquals("0.24", effective["layer_height"])
             assertEquals("35%", effective["sparse_infill_density"])
             assertEquals("1", effective["enable_support"])
+            assertEquals("10", effective["brim_width"])
         } finally { TemporaryProjectSettings.clear() }
     }
     @Test
@@ -33,7 +34,7 @@ class QuickSliceProfileTransactionTest {
 
         val result = QuickSliceProfileTransaction.apply(
             config,
-            QuickSliceProfileTransaction.Values("0.16", "22", supports = true, brim = true),
+            QuickSliceProfileTransaction.Values("0.16", "22", supports = true, brim = true, brimWidth = "10"),
         ) {
             savedText = config.serialize()
             true
@@ -46,7 +47,7 @@ class QuickSliceProfileTransactionTest {
         assertEquals("0.16", quick?.get("layer_height"))
         assertEquals("22%", quick?.get("fill_density"))
         assertEquals("1", quick?.get("support_material"))
-        assertEquals("5", quick?.get("brim_width"))
+        assertEquals("10", quick?.get("brim_width"))
         assertEquals("outer_only", quick?.get("brim_type"))
     }
 

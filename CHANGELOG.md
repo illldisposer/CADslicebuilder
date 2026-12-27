@@ -1,5 +1,10 @@
 # Changelog
 
+## CADslicebuilder 1.6.4-beta – 2026-12-27
+
+- Schnell slicen: Die Brim-Breite ist jetzt ein Feld und übernimmt den Wert aus dem Druckprofil. Bisher schrieb der Haken immer fest 5 mm.
+- Schnell slicen: Die Schichthöhe im Feld gilt immer. Bisher ersetzte die Qualitätsstufe sie unsichtbar, wenn das Feld unverändert war („Fein“ druckte mit 0,12 mm, obwohl 0,2 dort stand). Eine Qualitätsstufe trägt ihre Schichthöhe jetzt sichtbar ins Feld ein.
+
 ## CADslicebuilder 1.6.3-beta – 2026-12-24
 
 - Centauri Carbon 2, Senden: Manche Dateien scheiterten immer mit Code 9004 (Prüfsumme), obwohl der Drucker alle Bytes bekommen hatte (`offset` = Dateigröße). Gemeinsam war ihnen, dass ein 1-MiB-Teil mit Leerzeichen oder Zeilenumbruch begann. Die App setzt jetzt vor dem Senden bei Bedarf eine kurze Kommentarzeile (`; pad xxx`) hinter das Vorschaubild, sodass jeder Teil mit einem normalen Zeichen beginnt. Am Druck ändert das nichts.

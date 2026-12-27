@@ -61,8 +61,8 @@ object QuickSliceDialog {
             qualityOptions = qualityOptions,
             selectedPrinter = printerNames.indexOf(presets["printer"]).coerceAtLeast(0),
             selectedFilament = filamentNames.indexOf(presets["filament"]).coerceAtLeast(0),
-            selectedQuality = 1.coerceAtMost((qualityOptions.size - 1).coerceAtLeast(0)),
-            originalLayerHeight = originalLayerHeight,
+            selectedQuality = QuickSliceProfileValues.qualityIndexFor(originalLayerHeight)
+                .coerceAtMost((qualityOptions.size - 1).coerceAtLeast(0)),
             layerHeight = originalLayerHeight,
             infill = currentPrint?.get("fill_density")?.replace("%", "") ?: "15",
             supports = currentPrint?.get("support_material") == "1",
@@ -70,6 +70,8 @@ object QuickSliceDialog {
             // a profile set to "Kein Brim" with a leftover width was switched back to outer_only.
             brim = currentPrint?.get("brim_type") != "no_brim" &&
                 (currentPrint?.get("brim_width")?.toDoubleOrNull() ?: 0.0) > 0.0,
+            brimWidth = currentPrint?.get("brim_width")?.takeIf { (it.toDoubleOrNull() ?: 0.0) > 0.0 }
+                ?: QuickSliceProfileValues.DEFAULT_BRIM_WIDTH,
         )
         fragment.showWorkspaceComposeDialog { dismiss ->
             QuickSliceDialogContent(
@@ -92,6 +94,7 @@ object QuickSliceDialog {
                             infillPercent = settings.infillPercent,
                             supports = settings.supports,
                             brim = settings.brim,
+                            brimWidth = settings.brimWidth,
                         ),
                         SliceBeam::saveConfig,
                     )) {
@@ -123,11 +126,11 @@ internal data class QuickSliceDialogOptions(
     val selectedPrinter: Int,
     val selectedFilament: Int,
     val selectedQuality: Int,
-    val originalLayerHeight: String,
     val layerHeight: String,
     val infill: String,
     val supports: Boolean,
     val brim: Boolean,
+    val brimWidth: String = QuickSliceProfileValues.DEFAULT_BRIM_WIDTH,
 )
 
 @Composable
@@ -143,8 +146,10 @@ internal fun QuickSliceDialogContent(
     var infill by remember(options) { mutableStateOf(options.infill) }
     var supports by remember(options) { mutableStateOf(options.supports) }
     var brim by remember(options) { mutableStateOf(options.brim) }
+    var brimWidth by remember(options) { mutableStateOf(options.brimWidth) }
     var invalidLayerHeight by remember(options) { mutableStateOf(false) }
     var invalidInfill by remember(options) { mutableStateOf(false) }
+    var invalidBrimWidth by remember(options) { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -160,7 +165,12 @@ internal fun QuickSliceDialogContent(
                 selectedQuality = selectedQuality,
                 onPrinterSelected = { selectedPrinter = it },
                 onFilamentSelected = { selectedFilament = it },
-                onQualitySelected = { selectedQuality = it },
+                onQualitySelected = {
+                    // The field always shows the height that is sliced, so a preset fills it in visibly.
+                    selectedQuality = it
+                    layerHeight = QuickSliceProfileValues.layerHeightFor(it)
+                    invalidLayerHeight = false
+                },
                 layerHeight = layerHeight,
                 onLayerHeightChanged = { layerHeight = it; invalidLayerHeight = false },
                 infill = infill,
@@ -168,9 +178,12 @@ internal fun QuickSliceDialogContent(
                 supports = supports,
                 onSupportsChanged = { supports = it },
                 brim = brim,
-                onBrimChanged = { brim = it },
+                onBrimChanged = { brim = it; invalidBrimWidth = false },
+                brimWidth = brimWidth,
+                onBrimWidthChanged = { brimWidth = it; invalidBrimWidth = false },
                 invalidLayerHeight = invalidLayerHeight,
                 invalidInfill = invalidInfill,
+                invalidBrimWidth = invalidBrimWidth,
             )
         },
         confirmButton = {
@@ -178,14 +191,15 @@ internal fun QuickSliceDialogContent(
                 onClick = {
                     val result = QuickSliceProfileValues.resolve(
                         qualityIndex = selectedQuality,
-                        originalLayerHeight = options.originalLayerHeight,
                         enteredLayerHeight = layerHeight,
                         enteredInfill = infill,
                         supports = supports,
                         brim = brim,
+                        enteredBrimWidth = brimWidth,
                     )
                     invalidLayerHeight = result.invalidLayerHeight
                     invalidInfill = result.invalidInfill
+                    invalidBrimWidth = result.invalidBrimWidth
                     result.settings?.let { onStart(selectedPrinter, selectedFilament, it) }
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
@@ -219,8 +233,11 @@ private fun QuickSliceContent(
     onSupportsChanged: (Boolean) -> Unit,
     brim: Boolean,
     onBrimChanged: (Boolean) -> Unit,
+    brimWidth: String,
+    onBrimWidthChanged: (String) -> Unit,
     invalidLayerHeight: Boolean,
     invalidInfill: Boolean,
+    invalidBrimWidth: Boolean,
 ) {
     val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.76f
     Column(
@@ -264,6 +281,16 @@ private fun QuickSliceContent(
         )
         QuickSliceToggle(stringResource(R.string.QuickSliceSupport), supports, onSupportsChanged)
         QuickSliceToggle(stringResource(R.string.QuickSliceBrim), brim, onBrimChanged)
+        if (brim) OutlinedTextField(
+            value = brimWidth,
+            onValueChange = onBrimWidthChanged,
+            modifier = Modifier.fillMaxWidth().testTag("quick-slice-brim-width"),
+            label = { Text(stringResource(R.string.QuickSliceBrimWidth)) },
+            supportingText = if (invalidBrimWidth) ({ Text(stringResource(R.string.QuickSliceInvalidBrimWidth)) }) else null,
+            isError = invalidBrimWidth,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
     }
 }
 
@@ -284,47 +311,59 @@ internal data class QuickSliceProfileSettings(
     val infillPercent: String,
     val supports: Boolean,
     val brim: Boolean,
+    val brimWidth: String = QuickSliceProfileValues.DEFAULT_BRIM_WIDTH,
 )
 
 internal data class QuickSliceProfileResolution(
     val settings: QuickSliceProfileSettings?,
     val invalidLayerHeight: Boolean,
     val invalidInfill: Boolean,
+    val invalidBrimWidth: Boolean,
 )
 
 /** Pure validation keeps quick-slice UI values safe before they are written into Orca profiles. */
 internal object QuickSliceProfileValues {
+    const val DEFAULT_BRIM_WIDTH = "5"
+
+    fun layerHeightFor(qualityIndex: Int): String = when (qualityIndex) {
+        0 -> "0.28"
+        2 -> "0.12"
+        else -> "0.20"
+    }
+
+    fun qualityIndexFor(layerHeight: String): Int {
+        val height = layerHeight.trim().replace(',', '.').toBigDecimalOrNull() ?: return 1
+        return (0..2).firstOrNull { layerHeightFor(it).toBigDecimal().compareTo(height) == 0 } ?: 1
+    }
+
     fun resolve(
         qualityIndex: Int,
-        originalLayerHeight: String,
         enteredLayerHeight: String,
         enteredInfill: String,
         supports: Boolean,
         brim: Boolean,
+        enteredBrimWidth: String = DEFAULT_BRIM_WIDTH,
     ): QuickSliceProfileResolution {
-        val qualityDefault = when (qualityIndex) {
-            0 -> "0.28"
-            2 -> "0.12"
-            else -> "0.20"
-        }
         val enteredLayer = enteredLayerHeight.trim().replace(',', '.')
-        val original = originalLayerHeight.trim().replace(',', '.').toBigDecimalOrNull()
-        val enteredLayerNumber = enteredLayer.toBigDecimalOrNull()
-        val useQualityDefault = enteredLayer.isEmpty() ||
-            (original != null && enteredLayerNumber != null && original.compareTo(enteredLayerNumber) == 0)
-        val layer = if (useQualityDefault) qualityDefault else enteredLayerNumber?.takeIf { it.signum() > 0 }?.canonical()
+        val layer = if (enteredLayer.isEmpty()) layerHeightFor(qualityIndex)
+            else enteredLayer.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }?.canonical()
         val rawInfill = enteredInfill.trim().replace(',', '.').ifEmpty { "15" }
         val infillNumber = rawInfill.toBigDecimalOrNull()
         val infill = infillNumber?.takeIf { it >= BigDecimal.ZERO && it <= BigDecimal("100") }?.canonical()
         val invalidLayer = layer == null
         val invalidInfill = infill == null
-        val settings = if (invalidLayer || invalidInfill) null else QuickSliceProfileSettings(
+        // The width only counts while the brim is on, so a hidden field can never block slicing.
+        val brimWidth = if (!brim) DEFAULT_BRIM_WIDTH else enteredBrimWidth.trim().replace(',', '.')
+            .ifEmpty { DEFAULT_BRIM_WIDTH }.toBigDecimalOrNull()?.takeIf { it.signum() > 0 && it <= BigDecimal("100") }?.canonical()
+        val invalidBrimWidth = brimWidth == null
+        val settings = if (invalidLayer || invalidInfill || invalidBrimWidth) null else QuickSliceProfileSettings(
             layerHeight = layer!!,
             infillPercent = infill!!,
             supports = supports,
             brim = brim,
+            brimWidth = brimWidth!!,
         )
-        return QuickSliceProfileResolution(settings, invalidLayer, invalidInfill)
+        return QuickSliceProfileResolution(settings, invalidLayer, invalidInfill, invalidBrimWidth)
     }
 
     private fun BigDecimal.canonical(): String = stripTrailingZeros().toPlainString()

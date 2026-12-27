@@ -33,7 +33,6 @@ class QuickSliceDialogDeviceTest {
         selectedPrinter = 0,
         selectedFilament = 0,
         selectedQuality = 1,
-        originalLayerHeight = "0.20",
         layerHeight = "0.20",
         infill = "15",
         supports = true,

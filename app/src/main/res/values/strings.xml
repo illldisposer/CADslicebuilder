@@ -1201,7 +1201,9 @@
     <string name="QuickSliceLayerHeight">Layer height (mm)</string>
     <string name="QuickSliceInfill">Infill (%)</string>
     <string name="QuickSliceSupport">Generate support</string>
-    <string name="QuickSliceBrim">Add brim (5 mm)</string>
+    <string name="QuickSliceBrim">Add brim</string>
+    <string name="QuickSliceBrimWidth">Brim width (mm)</string>
+    <string name="QuickSliceInvalidBrimWidth">Enter a width above 0 and up to 100 mm.</string>
     <string name="QuickSliceStart">Slice</string>
     <string name="QuickSliceInvalidLayerHeight">Enter a layer height greater than 0 mm.</string>
     <string name="QuickSliceInvalidInfill">Enter an infill value from 0 to 100 percent.</string>

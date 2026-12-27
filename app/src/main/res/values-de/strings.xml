@@ -1185,7 +1185,9 @@
     <string name="QuickSliceLayerHeight">Schichthöhe (mm)</string>
     <string name="QuickSliceInfill">Füllung (%)</string>
     <string name="QuickSliceSupport">Stützen erzeugen</string>
-    <string name="QuickSliceBrim">Brim hinzufügen (5 mm)</string>
+    <string name="QuickSliceBrim">Brim hinzufügen</string>
+    <string name="QuickSliceBrimWidth">Brim-Breite (mm)</string>
+    <string name="QuickSliceInvalidBrimWidth">Gib eine Breite größer als 0 bis 100 mm ein.</string>
     <string name="QuickSliceStart">Slicen</string>
     <string name="QuickSliceInvalidLayerHeight">Gib eine Schichthöhe größer als 0 mm ein.</string>
     <string name="QuickSliceInvalidInfill">Gib eine Füllung zwischen 0 und 100 Prozent ein.</string>
