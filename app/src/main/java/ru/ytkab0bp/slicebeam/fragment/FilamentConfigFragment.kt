@@ -28,15 +28,16 @@ class FilamentConfigFragment : ProfileListFragment() {
         }
         val config = SliceBeam.requireConfig()
         val currentTitle = config.presets?.get("filament")
-        if (!currentTitle.isNullOrBlank()) {
-            for (slot in Prefs.getStoredFilamentSlots().indices) {
-                if (SlotFilamentProfiles.titleFor(slot, null) == null) SlotFilamentProfiles.assign(slot, currentTitle)
+        val previousSlot = SlotFilamentProfiles.selectedSlot
+        if (index != previousSlot) {
+            if (!currentTitle.isNullOrBlank()) SlotFilamentProfiles.assign(previousSlot, currentTitle)
+            val target = SlotFilamentProfiles.profileForSlot(config, index, currentTitle)?.title
+            SlotFilamentProfiles.select(index)
+            if (!target.isNullOrBlank() && target != currentTitle &&
+                !SliceBeam.applyProfileSelection(filament = target)) {
+                SlotFilamentProfiles.select(previousSlot)
+                return
             }
-        }
-        SlotFilamentProfiles.select(index)
-        val target = SlotFilamentProfiles.titleFor(index, currentTitle)
-        if (!target.isNullOrBlank() && target != currentTitle && config.findFilament(target) != null) {
-            if (!SliceBeam.applyProfileSelection(filament = target)) return
         }
         onResetConfig()
         setProfileDropdownTitle(getCurrentConfig()?.title)

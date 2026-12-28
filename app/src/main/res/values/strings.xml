@@ -1223,6 +1223,7 @@
     <string name="SliceSummaryTimeValue">%1$s\n%2$s</string>
     <string name="SliceSummaryWeightValue">%1$s\n%2$s g</string>
     <string name="SliceSummaryLengthValue">%1$s\n%2$s m</string>
+    <string name="SliceSummaryTemperatures">Print start: bed %1$s °C · nozzle %2$s °C</string>
     <string name="SliceSummaryLayersValue">%1$s\n%2$d</string>
     <string name="SliceSummaryCostValue">%1$s\n%2$s €</string>
     <string name="SliceSummaryUnavailableValue">%1$s\n–</string>

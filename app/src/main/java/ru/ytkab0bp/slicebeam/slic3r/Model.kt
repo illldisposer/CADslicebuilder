@@ -537,6 +537,11 @@ open class Model private constructor(@JvmField var pointer: Long) {
         if (!hasObject(i)) 0 else Native.model_paint_max_filament(pointer, i)
 
     /** Highest 1-based tool referenced by the model's base assignments or painted facets. */
+    /** Zero-based tools that really print something, in ascending order. */
+    open val usedTools: IntArray
+        get() = (0 until objectsCount).flatMap { getUsedFilaments(it).toList() }
+            .map { it - 1 }.distinct().sorted().toIntArray()
+
     open val requiredFilamentCount: Int
         get() {
             var count = 1

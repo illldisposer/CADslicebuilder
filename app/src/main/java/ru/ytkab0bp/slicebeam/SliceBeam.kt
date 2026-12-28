@@ -217,6 +217,14 @@ open class SliceBeam : Application() {
             if (!applied) return false
             if (!TemporaryProjectSettings.active && !ensurePrinterScopedProcess()) return false
             if (previousPrinter != presets["printer"]) TemporaryProjectSettings.physicalPrinterChanged()
+            // The active filament preset always belongs to the selected slot.
+            if (!TemporaryProjectSettings.active && (filament != null || previousFilament != presets["filament"]) &&
+                !Prefs.isMmuSyncedPrinter(presets["printer"])) {
+                presets["filament"]?.let { title ->
+                    ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles.bindSelected(
+                        title, ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles.materialOf(config.findFilament(title)))
+                }
+            }
             projectProcess?.let { TemporaryProjectSettings.useProfile(ConfigObject.PROFILE_LIST_PRINT, it) }
             projectFilament?.let { TemporaryProjectSettings.useProfile(ConfigObject.PROFILE_LIST_FILAMENT, it) }
 
@@ -396,7 +404,8 @@ open class SliceBeam : Application() {
 
         /** Build a slice config whose synced ACE vectors contain only tools used by this model. */
         @JvmStatic
-        fun buildCurrentConfigObject(activeFilamentCount: Int): ConfigObject {
+        @JvmOverloads
+        fun buildCurrentConfigObject(activeFilamentCount: Int, usedTools: IntArray? = null): ConfigObject {
             val current = requireConfig()
             val singleObject = ConfigObject()
             val printer = current.findPrinter(current.presets!!["printer"])
@@ -412,7 +421,7 @@ open class SliceBeam : Application() {
 
             if (!TemporaryProjectSettings.importsFilamentSettings) {
                 ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles.applyTo(
-                    singleObject, current, current.presets!!["filament"], activeFilamentCount,
+                    singleObject, current, current.presets!!["filament"], activeFilamentCount, usedTools,
                 )
             }
 
@@ -508,7 +517,7 @@ open class SliceBeam : Application() {
             val config = if (model == null) {
                 buildCurrentConfigObject()
             } else {
-                buildCurrentConfigObject(model.requiredFilamentCount)
+                buildCurrentConfigObject(model.requiredFilamentCount, model.usedTools)
             }
             if (includePreviewThumbnail) {
                 config.put("thumbnails", "320x320/PNG")

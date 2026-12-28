@@ -241,10 +241,21 @@ private class SliceInfoWorkspaceController(private val bed: BedFragment, private
                 layers,
             ),
             costSummary = costSummary,
+            temperatureSummary = temperatureSummary(),
             totalSummary = formatComplex(totalWeight, totalLength, totalEstimatedTime(viewer)),
             roles = roles,
             segmentValues = segmentValues,
         )
+    }
+
+    /** Read from the finished file, so it shows what the printer will really heat to. */
+    private fun temperatureSummary(): String {
+        val start = runCatching {
+            BedFragment.tempGCodePath.bufferedReader().useLines { GCodeStartTemperatures.read(it) }
+        }.getOrNull() ?: return ""
+        val app = SliceBeam.requireInstance()
+        return app.getString(R.string.SliceSummaryTemperatures,
+            start.bed?.toString() ?: "–", start.nozzle?.toString() ?: "–")
     }
 
     private fun totalEstimatedTime(viewer: GCodeViewer): Float =
@@ -380,6 +391,7 @@ private data class SliceInfoUiState(
     val lengthSummary: String = "",
     val layersSummary: String = "",
     val costSummary: String = "",
+    val temperatureSummary: String = "",
     val totalSummary: String = "",
     val roles: List<SliceRoleSummary> = emptyList(),
     val segmentValues: FloatArray = floatArrayOf(0f, 1f),
@@ -473,6 +485,14 @@ private fun SliceInfoContent(
                 SliceSummaryCell(state.costSummary, Modifier.weight(1f))
                 Spacer(Modifier.weight(1f))
             }
+            if (state.temperatureSummary.isNotEmpty()) Text(
+                text = state.temperatureSummary,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("slice-info-temperatures"),
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center,
+            )
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Spacer(Modifier.height(4.dp))

@@ -1,5 +1,13 @@
 # Changelog
 
+## CADslicebuilder 1.6.9-beta – 2026-12-28
+
+- **Fix: falsche Temperaturen bei mehreren Slots.** Ein Teil auf „T2 ABS“ konnte mit den PLA-Werten von T0 starten (Bett 60, Düse 210 °C). Jetzt gilt immer das Profil des Slots, mit dem das Teil gedruckt wird.
+- Fix: Beim Umschalten zwischen T0, T1 und T2 erscheint das Profil dieses Slots. Vorher bekamen alle Slots dasselbe Profil.
+- Wählst du für einen Slot ein Profil mit anderem Material, wird der Slot passend umbenannt.
+- Vor dem Slicen zeigt die App immer Bett- und Düsentemperatur des gewählten Slots.
+- Druckinfo: neue Zeile „Druckstart“ mit Bett und Düse, gelesen aus der fertigen Druckdatei.
+
 ## CADslicebuilder 1.6.8-beta – 2026-12-27
 
 - **Updates direkt in der App:** Gibt es auf GitHub eine neue Version, meldet die App das beim Start. Herunterladen und Installieren gehen aus demselben Fenster. Von Hand: App → App-Informationen → „Nach Updates suchen“.

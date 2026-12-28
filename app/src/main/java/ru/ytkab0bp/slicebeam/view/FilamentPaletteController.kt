@@ -333,6 +333,7 @@ class FilamentPaletteController(private val onPaletteChanged: () -> Unit = {}) {
 
     private fun persistAndReload() {
         Prefs.setFilamentSlots(slots)
+        if (!TemporaryProjectSettings.active) SlotFilamentProfiles.followSlotMaterials()
         slots = Prefs.getFilamentSlots()
         paletteRevision++
         onPaletteChanged()

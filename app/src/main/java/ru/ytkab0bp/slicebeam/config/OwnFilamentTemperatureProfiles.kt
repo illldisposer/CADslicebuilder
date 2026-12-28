@@ -7,6 +7,10 @@ object OwnFilamentTemperatureProfiles {
         fun matches(profile: ConfigObject): Boolean = profile["filament_type"]?.trim()?.uppercase() == expected
         return profiles.firstOrNull { it.title == assignedTitle && matches(it) }
             ?: profiles.firstOrNull { it.title == currentTitle && matches(it) }
+            // Prefer the brand already in use, e.g. "Elegoo ABS" next to "Elegoo PLA".
+            ?: currentTitle?.substringBefore(' ')?.takeIf { it.isNotBlank() }?.let { brand ->
+                profiles.firstOrNull { it.title.orEmpty().startsWith("$brand ") && matches(it) }
+            }
             ?: profiles.firstOrNull(::matches)
     }
 

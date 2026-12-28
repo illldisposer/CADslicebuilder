@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.SliceBeam
 import ru.ytkab0bp.slicebeam.config.ConfigObject
+import ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles
 import ru.ytkab0bp.slicebeam.config.TemporaryProjectSettings
 import ru.ytkab0bp.slicebeam.fragment.BedFragment
 import java.math.BigDecimal
@@ -51,6 +52,10 @@ object QuickSliceDialog {
         val projectFilamentSummary = projectFilaments?.mapIndexed { index, slot ->
             "${index + 1}: ${slot.type.orEmpty()} #${"%06X".format(slot.color and 0xFFFFFF)}"
         }?.joinToString(" · ")
+        val modelSlot = if (projectFilaments != null) null
+            else fragment.glView?.renderer?.model?.usedTools?.singleOrNull()
+        val modelFilament = modelSlot?.let { SlotFilamentProfiles.profileForSlot(config, it, presets["filament"])?.title }
+            ?: presets["filament"]
         val qualityOptions = context.resources.getStringArray(R.array.QuickSliceQualities).toList()
         val currentPrint = SliceBeam.buildCurrentConfigObject()
         val originalLayerHeight = currentPrint?.get("layer_height") ?: "0.20"
@@ -60,7 +65,7 @@ object QuickSliceDialog {
             projectFilamentSummary = projectFilamentSummary,
             qualityOptions = qualityOptions,
             selectedPrinter = printerNames.indexOf(presets["printer"]).coerceAtLeast(0),
-            selectedFilament = filamentNames.indexOf(presets["filament"]).coerceAtLeast(0),
+            selectedFilament = filamentNames.indexOf(modelFilament).coerceAtLeast(0),
             selectedQuality = QuickSliceProfileValues.qualityIndexFor(originalLayerHeight)
                 .coerceAtMost((qualityOptions.size - 1).coerceAtLeast(0)),
             layerHeight = originalLayerHeight,
@@ -83,6 +88,7 @@ object QuickSliceDialog {
                     val temporary = TemporaryProjectSettings.active
                     val printer = selectedPrinterName.takeIf { !temporary || it != presets["printer"] }
                     val filament = selectedFilamentName.takeIf { !temporary || it != presets["filament"] }
+                    if (modelSlot != null) SlotFilamentProfiles.select(modelSlot)
                     if ((printer != null || filament != null) && !SliceBeam.applyProfileSelection(printer, filament)) {
                         Toast.makeText(context, R.string.ConfigSaveFailed, Toast.LENGTH_LONG).show()
                         return@onStart

@@ -80,10 +80,10 @@ object PreSliceFilamentDialog {
         val assignmentsMatch = PreSliceFilamentAssignments.allUseSameSlot(initialSlots)
         val usedTools = (0 until objectCount).flatMap { model?.getUsedFilaments(it)?.toList().orEmpty() }
             .distinct().sorted().map { it - 1 }.toIntArray()
-        val sliceTemperatures = runCatching {
-            val snapshot = SliceBeam.buildCurrentConfigObject(model?.requiredFilamentCount ?: -1)
+        fun temperatureRows(tools: IntArray): List<String> = runCatching {
+            val snapshot = SliceBeam.buildCurrentConfigObject((tools.maxOrNull() ?: 0) + 1, tools)
             val bedTemperatureKeys = BedSurfaceTemperaturePolicy.keysFor(snapshot["curr_bed_type"])
-            usedTools.map { tool ->
+            tools.map { tool ->
                 fun value(key: String): String {
                     val values = snapshot[key].orEmpty().split(',').map(String::trim)
                     return (values.getOrNull(tool) ?: values.lastOrNull()).orEmpty().ifBlank { "?" }
@@ -93,6 +93,8 @@ object PreSliceFilamentDialog {
                     value("nozzle_temperature_initial_layer"), value("nozzle_temperature"))
             }
         }.getOrDefault(emptyList())
+        val temperatureCache = HashMap<List<Int>, List<String>>()
+        val sliceTemperatures = temperatureRows(usedTools)
         val hasPartColors = usedTools.size > 1 ||
             (TemporaryProjectSettings.active && (model?.requiredFilamentCount ?: 1) > 1)
         val config = SliceBeam.CONFIG
@@ -146,7 +148,15 @@ object PreSliceFilamentDialog {
                         physicalGates = physicalGates,
                         colorMapping = colorMapping.value,
                         usedTools = usedTools,
-                        sliceTemperatures = sliceTemperatures,
+                        sliceTemperatures = run {
+                            val tools = when {
+                                preserveColors.value -> usedTools.toList()
+                                mapModelColors.value -> sourceColorMapping.value.distinct().sorted()
+                                useOneSlot.value -> listOf(allSlotIndex.intValue)
+                                else -> selectedSlots.value.distinct().sorted()
+                            }
+                            temperatureCache.getOrPut(tools) { temperatureRows(tools.toIntArray()) }
+                        },
                         onColorMappingChange = { colorMapping.value = it },
                         onePhysicalGate = onePhysicalGate.intValue,
                         onOnePhysicalGateChange = { onePhysicalGate.intValue = it },
@@ -340,10 +350,6 @@ private fun PreSliceFilamentContent(
 
         if (preserveColors) {
             Text(stringResource(R.string.PreSliceKeepModelColorsHelp), color = secondaryColor, fontSize = 13.sp)
-            if (sliceTemperatures.isNotEmpty()) {
-                Text(stringResource(R.string.PreSliceTemperatureHeading), color = primaryColor, fontSize = 13.sp)
-                sliceTemperatures.forEach { row -> Text(row, color = secondaryColor, fontSize = 13.sp) }
-            }
             if (physicalGates.isNotEmpty()) {
                 MmuAssignmentContent(printerTitle, colorMapping.size, physicalGates, slots, colorMapping,
                     usedTools = usedTools, showHelp = false, onMappingChange = onColorMappingChange)
@@ -445,6 +451,10 @@ private fun PreSliceFilamentContent(
                     showRadio = false,
                 )
             }
+        }
+        if (sliceTemperatures.isNotEmpty()) {
+            Text(stringResource(R.string.PreSliceTemperatureHeading), color = primaryColor, fontSize = 13.sp)
+            sliceTemperatures.forEach { row -> Text(row, color = primaryColor, fontSize = 15.sp) }
         }
         onEditTemperatures?.let { editTemperatures ->
             TextButton(onClick = editTemperatures, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {

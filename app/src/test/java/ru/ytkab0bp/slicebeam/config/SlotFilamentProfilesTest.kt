@@ -127,4 +127,25 @@ class SlotFilamentProfilesTest {
         assertEquals("1,1", target["enable_pressure_advance"])
         assertEquals("#112233;#AABBCC", target["filament_colour"])
     }
+
+    private fun profile(title: String, material: String) = ConfigObject(title).apply { put("filament_type", material) }
+
+    @Test fun slotWithoutMatchingProfileTakesOneOfItsOwnMaterial() {
+        val pla = profile("Elegoo PLA", "PLA")
+        val asa = profile("Elegoo ASA", "ASA")
+        val generic = profile("Generic ABS", "ABS")
+        val abs = profile("Elegoo ABS", "ABS")
+        val all = listOf(generic, pla, asa, abs)
+        // Every slot once stored the profile that happened to be active.
+        assertEquals(abs, SlotFilamentProfiles.resolveProfile(all, asa.title, asa.title, "ABS", visible = false))
+        assertEquals(generic, SlotFilamentProfiles.resolveProfile(all, generic.title, pla.title, "ABS", visible = false))
+        assertEquals(asa, SlotFilamentProfiles.resolveProfile(all, asa.title, asa.title, "PLA", visible = true))
+    }
+
+    @Test fun selectedSlotIsFoundFromTheActiveProfile() {
+        val slots = listOf(FilamentSlot(1, "PLA"), FilamentSlot(2, "PETG"), FilamentSlot(3, "ABS"))
+        assertEquals(2, SlotFilamentProfiles.inferSelectedSlot(slots, listOf("Elegoo ASA", "Elegoo ASA", "Elegoo ABS"), "Elegoo ABS", "ABS"))
+        assertEquals(0, SlotFilamentProfiles.inferSelectedSlot(slots, listOf(null, null, null), "Elegoo PLA", "PLA"))
+        assertEquals(0, SlotFilamentProfiles.inferSelectedSlot(slots, listOf(null, null, null), "Elegoo ASA", "ASA"))
+    }
 }
