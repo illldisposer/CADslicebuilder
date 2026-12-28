@@ -943,7 +943,7 @@
     <string name="MenuTransformMirrorZ">Spiegel Z</string>
     <string name="MenuModifiers">Modifikatoren</string>
     <string name="MenuSlice">Slicen</string>
-    <string name="MenuSliceCurrentSettings">Manuell slicen</string>
+    <string name="ManualSliceTitle">Manuell slicen</string>
     <string name="MenuSliceInfo">Druckinfo</string>
     <string name="MenuSliceInfoSecond">s.</string>
     <string name="MenuSliceInfoMinute">Min.</string>

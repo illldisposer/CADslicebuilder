@@ -953,7 +953,7 @@
     <string name="MenuTransformMirrorZ">Mirror Z</string>
     <string name="MenuModifiers">Modifiers</string>
     <string name="MenuSlice">Slice</string>
-    <string name="MenuSliceCurrentSettings">Manual slice</string>
+    <string name="ManualSliceTitle">Manual slice</string>
     <string name="MenuSliceInfo">Print\ninfo</string>
     <string name="MenuSliceInfoSecond">s.</string>
     <string name="MenuSliceInfoMinute">min.</string>

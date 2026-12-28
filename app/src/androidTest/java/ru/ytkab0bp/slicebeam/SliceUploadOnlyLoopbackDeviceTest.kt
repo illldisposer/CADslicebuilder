@@ -154,7 +154,7 @@ class SliceUploadOnlyLoopbackDeviceTest {
             assertEquals("Model load failure: ${loadFailure.get()}", 1, requireNotNull(loadedModel.get()).objectsCount)
 
             compose.onNodeWithContentDescription(activity.getString(R.string.MenuSlice)).assertIsDisplayed().performClick()
-            compose.onNodeWithText(activity.getString(R.string.MenuSliceCurrentSettings)).assertIsDisplayed().performClick()
+            compose.onNodeWithText(activity.getString(R.string.QuickSliceTitle)).assertIsDisplayed().performClick()
             compose.onNodeWithTag("pre-slice-confirm").assertIsDisplayed().performClick()
             val mismatchContinue = compose.onAllNodesWithText(activity.getString(R.string.PreSliceMaterialMismatchContinue))
             if (mismatchContinue.fetchSemanticsNodes().isNotEmpty()) mismatchContinue.get(0).performClick()

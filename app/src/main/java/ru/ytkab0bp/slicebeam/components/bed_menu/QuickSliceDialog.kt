@@ -159,7 +159,7 @@ internal fun QuickSliceDialogContent(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.QuickSliceTitle)) },
+        title = { Text(stringResource(R.string.ManualSliceTitle)) },
         text = {
             QuickSliceContent(
                 printerNames = options.printerNames,

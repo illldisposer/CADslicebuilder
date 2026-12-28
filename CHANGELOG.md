@@ -1,5 +1,9 @@
 # Changelog
 
+## CADslicebuilder 1.6.10-beta – 2026-12-29
+
+- **Fix: „Schnell slicen“ und „Manuell slicen“ waren vertauscht.** „Schnell slicen“ nimmt jetzt die aktuellen Einstellungen, „Manuell slicen“ fragt vorher Drucker, Filament, Qualität, Füllung, Stützen und Brim ab.
+
 ## CADslicebuilder 1.6.9-beta – 2026-12-28
 
 - **Fix: falsche Temperaturen bei mehreren Slots.** Ein Teil auf „T2 ABS“ konnte mit den PLA-Werten von T0 starten (Bett 60, Düse 210 °C). Jetzt gilt immer das Profil des Slots, mit dem das Teil gedruckt wird.

@@ -26,14 +26,15 @@ object SliceMenuItems {
     }
 
     internal fun createBeforeSlice(fragment: BedFragment, hasModel: Boolean): List<BedComposeMenuAction> = listOf(
-        BedComposeMenuAction(R.string.QuickSliceTitle, R.drawable.magic_wand_outline_28, { view ->
-            QuickSliceDialog.show(fragment, view)
+        // Quick slices with the current settings, manual asks for them first.
+        BedComposeMenuAction(R.string.QuickSliceTitle, R.drawable.magic_wand_outline_28, {
+            fragment.startSlicing()
         }, enabled = hasModel),
         BedComposeMenuAction(R.string.SmartSliceTitle, R.drawable.sparkle_28, {
             SmartSliceDialog.show(fragment)
         }, enabled = hasModel),
-        BedComposeMenuAction(R.string.MenuSliceCurrentSettings, R.drawable.sliders_outline_28, {
-            fragment.startSlicing()
+        BedComposeMenuAction(R.string.ManualSliceTitle, R.drawable.sliders_outline_28, { view ->
+            QuickSliceDialog.show(fragment, view)
         }, enabled = hasModel),
     )
 
