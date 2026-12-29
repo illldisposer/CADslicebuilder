@@ -10,6 +10,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.core.content.FileProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,6 +18,8 @@ import org.json.JSONObject
 import ru.ytkab0bp.slicebeam.BuildConfig
 import ru.ytkab0bp.slicebeam.R
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
@@ -33,10 +36,23 @@ object GitHubUpdater {
     private const val PREFS = "github_updater"
     private const val KEY_DOWNLOAD_ID = "cad_download_id"
     private const val KEY_DOWNLOAD_VERSION = "cad_download_version"
+    /** Version whose APK this app put together itself instead of Android's download service. */
+    private const val KEY_BUILT_VERSION = "cad_built_version"
+    private const val MAP_SUFFIX = ".map"
+    private const val MAX_MAP_BYTES = 40 * 1024 * 1024
     private const val POLL_MS = 700L
     private const val TAG = "GitHubUpdater"
 
-    internal data class Release(val version: String, val url: String, val bytes: Long)
+    /** [mapUrl] leads to the list of blocks for a partial download; [plan] is what this phone still lacks. */
+    internal data class Release(
+        val version: String,
+        val url: String,
+        val bytes: Long,
+        val mapUrl: String? = null,
+        val plan: ApkDelta.Plan? = null,
+    ) {
+        val downloadBytes: Long get() = plan?.downloadBytes ?: bytes
+    }
 
     internal sealed interface State {
         data object Hidden : State
@@ -53,7 +69,10 @@ object GitHubUpdater {
     private val main by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { Handler(Looper.getMainLooper()) }
     private val checkInProgress = AtomicBoolean(false)
     private val pollInProgress = AtomicBoolean(false)
+    private val buildInProgress = AtomicBoolean(false)
     private var checkedThisStart = false
+    /** A partial update that did not fit is not offered again; the whole file is. */
+    @Volatile private var partialFailedFor: String? = null
 
     /** Once per app start, silent unless there is something new. */
     fun checkAtAppStart(context: Context) {
@@ -86,14 +105,20 @@ object GitHubUpdater {
                 } finally {
                     connection.disconnect()
                 }
-                val release = parseRelease(json)
-                if (release == null || compareVersions(release.version, BuildConfig.VERSION_NAME) <= 0) {
+                val found = parseRelease(json)
+                if (found == null || compareVersions(found.version, BuildConfig.VERSION_NAME) <= 0) {
                     forgetDownload(context)
                     post(status, context.getString(R.string.UpdateNone, BuildConfig.VERSION_NAME))
                     return@Thread
                 }
-                post(status, context.getString(R.string.UpdateFound, release.version))
+                post(status, context.getString(R.string.UpdateFound, found.version))
+                if (buildInProgress.get()) return@Thread
+                if (builtVersion(context) == found.version && isOurApk(context, found.version)) {
+                    main.post { state = State.Ready(found.version) }
+                    return@Thread
+                }
                 val stored = storedDownload(context)
+                val release = if (stored?.first == found.version) found else withPlan(context, found)
                 val next = when {
                     stored == null || stored.first != release.version -> State.Available(release)
                     else -> when (downloadStatus(context, stored.second)?.first) {
@@ -118,6 +143,10 @@ object GitHubUpdater {
 
     internal fun download(context: Context, release: Release) {
         val app = context.applicationContext
+        if (release.plan != null) {
+            buildUpdate(app, release, release.plan)
+            return
+        }
         try {
             forgetDownload(app)
             val file = apkFile(app, release.version) ?: error("no download folder")
@@ -138,12 +167,89 @@ object GitHubUpdater {
         }
     }
 
+    /** Adds the partial download when the release offers one and it is clearly smaller. */
+    private fun withPlan(context: Context, release: Release): Release {
+        val mapUrl = release.mapUrl ?: return release
+        if (partialFailedFor == release.version) return release
+        return try {
+            val connection = open(mapUrl)
+            val map = try {
+                if (connection.contentLength > MAX_MAP_BYTES) error("map too large")
+                ApkDelta.readMap(connection.inputStream)
+            } finally {
+                connection.disconnect()
+            }
+            if (map.size != release.bytes) return release
+            val plan = ApkDelta.plan(map, File(context.applicationInfo.sourceDir))
+            if (plan.downloadBytes < release.bytes * 3 / 4) release.copy(plan = plan) else release
+        } catch (e: Exception) {
+            Log.w(TAG, "No partial update", e)
+            release
+        }
+    }
+
+    /** Loads the changed blocks and puts the new APK together next to the installed one. */
+    private fun buildUpdate(app: Context, release: Release, plan: ApkDelta.Plan) {
+        if (!buildInProgress.compareAndSet(false, true)) return
+        state = State.Downloading(release.version, 0)
+        Thread({
+            try {
+                forgetDownload(app)
+                val target = apkFile(app, release.version) ?: error("no download folder")
+                target.delete()
+                if (target.parentFile!!.usableSpace < plan.map.size + 50_000_000L) throw IOException("no space")
+                var shown = -1
+                ApkDelta.build(plan, File(app.applicationInfo.sourceDir), target, { openRange(release.url, it) }) { done ->
+                    val percent = if (plan.downloadBytes > 0) (done * 100 / plan.downloadBytes).toInt() else 100
+                    if (percent != shown) {
+                        shown = percent
+                        main.post { if (state is State.Downloading) state = State.Downloading(release.version, percent) }
+                    }
+                }
+                prefs(app).edit().putString(KEY_BUILT_VERSION, release.version).commit()
+                main.post { state = State.Ready(release.version) }
+            } catch (e: ApkDelta.MismatchException) {
+                Log.w(TAG, "Partial update does not match", e)
+                partialFailedFor = release.version
+                main.post { state = State.Available(release.copy(plan = null)) }
+            } catch (e: Exception) {
+                Log.w(TAG, "Partial update failed", e)
+                main.post { state = State.Failed(app.getString(R.string.UpdateDownloadFailed)) }
+            } finally {
+                buildInProgress.set(false)
+            }
+        }, "cad-update-build").start()
+    }
+
+    private fun openRange(url: String, range: ApkDelta.Range): InputStream {
+        var last: IOException? = null
+        repeat(3) { attempt ->
+            val connection = URL(url).openConnection() as HttpURLConnection
+            try {
+                connection.connectTimeout = 15_000
+                connection.readTimeout = 30_000
+                connection.setRequestProperty("User-Agent", "CADslicebuilder-Android")
+                connection.setRequestProperty("Accept-Encoding", "identity")
+                connection.setRequestProperty("Range", "bytes=${range.start}-${range.end - 1}")
+                if (connection.responseCode == HttpURLConnection.HTTP_PARTIAL) return connection.inputStream
+                last = IOException("HTTP ${connection.responseCode} for a range")
+            } catch (e: IOException) {
+                last = e
+            }
+            connection.disconnect()
+            Thread.sleep(1_000L * (attempt + 1))
+        }
+        throw last ?: IOException("no range")
+    }
+
     /** Opens Android's installer; it asks once for permission and checks the app's signature. */
     internal fun install(activity: Context, version: String) {
         val app = activity.applicationContext
         val stored = storedDownload(app)
-        val uri = stored?.let { runCatching { manager(app).getUriForDownloadedFile(it.second) }.getOrNull() }
-        if (stored == null || uri == null || !isOurApk(app, version)) {
+        val uri = if (builtVersion(app) == version) runCatching {
+            FileProvider.getUriForFile(app, BuildConfig.APPLICATION_ID + ".slicermore.files", apkFile(app, version)!!)
+        }.getOrNull() else stored?.let { runCatching { manager(app).getUriForDownloadedFile(it.second) }.getOrNull() }
+        if (uri == null || !isOurApk(app, version)) {
             forgetDownload(app)
             state = State.Failed(app.getString(R.string.UpdateFileBroken))
             return
@@ -204,9 +310,12 @@ object GitHubUpdater {
         return info?.packageName == context.packageName
     }
 
+    private fun builtVersion(context: Context): String? = prefs(context).getString(KEY_BUILT_VERSION, null)
+
     private fun forgetDownload(context: Context) {
+        builtVersion(context)?.let { apkFile(context, it)?.delete() }
         storedDownload(context)?.let { (_, id) -> runCatching { manager(context).remove(id) } }
-        prefs(context).edit().remove(KEY_DOWNLOAD_ID).remove(KEY_DOWNLOAD_VERSION).apply()
+        prefs(context).edit().remove(KEY_DOWNLOAD_ID).remove(KEY_DOWNLOAD_VERSION).remove(KEY_BUILT_VERSION).apply()
     }
 
     private fun storedDownload(context: Context): Pair<String, Long>? {
@@ -226,15 +335,16 @@ object GitHubUpdater {
         if (json.optBoolean("draft")) return null
         val version = Regex("""\d+(?:\.\d+)+(?:-[A-Za-z0-9.]+)?""").find(json.optString("name"))?.value ?: return null
         val assets = json.optJSONArray("assets") ?: return null
-        for (index in 0 until assets.length()) {
-            val asset = assets.getJSONObject(index)
-            val url = asset.optString("browser_download_url")
-            val size = asset.optLong("size", -1L)
-            if (asset.optString("name").endsWith(".apk", ignoreCase = true) &&
-                url.startsWith(RELEASE_ASSET_PREFIX) && size in 1..MAX_APK_BYTES
-            ) return Release(version, url, size)
+        fun find(suffix: String): JSONObject? = (0 until assets.length()).map(assets::getJSONObject).firstOrNull {
+            it.optString("name").endsWith(suffix, ignoreCase = true) &&
+                it.optString("browser_download_url").startsWith(RELEASE_ASSET_PREFIX) &&
+                it.optLong("size", -1L) in 1..MAX_APK_BYTES
         }
-        return null
+        val apk = find(".apk") ?: return null
+        return Release(
+            version, apk.getString("browser_download_url"), apk.getLong("size"),
+            find(".apk$MAP_SUFFIX")?.getString("browser_download_url"),
+        )
     }
 
     private fun open(url: String): HttpURLConnection =

@@ -3,3 +3,4 @@ Upstream: https://github.com/vycdev/Kromacut/tree/94874755426ee7f33b3684a5544e7f
 Release: https://github.com/vycdev/Kromacut/releases/tag/v4.2.0
 Android integration: third_party/kromacut-patches/android-integration.patch
 License: AGPL-3.0-only; see KROMACUT-LICENSE.txt
+CADslicebuilder change (2026-12-29): only English and German are bundled; the other languages, their images and fonts were removed.

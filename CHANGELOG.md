@@ -1,5 +1,10 @@
 # Changelog
 
+## CADslicebuilder 1.6.12-beta – 2026-12-29
+
+- **Kleinere Updates.** Ab dieser Version vergleicht sich die App mit der neuen Version und lädt nur, was sich geändert hat. Das Update-Fenster zeigt vorher, wie viel das ist. Passt etwas nicht zusammen, lädt sie wie bisher die ganze Datei.
+- **Die App ist deutlich kleiner.** Entwicklerdaten in der Cadi-Bibliothek sind raus. Der Farbmodell-Editor enthält nur noch Deutsch und Englisch.
+
 ## CADslicebuilder 1.6.11-beta – 2026-12-29
 
 - **Neu: Druckfenster für den Centauri Carbon 2.** Läuft ein Druck, öffnet es sich in der App von selbst: Livebild der Kamera (Tipp = Vollbild), Fortschritt, Schicht, Restzeit und die Temperaturen von Düse, Bett und Innenraum.

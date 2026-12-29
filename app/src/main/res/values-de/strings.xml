@@ -1699,6 +1699,7 @@
     <string name="UpdateFound">Neue Version %1$s vorhanden.</string>
     <string name="UpdateAvailableTitle">Neue Version vorhanden</string>
     <string name="UpdateAvailableMessage">Version %1$s ist da, du hast %2$s.\n\nDer Download ist ca. %3$d MB groß, am besten im WLAN laden.</string>
+    <string name="UpdateAvailablePartial">Version %1$s ist da, du hast %2$s.\n\nGeladen wird nur, was sich geändert hat: ca. %3$d MB statt %4$d MB.</string>
     <string name="UpdateLater">Später</string>
     <string name="UpdateDownload">Herunterladen</string>
     <string name="UpdateDownloadingTitle">Version %1$s wird geladen</string>

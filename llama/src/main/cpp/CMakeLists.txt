@@ -30,4 +30,6 @@ target_compile_options(cadi_llama PRIVATE -Wno-deprecated-declarations)
 target_link_libraries(cadi_llama llama ggml)
 if(ANDROID)
     target_link_libraries(cadi_llama android log)
+    # No debug data in the app; it made this library eight times larger.
+    target_link_options(cadi_llama PRIVATE -Wl,--strip-all)
 endif()

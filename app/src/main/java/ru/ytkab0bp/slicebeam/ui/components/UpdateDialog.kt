@@ -27,7 +27,9 @@ internal fun UpdateDialog() {
         is State.Available -> UpdateWindow(
             title = stringResource(R.string.UpdateAvailableTitle),
             message = stringResource(
-                R.string.UpdateAvailableMessage, state.release.version, BuildConfig.VERSION_NAME,
+                if (state.release.plan != null) R.string.UpdateAvailablePartial else R.string.UpdateAvailableMessage,
+                state.release.version, BuildConfig.VERSION_NAME,
+                ((state.release.downloadBytes + 999_999L) / 1_000_000L).toInt(),
                 (state.release.bytes / 1_000_000L).toInt(),
             ),
             dismiss = stringResource(R.string.UpdateLater),

@@ -1597,6 +1597,7 @@
     <string name="UpdateFound">New version %1$s available.</string>
     <string name="UpdateAvailableTitle">New version available</string>
     <string name="UpdateAvailableMessage">Version %1$s is out, you have %2$s.\n\nThe download is about %3$d MB, preferably over Wi-Fi.</string>
+    <string name="UpdateAvailablePartial">Version %1$s is available, you have %2$s.\n\nOnly the changed parts are downloaded: about %3$d MB instead of %4$d MB.</string>
     <string name="UpdateLater">Later</string>
     <string name="UpdateDownload">Download</string>
     <string name="UpdateDownloadingTitle">Downloading version %1$s</string>
