@@ -1,0 +1,8 @@
+{
+  "name": "cadslicebuilder-bruecke",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": { "test": "node --test" },
+  "dependencies": { "@vercel/functions": "^3.0.0" }
+}
