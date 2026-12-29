@@ -38,6 +38,8 @@ internal data class Cc2Status(
     val chamber: Int?,
     val light: Boolean?,
     val errors: List<Int>,
+    /** Whether the printer sees its own camera; null when it does not say. */
+    val camera: Boolean? = null,
 ) {
     companion object {
         /** State codes as in Elegoo's elegoo-link SDK. */
@@ -82,6 +84,7 @@ internal data class Cc2Status(
                 errors = machine?.array("exception_status")
                     ?.mapNotNull { e -> e.takeIf { it.isJsonPrimitive }?.asString?.toDoubleOrNull()?.toInt() }
                     ?.filter { it != 0 }.orEmpty(),
+                camera = json.obj("external_device")?.string("camera")?.let { it == "true" || it == "1" },
             )
         }
     }

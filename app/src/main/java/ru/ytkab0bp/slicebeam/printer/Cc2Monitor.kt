@@ -66,6 +66,9 @@ internal class Cc2WindowPolicy(private var minimizedJob: String, private val sav
 internal object Cc2Monitor {
     private const val TAG = "Cc2Monitor"
     private const val PREF_MINIMIZED = "cc2_minimized_job"
+    private const val PREF_NOTIFY = "cc2_notify"
+    private const val PREF_TIMELAPSE = "cc2_timelapse"
+    private const val LOST_MS = 20L * 60 * 1000
     /** Pause, resume and start are answered only after the printer has moved and heated. */
     private const val CONTROL_TIMEOUT_MS = 90_000L
     private val RETRY_MS = longArrayOf(5_000, 15_000, 30_000, 60_000)
@@ -111,6 +114,17 @@ internal object Cc2Monitor {
     var cameraHost by mutableStateOf("")
         private set
 
+    /** Message to the phone when a print ends or stops. */
+    var notify by mutableStateOf(true)
+        private set
+    var timelapse by mutableStateOf(false)
+        private set
+
+    private var watch = Cc2PrintWatch()
+    /** The background service is running (or on its way). */
+    private var watching = false
+    private var lastStatusAt = 0L
+
     private data class Target(val host: String, val code: String?)
 
     private var target: Target? = null
@@ -123,12 +137,106 @@ internal object Cc2Monitor {
 
     fun onResume() {
         foreground = true
+        notify = Prefs.getPrefs()?.getBoolean(PREF_NOTIFY, true) ?: true
+        timelapse = Prefs.getPrefs()?.getBoolean(PREF_TIMELAPSE, false) ?: false
         refresh()
     }
 
     fun onPause() {
         foreground = false
-        stopWorker()
+        if (!watching) stopWorker()
+    }
+
+    fun changeNotify(on: Boolean) {
+        notify = on
+        Prefs.getPrefs()?.edit()?.putBoolean(PREF_NOTIFY, on)?.apply()
+        updateService()
+    }
+
+    fun changeTimelapse(on: Boolean) {
+        timelapse = on
+        Prefs.getPrefs()?.edit()?.putBoolean(PREF_TIMELAPSE, on)?.apply()
+        updateService()
+    }
+
+    private fun updateService() {
+        val context = SliceBeam.INSTANCE ?: return
+        val wanted = (notify || timelapse) && status?.phase?.active == true && configured
+        if (wanted && !watching && foreground) {
+            lastStatusAt = now()
+            watching = Cc2PrintService.start(context)
+            if (watching) checkLost()
+        } else if (!wanted && watching) stopService()
+    }
+
+    private fun stopService() {
+        SliceBeam.INSTANCE?.let(Cc2PrintService::stop)
+        onServiceEnded()
+    }
+
+    /** Also when Android ends the service by itself. */
+    fun onServiceEnded() {
+        watching = false
+        if (!foreground) stopWorker()
+    }
+
+    /** Ends the watch when the printer stays away, for example because it was switched off. */
+    private fun checkLost() {
+        ViewUtils.postOnMainThread({
+            if (watching) {
+                if (now() - lastStatusAt < LOST_MS) checkLost()
+                else {
+                    val context = SliceBeam.INSTANCE
+                    if (notify && context != null) Cc2PrintService.event(context, context.getString(R.string.PrintNotifyLost), status?.fileName.orEmpty())
+                    if (timelapse) finishTimelapse() else stopService()
+                }
+            }
+        }, 60_000)
+    }
+
+    private fun now() = System.nanoTime() / 1_000_000
+
+    /** Messages, time-lapse and the end of the background watch. */
+    private fun follow(next: Cc2Status) {
+        val context = SliceBeam.INSTANCE ?: return
+        lastStatusAt = now()
+        val event = watch.onStatus(next)
+        if (timelapse) target?.let { Cc2Timelapse.onStatus(context, it.host, next) }
+        if (event != null && notify) {
+            // With the app open the window already says it; an error or a pause is worth a sound anyway.
+            val title = when (event) {
+                Cc2PrintWatch.Event.FINISHED -> context.getString(R.string.PrintNotifyFinished)
+                Cc2PrintWatch.Event.STOPPED -> context.getString(R.string.PrintNotifyStopped)
+                Cc2PrintWatch.Event.PAUSED -> context.getString(R.string.PrintNotifyPaused)
+                Cc2PrintWatch.Event.ERROR -> context.getString(R.string.PrintNotifyError, next.errors.joinToString())
+            }
+            Cc2PrintService.event(context, title, next.fileName)
+        }
+        val wasWatching = watching
+        if (next.phase.active) {
+            updateService()
+            if (wasWatching) Cc2PrintService.update(context, next)
+        } else if ((watching || timelapse && Cc2Timelapse.frames > 0) && next.phase != Cc2Phase.BUSY) {
+            if (timelapse) finishTimelapse() else stopService()
+        }
+    }
+
+    private var finishing = false
+
+    private fun finishTimelapse() {
+        val context = SliceBeam.INSTANCE ?: return
+        if (finishing) return
+        finishing = true
+        val name = status?.fileName.orEmpty()
+        Cc2Timelapse.finish(context, name) { video ->
+            finishing = false
+            Cc2PrintService.video(
+                context,
+                context.getString(if (video != null) R.string.PrintNotifyVideo else R.string.PrintNotifyVideoFailed),
+                if (video != null) context.getString(R.string.PrintNotifyVideoWhere) else name, video,
+            )
+            if (status?.phase?.active != true) stopService()
+        }
     }
 
     /** Follows the selected printer profile. */
@@ -141,12 +249,14 @@ internal object Cc2Monitor {
             start = null
             notice = null
             policy.reset()
+            watch = Cc2PrintWatch()
+            if (watching) stopService()
             window = policy.window
             link = Link.Connecting
         }
         configured = next != null
         cameraHost = next?.host.orEmpty()
-        if (foreground && next != null && worker == null) worker = Worker(next).also { it.start() }
+        if ((foreground || watching) && next != null && worker == null) worker = Worker(next).also { it.start() }
     }
 
     private fun currentTarget(): Target? {
@@ -195,9 +305,9 @@ internal object Cc2Monitor {
         worker = null
     }
 
-    fun pause() = command(1021, control = true)
+    fun pause() { watch.expected = true; command(1021, control = true) }
     fun resume() = command(1023, control = true)
-    fun cancelPrint() = command(1022, control = true)
+    fun cancelPrint() { watch.expected = true; command(1022, control = true) }
     fun setLight(on: Boolean) = command(1029, JsonObject().apply { addProperty("power", if (on) 1 else 0) })
     fun setSpeed(mode: Int) = command(1031, JsonObject().apply { addProperty("mode", mode.coerceIn(0, 3)) })
 
@@ -227,6 +337,7 @@ internal object Cc2Monitor {
             active.pollNow()
             ViewUtils.postOnMainThread {
                 busy = false
+                if (error != null) watch.expected = false
                 if (error != null && worker === active) notice = describe(error)
             }
         }
@@ -318,6 +429,7 @@ internal object Cc2Monitor {
         link = Link.Online
         policy.onStatus(next)
         window = policy.window
+        follow(next)
         val request = start
         if (request?.step == StartRequest.Step.STARTING && next.phase.active && next.fileName == request.fileName) start = null
     }

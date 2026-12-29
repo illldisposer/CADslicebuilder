@@ -1849,4 +1849,21 @@
     <string name="EmbossDefaultDepth">1,0</string>
     <string name="TextModelFilamentOption">T%1$d · %2$s</string>
     <string name="SmartSliceResultWithChanges">%1$s\n\n%2$s</string>
+    <string name="PrinterCameraMissing">Yazıcı bildiriyor: kamera algılanmadı.</string>
+    <string name="PrinterCameraRefused">Yazıcıdaki kamera servisi çalışmıyor. Bu, bilinen bir yazılım hatasıdır. Baskıdan sonra yazıcıyı kapatıp açın.</string>
+    <string name="PrinterCameraNoFrames">Kamera bağlı ama görüntü göndermiyor. Kamerayı gösteren diğer programları kapatın. Olmazsa baskıdan sonra yazıcıyı kapatıp açın.</string>
+    <string name="PrinterCameraFormat">Kamera, telefonun okuyamadığı görüntüler gönderiyor.</string>
+    <string name="PrinterNotifySwitch">Baskı bitince veya durunca bildir</string>
+    <string name="PrinterTimelapseSwitch">Hızlandırılmış video çek</string>
+    <string name="PrinterTimelapseCount">%1$d kare, katman başına bir. Video galeriye kaydedilir.</string>
+    <string name="PrintChannelRunning">Süren baskı</string>
+    <string name="PrintChannelResult">Baskı bitti veya durdu</string>
+    <string name="PrintNotifyFinished">Baskı bitti</string>
+    <string name="PrintNotifyStopped">Baskı iptal edildi</string>
+    <string name="PrintNotifyPaused">Baskı duraklatıldı, yazıcıya bakın</string>
+    <string name="PrintNotifyError">Yazıcı hata bildiriyor (kod %1$s)</string>
+    <string name="PrintNotifyLost">20 dakikadır yazıcıyla bağlantı yok</string>
+    <string name="PrintNotifyVideo">Hızlandırılmış video kaydedildi</string>
+    <string name="PrintNotifyVideoWhere">Galeri, CADslicebuilder klasörü</string>
+    <string name="PrintNotifyVideoFailed">Video oluşturulamadı: çok az kare</string>
 </resources>

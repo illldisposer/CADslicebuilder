@@ -1,5 +1,11 @@
 # Changelog
 
+## CADslicebuilder 1.6.14-beta – 2026-12-29
+
+- **Neu: Meldung aufs Handy,** wenn der Druck fertig ist, abbricht, von selbst pausiert oder der Drucker einen Fehler meldet. Läuft auch, wenn die App im Hintergrund ist. Schalter im Druckfenster.
+- **Neu: Zeitraffer.** Im Druckfenster einschalten: ein Kamerabild je Schicht, am Ende liegt ein kurzes Video in der Galerie (Ordner CADslicebuilder).
+- **Kamera:** Bleibt das Bild aus, nennt die App jetzt den Grund statt nur zu warten. Bekannt ist, dass der Kameradienst im Centauri Carbon 2 nach einiger Zeit abstürzt; dann hilft nur Aus- und Einschalten. Die App hält außerdem nur noch eine einzige Verbindung zur Kamera offen.
+
 ## CADslicebuilder 1.6.13-beta – 2026-12-29
 
 - **Vier Sprachen: Deutsch, Englisch, Russisch, Türkisch.** Die App fragt bei der Ersteinrichtung danach, Deutsch ist vorgewählt. Ändern: App → Benutzeroberfläche → Sprache, die App startet dafür kurz neu. Auch die Slicer-Einstellungen sind übersetzt (Kataloge von OrcaSlicer). Ausnahmen: Cadi spricht nur Deutsch, der Farbmodell-Editor nur Deutsch und Englisch.

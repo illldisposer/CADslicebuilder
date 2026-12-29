@@ -1737,4 +1737,21 @@
     <string name="UpdateNewsHeading">What is new</string>
     <string name="UpdatePicture">Picture for this update</string>
     <string name="FilesLayers">layers</string>
+    <string name="PrinterCameraMissing">The printer reports: no camera detected.</string>
+    <string name="PrinterCameraRefused">The camera service in the printer is not running. This is a known bug in the printer firmware. Turn the printer off and on again after the print.</string>
+    <string name="PrinterCameraNoFrames">The camera is connected but sends no pictures. Close other programs that show the camera. If that does not help, turn the printer off and on again after the print.</string>
+    <string name="PrinterCameraFormat">The camera sends pictures the phone cannot read.</string>
+    <string name="PrinterNotifySwitch">Notify me when the print finishes or stops</string>
+    <string name="PrinterTimelapseSwitch">Record time-lapse</string>
+    <string name="PrinterTimelapseCount">%1$d pictures, one per layer. The video goes to the gallery.</string>
+    <string name="PrintChannelRunning">Running print</string>
+    <string name="PrintChannelResult">Print finished or stopped</string>
+    <string name="PrintNotifyFinished">Print finished</string>
+    <string name="PrintNotifyStopped">Print cancelled</string>
+    <string name="PrintNotifyPaused">Print paused, check the printer</string>
+    <string name="PrintNotifyError">The printer reports an error (code %1$s)</string>
+    <string name="PrintNotifyLost">No connection to the printer for 20 minutes</string>
+    <string name="PrintNotifyVideo">Time-lapse saved</string>
+    <string name="PrintNotifyVideoWhere">Gallery, folder CADslicebuilder</string>
+    <string name="PrintNotifyVideoFailed">No time-lapse: too few camera pictures</string>
 </resources>

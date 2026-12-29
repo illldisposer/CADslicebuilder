@@ -1,6 +1,10 @@
 package ru.ytkab0bp.slicebeam.ui.components
 
-import android.graphics.BitmapFactory
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,6 +39,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -47,36 +52,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import ru.ytkab0bp.slicebeam.R
+import ru.ytkab0bp.slicebeam.printer.Cc2Camera
 import ru.ytkab0bp.slicebeam.printer.Cc2Explorer
 import ru.ytkab0bp.slicebeam.printer.Cc2Monitor
 import ru.ytkab0bp.slicebeam.printer.Cc2Phase
 import ru.ytkab0bp.slicebeam.printer.Cc2StartPlan
 import ru.ytkab0bp.slicebeam.printer.Cc2Status
 import ru.ytkab0bp.slicebeam.printer.Cc2TemperaturePolicy
+import ru.ytkab0bp.slicebeam.printer.Cc2Timelapse
 import ru.ytkab0bp.slicebeam.printer.Cc2WindowPolicy.Window
-import ru.ytkab0bp.slicebeam.printer.MjpegReader
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlin.math.roundToInt
 
 /** Everything the printer connection shows: start question, print window and the small floating button. */
@@ -371,7 +369,7 @@ private fun ButtonSection(status: Cc2Status, onCancel: () -> Unit) {
     }
     if (status.phase == Cc2Phase.PRINTING) {
         Text(stringResource(R.string.PrinterSpeed), style = MaterialTheme.typography.labelMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(R.string.PrinterSpeedSilent, R.string.PrinterSpeedNormal, R.string.PrinterSpeedSport, R.string.PrinterSpeedMax)
                 .forEachIndexed { mode, label ->
                     OutlinedButton(onClick = { Cc2Monitor.setSpeed(mode) }, enabled = ready, modifier = tall) {
@@ -386,7 +384,41 @@ private fun ButtonSection(status: Cc2Status, onCancel: () -> Unit) {
             Switch(checked = on, enabled = ready, onCheckedChange = { Cc2Monitor.setLight(it) })
         }
     }
+    WatchSwitches()
     if (Cc2Monitor.busy) Text(stringResource(R.string.PrinterWorking))
+}
+
+/** Message at the end of the print and time-lapse. Both keep running while the app is in the background. */
+@Composable
+private fun WatchSwitches() {
+    val context = LocalContext.current
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    fun askIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    var asked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!asked && Cc2Monitor.notify && Cc2Monitor.status?.phase?.active == true) {
+            asked = true
+            askIfNeeded()
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.PrinterNotifySwitch), Modifier.weight(1f).padding(end = 12.dp))
+        Switch(checked = Cc2Monitor.notify, onCheckedChange = { Cc2Monitor.changeNotify(it); if (it) askIfNeeded() })
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.PrinterTimelapseSwitch))
+            if (Cc2Monitor.timelapse) Text(
+                stringResource(R.string.PrinterTimelapseCount, Cc2Timelapse.frames),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = Cc2Monitor.timelapse, onCheckedChange = { Cc2Monitor.changeTimelapse(it); if (it) askIfNeeded() })
+    }
 }
 
 @Composable
@@ -461,49 +493,20 @@ private fun CameraBox(picture: ImageBitmap?, modifier: Modifier, onClick: () -> 
     val label = stringResource(R.string.PrinterCamera)
     Box(modifier.background(Color.Black).clickable(onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
         if (picture != null) Image(picture, label, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-        else Text(stringResource(R.string.PrinterCameraWaiting), color = Color.White)
+        else Text(
+            stringResource(Cc2Camera.problem?.text ?: R.string.PrinterCameraWaiting),
+            Modifier.padding(16.dp), color = Color.White, textAlign = TextAlign.Center,
+        )
     }
 }
 
-/** Live picture of the printer's camera (MJPEG on port 8080); null while there is none. */
+/** Live picture from the shared camera connection; null while there is none. */
 @Composable
 private fun cameraPicture(host: String, enabled: Boolean): ImageBitmap? {
-    var picture by remember(host) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(host, enabled) {
-        if (!enabled || host.isEmpty()) return@LaunchedEffect
-        while (true) {
-            withContext(Dispatchers.IO) {
-                val context = currentCoroutineContext()
-                var connection: HttpURLConnection? = null
-                // Reading blocks, so leaving the window has to cut the connection.
-                val closer = launch {
-                    try { awaitCancellation() } finally { runCatching { connection?.disconnect() } }
-                }
-                try {
-                    val open = URL("http", host, 8080, "/?action=stream").openConnection() as HttpURLConnection
-                    connection = open
-                    open.connectTimeout = 5_000
-                    open.readTimeout = 10_000
-                    val reader = MjpegReader(open.inputStream.buffered(64 * 1024))
-                    var shownAt = 0L
-                    while (true) {
-                        context.ensureActive()
-                        val frame = reader.next() ?: break
-                        val now = System.nanoTime() / 1_000_000
-                        if (now - shownAt < 100) continue
-                        shownAt = now
-                        val bitmap = BitmapFactory.decodeByteArray(frame, 0, frame.size) ?: continue
-                        picture = bitmap.asImageBitmap()
-                    }
-                } catch (_: java.io.IOException) {
-                    // Camera off or printer away; tried again below.
-                } finally {
-                    closer.cancel()
-                }
-            }
-            picture = null
-            delay(3_000)
-        }
+    DisposableEffect(host, enabled) {
+        val used = enabled && host.isNotEmpty()
+        if (used) Cc2Camera.acquire(host)
+        onDispose { if (used) Cc2Camera.release() }
     }
-    return picture
+    return Cc2Camera.picture
 }

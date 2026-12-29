@@ -1840,4 +1840,21 @@
     <string name="UpdatePicture">Bild zum Update</string>
     <string name="FilesLayers">Schichten</string>
     <string name="EmbossInvalidParameters">Gib einen Text (höchstens 256 Zeichen), eine positive Schriftgröße und eine positive Tiefe ein.</string>
+    <string name="PrinterCameraMissing">Der Drucker meldet: keine Kamera erkannt.</string>
+    <string name="PrinterCameraRefused">Der Kameradienst im Drucker läuft nicht. Das ist ein bekannter Fehler der Drucker-Firmware. Schalte den Drucker nach dem Druck aus und wieder ein.</string>
+    <string name="PrinterCameraNoFrames">Die Kamera ist verbunden, schickt aber keine Bilder. Schließe andere Programme, die das Kamerabild zeigen. Hilft das nicht, schalte den Drucker nach dem Druck aus und wieder ein.</string>
+    <string name="PrinterCameraFormat">Die Kamera schickt Bilder, die das Handy nicht lesen kann.</string>
+    <string name="PrinterNotifySwitch">Meldung aufs Handy, wenn der Druck fertig ist oder stoppt</string>
+    <string name="PrinterTimelapseSwitch">Zeitraffer aufnehmen</string>
+    <string name="PrinterTimelapseCount">%1$d Bilder, eins je Schicht. Das Video landet in der Galerie.</string>
+    <string name="PrintChannelRunning">Laufender Druck</string>
+    <string name="PrintChannelResult">Druck fertig oder gestoppt</string>
+    <string name="PrintNotifyFinished">Druck fertig</string>
+    <string name="PrintNotifyStopped">Druck abgebrochen</string>
+    <string name="PrintNotifyPaused">Druck pausiert, schau nach dem Drucker</string>
+    <string name="PrintNotifyError">Der Drucker meldet einen Fehler (Code %1$s)</string>
+    <string name="PrintNotifyLost">Seit 20 Minuten keine Verbindung zum Drucker</string>
+    <string name="PrintNotifyVideo">Zeitraffer gespeichert</string>
+    <string name="PrintNotifyVideoWhere">Galerie, Ordner CADslicebuilder</string>
+    <string name="PrintNotifyVideoFailed">Zeitraffer nicht erstellt: zu wenige Kamerabilder</string>
 </resources>

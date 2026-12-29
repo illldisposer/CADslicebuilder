@@ -1845,4 +1845,21 @@
     <string name="EmbossDefaultDepth">1,0</string>
     <string name="TextModelFilamentOption">T%1$d · %2$s</string>
     <string name="SmartSliceResultWithChanges">%1$s\n\n%2$s</string>
+    <string name="PrinterCameraMissing">Принтер сообщает: камера не обнаружена.</string>
+    <string name="PrinterCameraRefused">Служба камеры в принтере не работает. Это известная ошибка прошивки. После печати выключите и снова включите принтер.</string>
+    <string name="PrinterCameraNoFrames">Камера подключена, но не передаёт изображение. Закройте другие программы с камерой. Если не поможет, после печати выключите и включите принтер.</string>
+    <string name="PrinterCameraFormat">Телефон не может прочитать изображения камеры.</string>
+    <string name="PrinterNotifySwitch">Сообщить, когда печать закончится или остановится</string>
+    <string name="PrinterTimelapseSwitch">Снимать таймлапс</string>
+    <string name="PrinterTimelapseCount">Снимков: %1$d, по одному на слой. Видео появится в галерее.</string>
+    <string name="PrintChannelRunning">Текущая печать</string>
+    <string name="PrintChannelResult">Печать завершена или остановлена</string>
+    <string name="PrintNotifyFinished">Печать завершена</string>
+    <string name="PrintNotifyStopped">Печать отменена</string>
+    <string name="PrintNotifyPaused">Печать на паузе, проверьте принтер</string>
+    <string name="PrintNotifyError">Принтер сообщает об ошибке (код %1$s)</string>
+    <string name="PrintNotifyLost">Нет связи с принтером уже 20 минут</string>
+    <string name="PrintNotifyVideo">Таймлапс сохранён</string>
+    <string name="PrintNotifyVideoWhere">Галерея, папка CADslicebuilder</string>
+    <string name="PrintNotifyVideoFailed">Таймлапс не создан: мало снимков</string>
 </resources>

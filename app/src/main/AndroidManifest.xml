@@ -11,6 +11,10 @@
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Watching a running print on the printer in the same network -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"/>
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
 
     <queries>
         <!-- Cadi: Blender app on the same device -->
@@ -110,6 +114,10 @@
             android:name=".ai.CadiBlenderService"
             android:exported="false"
             android:foregroundServiceType="shortService" />
+        <service
+            android:name=".printer.Cc2PrintService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
         <provider
             android:authorities="${fileProviderAuthority}"
             android:name="androidx.core.content.FileProvider"
