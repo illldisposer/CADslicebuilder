@@ -1,5 +1,6 @@
 package ru.ytkab0bp.slicebeam.view
 
+import ru.ytkab0bp.slicebeam.utils.tr
 import android.content.Context
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.SliceBeam
@@ -88,7 +89,7 @@ internal class EmbossModeController(
         }
         val fontPath = fontFilePath
         if (fontPath == null) {
-            SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.EmbossFailed, "Schriftart konnte nicht geladen werden"))
+            SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.EmbossFailed, tr("Schriftart konnte nicht geladen werden")))
             return
         }
         val safeText = validParameters.value.text

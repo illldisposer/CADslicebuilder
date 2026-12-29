@@ -84,7 +84,7 @@ object ElegooCc2Uploader {
         suggestedName: String?,
         progress: (Long, Long) -> Unit,
     ): String {
-        if (!file.isFile || file.length() <= 0L) throw IOException("Die G-Code-Datei ist leer oder fehlt.")
+        if (!file.isFile || file.length() <= 0L) throw IOException(tr("Die G-Code-Datei ist leer oder fehlt."))
         checkReachable(uploadUrl)
         val token = accessCode?.trim()?.takeIf { it.isNotEmpty() } ?: DEFAULT_ACCESS_CODE
         val baseName = remoteFileName(suggestedName)
@@ -225,7 +225,7 @@ object ElegooCc2Uploader {
         FileInputStream(file).use { input ->
             while (offset < total) {
                 val length = readChunk(input, buffer)
-                if (length <= 0) throw IOException("Die G-Code-Datei konnte nicht vollständig gelesen werden.")
+                if (length <= 0) throw IOException(tr("Die G-Code-Datei konnte nicht vollständig gelesen werden."))
                 sendChunk(url, buffer, length, offset, total, name, md5, token)
                 offset += length
                 progress(offset, total)
@@ -235,28 +235,27 @@ object ElegooCc2Uploader {
 
     /** Fails fast with a clear message when nothing answers at the printer's address. */
     private fun checkReachable(uploadUrl: String) {
-        val u = runCatching { URL(uploadUrl) }.getOrNull() ?: throw IOException("Die Druckeradresse ist ungültig.")
+        val u = runCatching { URL(uploadUrl) }.getOrNull() ?: throw IOException(tr("Die Druckeradresse ist ungültig."))
         val port = if (u.port > 0) u.port else 80
         try {
             java.net.Socket().use { it.connect(java.net.InetSocketAddress(u.host, port), 3000) }
         } catch (e: IOException) {
             throw IOException(
-                "Drucker unter ${u.host} nicht gefunden. Ist er eingeschaltet, im selben WLAN wie das Handy " +
-                    "und ist am Drucker „LAN Only“ an? Die IP steht am Drucker unter Einstellungen → Netzwerk.", e,
+                tr("Drucker unter {0} nicht gefunden. Ist er eingeschaltet, im selben WLAN wie das Handy und ist am Drucker „LAN Only“ an? Die IP steht am Drucker unter Einstellungen → Netzwerk.", u.host), e,
             )
         }
     }
 
     /** German text for the printer's upload error codes (from Elegoo's elegoo-link SDK). */
     internal fun describeCode(code: Int): String = when (code) {
-        1000 -> "Zugriff verweigert – Zugangscode im Druckerprofil prüfen"
-        1001, 1002, 9007 -> "Speicherort am Drucker nicht gefunden"
-        1003 -> "ungültige Anfrage"
-        1004, 9001, 9002, 9003 -> "Datei konnte am Drucker nicht geschrieben werden – Speicher prüfen und Drucker neu starten"
-        1009 -> "Drucker ist beschäftigt – laufenden Druck/Vorgang abwarten"
+        1000 -> tr("Zugriff verweigert – Zugangscode im Druckerprofil prüfen")
+        1001, 1002, 9007 -> tr("Speicherort am Drucker nicht gefunden")
+        1003 -> tr("ungültige Anfrage")
+        1004, 9001, 9002, 9003 -> tr("Datei konnte am Drucker nicht geschrieben werden – Speicher prüfen und Drucker neu starten")
+        1009 -> tr("Drucker ist beschäftigt – laufenden Druck/Vorgang abwarten")
         9000 -> "Dateiteile kamen in falscher Reihenfolge an"
-        9004, 9008, 9009 -> "Prüfsumme stimmt nicht – Datei kam nicht vollständig an (WLAN gestört?)"
-        else -> "unbekannter Fehler"
+        9004, 9008, 9009 -> tr("Prüfsumme stimmt nicht – Datei kam nicht vollständig an (WLAN gestört?)")
+        else -> tr("unbekannter Fehler")
     }
 
     private fun readChunk(input: FileInputStream, buffer: ByteArray): Int {
@@ -308,23 +307,22 @@ object ElegooCc2Uploader {
                     error is UnknownHostException || error is SocketTimeoutException
                 ) throw IOException(unreachableMessage(), error)
                 throw IOException(
-                    "Die Verbindung zum Drucker ist beim Senden abgebrochen. Prüfe das WLAN und versuche es erneut.",
+                    tr("Die Verbindung zum Drucker ist beim Senden abgebrochen. Prüfe das WLAN und versuche es erneut."),
                     error,
                 )
             }
             if (status == 401 || status == 403) {
                 throw IOException(
-                    "Der Drucker hat den Zugangscode abgelehnt. Trage den Code vom Druckerbildschirm " +
-                        "im Druckerprofil als API-Schlüssel ein.",
+                    tr("Der Drucker hat den Zugangscode abgelehnt. Trage den Code vom Druckerbildschirm im Druckerprofil als API-Schlüssel ein."),
                 )
             }
-            val reply = replySnippet(body).let { if (it.isEmpty()) "" else " Antwort des Druckers: $it" }
+            val reply = replySnippet(body).let { if (it.isEmpty()) "" else tr(" Antwort des Druckers: {0}", it) }
             if (status != 200 && status != 201 && status != 204) {
-                throw PrinterRejected(-status, "Der Drucker hat den Upload von $name abgelehnt (HTTP $status).$reply")
+                throw PrinterRejected(-status, tr("Der Drucker hat den Upload von {0} abgelehnt (HTTP {1}).{2}", name, status, reply))
             }
             val errorCode = errorCodeOf(body)
             if (errorCode != null && errorCode != 0) {
-                throw PrinterRejected(errorCode, "Der Drucker hat den Upload von $name abgelehnt: ${describeCode(errorCode)} (Code $errorCode).$reply")
+                throw PrinterRejected(errorCode, tr("Der Drucker hat den Upload von {0} abgelehnt: {1} (Code {2}).{3}", name, describeCode(errorCode), errorCode, reply))
             }
         } finally {
             connection.disconnect()
@@ -338,6 +336,5 @@ object ElegooCc2Uploader {
     }
 
     private fun unreachableMessage(): String =
-        "Der Drucker ist unter dieser Adresse nicht erreichbar. Prüfe die IP-Adresse im Druckerprofil " +
-            "und ob am Drucker „LAN Only“ eingeschaltet ist."
+        tr("Der Drucker ist unter dieser Adresse nicht erreichbar. Prüfe die IP-Adresse im Druckerprofil und ob am Drucker „LAN Only“ eingeschaltet ist.")
 }

@@ -152,4 +152,41 @@ class Cc2ConnectionTest {
         registerAnswer = "too many clients"
         connection().use { c -> assertEquals(Cc2Exception.Reason.REGISTRATION, reason { c.connect {} }.reason) }
     }
+
+    @Test fun fileListIsReadInPages() {
+        answer = { request ->
+            val params = request.getAsJsonObject("params")
+            val offset = params["offset"].asInt
+            val files = (offset until minOf(offset + 50, 120)).joinToString(",") {
+                "{\"filename\":\"teil_$it.gcode\",\"size\":${1000 + it},\"create_time\":${1700000000L + it},\"layer\":12,\"print_time\":3600}"
+            }
+            "{\"error_code\":0,\"offset\":$offset,\"total\":120,\"file_list\":[$files]}"
+        }
+        connection().use { c ->
+            c.connect {}
+            val files = Cc2FileTransfer.list(c, Cc2Storage.LOCAL)
+            assertEquals(120, files.size)
+            assertEquals(Cc2File("teil_119.gcode", 1119, 1700000119, 12, 3600), files.first())
+        }
+        assertEquals("{\"storage_media\":\"local\",\"offset\":0,\"limit\":50}", requests[0]["params"].toString())
+        assertEquals(3, requests.size)
+    }
+
+    @Test fun usbListNamesTheFolderAndSkipsOtherFiles() {
+        answer = { "{\"error_code\":0,\"total\":3,\"file_list\":[{\"filename\":\"a.gcode\"},{\"filename\":\"System Volume Information\"},{\"filename\":\"b.txt\"}]}" }
+        connection().use { c ->
+            c.connect {}
+            assertEquals(listOf("a.gcode"), Cc2FileTransfer.list(c, Cc2Storage.USB).map { it.name })
+        }
+        assertEquals("{\"storage_media\":\"u-disk\",\"offset\":0,\"limit\":50,\"dir\":\"/\"}", requests[0]["params"].toString())
+    }
+
+    @Test fun deleteSendsAllNamesAtOnce() {
+        connection().use { c ->
+            c.connect {}
+            Cc2FileTransfer.delete(c, Cc2Storage.LOCAL, listOf("a.gcode", "b.gcode"))
+        }
+        assertEquals("{\"storage_media\":\"local\",\"file_path\":[\"a.gcode\",\"b.gcode\"]}", requests[0]["params"].toString())
+        assertEquals(1047, requests[0]["method"].asInt)
+    }
 }

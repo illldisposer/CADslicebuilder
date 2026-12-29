@@ -84,6 +84,7 @@ class SettingsFragment : Fragment() {
     private var themeRevision by mutableIntStateOf(0)
     private var expandedSections by mutableStateOf(emptySet<Int>())
     private var activeChoiceDialog by mutableStateOf<SettingsChoiceDialogState?>(null)
+    private var newLanguage by mutableStateOf<ru.ytkab0bp.slicebeam.utils.AppLanguage?>(null)
     private var showUiTextScaleDialog by mutableStateOf(false)
     private var showAccentColorDialog by mutableStateOf(false)
     private var showFolderPickerError by mutableStateOf(false)
@@ -96,6 +97,7 @@ class SettingsFragment : Fragment() {
 
     override fun onDestroy() {
         activeChoiceDialog = null
+        newLanguage = null
         showUiTextScaleDialog = false
         showAccentColorDialog = false
         showFolderPickerError = false
@@ -130,6 +132,8 @@ class SettingsFragment : Fragment() {
                             onTheme = ::showThemePicker,
                             onAccent = ::showAccentPicker,
                             onUiTextScale = ::showUiTextScalePicker,
+                            language = ru.ytkab0bp.slicebeam.utils.AppLanguage.current.label,
+                            onLanguage = ::showLanguagePicker,
                             onConverterFolder = ::chooseConverterFolder,
                             onCameraProjection = ::toggleCameraProjection,
                             onCameraControlMode = ::showCameraControlPicker,
@@ -144,6 +148,23 @@ class SettingsFragment : Fragment() {
                         )
                         activeChoiceDialog?.let { dialog ->
                             SettingsChoiceDialog(dialog) { activeChoiceDialog = null }
+                        }
+                        newLanguage?.let { language ->
+                            androidx.compose.material3.AlertDialog(
+                                onDismissRequest = { newLanguage = null },
+                                title = { androidx.compose.material3.Text(language.label) },
+                                text = { androidx.compose.material3.Text(ctx.getString(R.string.SettingsLanguageRestart)) },
+                                confirmButton = {
+                                    androidx.compose.material3.TextButton(onClick = {
+                                        (getContext() as? Activity)?.let { ru.ytkab0bp.slicebeam.utils.AppLanguage.selectAndRestart(it, language) }
+                                    }) { androidx.compose.material3.Text(ctx.getString(R.string.SettingsLanguageApply)) }
+                                },
+                                dismissButton = {
+                                    androidx.compose.material3.TextButton(onClick = { newLanguage = null }) {
+                                        androidx.compose.material3.Text(ctx.getString(android.R.string.cancel))
+                                    }
+                                },
+                            )
                         }
                         if (showUiTextScaleDialog) {
                             SettingsTextScaleDialog(
@@ -254,6 +275,17 @@ class SettingsFragment : Fragment() {
         Prefs.setOrthoProjectionEnabled(!Prefs.isOrthoProjectionEnabled())
         SliceBeam.EVENT_BUS.fireEvent(CameraProjectionChangedEvent())
         themeRevision++
+    }
+
+    private fun showLanguagePicker() {
+        val languages = ru.ytkab0bp.slicebeam.utils.AppLanguage.values()
+        showChoiceDialog(
+            R.string.SettingsLanguage,
+            languages.map { it.label },
+            ru.ytkab0bp.slicebeam.utils.AppLanguage.current.ordinal,
+        ) { index ->
+            newLanguage = languages[index].takeIf { it != ru.ytkab0bp.slicebeam.utils.AppLanguage.current }
+        }
     }
 
     private fun showCameraControlPicker() {
@@ -465,6 +497,8 @@ internal fun SettingsContent(
     onTheme: () -> Unit,
     onAccent: () -> Unit,
     onUiTextScale: () -> Unit,
+    language: String = "",
+    onLanguage: () -> Unit = {},
     onConverterFolder: () -> Unit,
     onCameraProjection: () -> Unit,
     onCameraControlMode: () -> Unit,
@@ -580,6 +614,12 @@ internal fun SettingsContent(
                         description = stringResource(R.string.SettingsInterfaceTextSizeDescription),
                         value = uiTextScale,
                         onClick = onUiTextScale,
+                        compactLayout = compactLayout,
+                    )
+                    SettingsRow(
+                        R.string.SettingsLanguage,
+                        value = language,
+                        onClick = onLanguage,
                         compactLayout = compactLayout,
                     )
                     SettingsRow(

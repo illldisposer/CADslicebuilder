@@ -27,7 +27,7 @@ fun writeCurvedPanel(file:File, topZ:FloatArray, cols:Int, rows:Int,
 width:Float, height:Float, radius:Float) {
 validateGrid(topZ, cols, rows, width, height)
 if (!java.lang.Float.isFinite(radius) || radius < width / (Math.PI).toFloat())
-    throw IOException("Der Radius ist fÃ¼r die gewÃ¤hlte Bildbreite zu klein.")
+    throw IOException(tr("Der Radius ist für die gewählte Bildbreite zu klein."))
 val facets = 4L * (cols - 1L) * (rows - 1L) + 4L * (cols - 1L) + 4L * (rows - 1L)
 BufferedOutputStream(FileOutputStream(file)).use({ out->
 writeHeader(out, "OrkanSlicer curved Lithophane panel", facets)
@@ -80,13 +80,13 @@ closeBottom:Boolean, closeTop:Boolean) {
 validateGrid(topZ, cols, rows, diameter, height)
 if ((shape < 0 || shape > 4 || !java.lang.Float.isFinite(topDiameter) || topDiameter < diameter * 0.2f ||
 topDiameter > diameter * 1.8f || waveAmplitude < 0f || waveAmplitude > diameter * 0.12f || waveCount < 0 || waveCount > 24))
-    throw IOException("Die Formparameter fÃ¼r das Rundmodell sind ungÃ¼ltig.")
+    throw IOException(tr("Die Formparameter für das Rundmodell sind ungültig."))
 val around = cols
 val vertical = rows
-if (around < 8 || vertical < 4) throw IOException("FÃ¼r runde Lithophane ist eine hÃ¶here AuflÃ¶sung erforderlich.")
+if (around < 8 || vertical < 4) throw IOException(tr("Für runde Lithophane ist eine höhere Auflösung erforderlich."))
 val facets = (4L * around.toLong() * (vertical - 1L)
 + (if (closeBottom) 2L * around else 0L) + (if (closeTop) 2L * around else 0L))
-if (facets > 0xffffffffL) throw IOException("Das Rundmodell ist zu groÃŸ.")
+if (facets > 0xffffffffL) throw IOException(tr("Das Rundmodell ist zu groß."))
 val baseRadius = diameter / 2f
 BufferedOutputStream(FileOutputStream(file)).use({ out->
 writeHeader(out, "OrkanSlicer rotational lithophane", facets)
@@ -141,7 +141,7 @@ if ((!java.lang.Float.isFinite(outerDiameter) || !java.lang.Float.isFinite(inner
 !java.lang.Float.isFinite(cableDiameter) || outerDiameter < 25f || innerDiameter < 5f ||
 innerDiameter >= outerDiameter - 4f || thickness < 2f || thickness > 20f ||
 cableDiameter < 0f || cableDiameter >= innerDiameter * 0.7f || segments < 24 || segments > 192))
-    throw IOException("Die MaÃŸe der Lampenbasis sind ungÃ¼ltig.")
+    throw IOException(tr("Die Maße der Lampenbasis sind ungültig."))
 val facets = 8L * segments
 BufferedOutputStream(FileOutputStream(file)).use({ out->
 writeHeader(out, "OrkanSlicer lithophane light base", facets)
@@ -215,7 +215,7 @@ fun writeTextTag(file:File, topZ:FloatArray, cols:Int, rows:Int,
 width:Float, height:Float, holeDiameter:Float) {
 validateGrid(topZ, cols, rows, width, height)
 if (!java.lang.Float.isFinite(holeDiameter) || holeDiameter < 0f || holeDiameter >= Math.min(width, height) * 0.8f)
-    throw IOException("Der Lochdurchmesser ist fÃ¼r dieses Schild zu groÃŸ.")
+    throw IOException(tr("Der Lochdurchmesser ist für dieses Schild zu groß."))
 val hole = Array<BooleanArray>(rows - 1, {BooleanArray(cols - 1)})
 val centerX = width - holeDiameter / 2f - Math.max(2f, holeDiameter * 0.25f)
 val centerY = height / 2f
@@ -231,7 +231,7 @@ val py = (y + 0.5f) * height / (rows - 1)
 hole[y][x] = (px - centerX) * (px - centerX) + (py - centerY) * (py - centerY) < radius * radius
 if (hole[y][x]) blocked++
 }
-if (blocked == 0) throw IOException("Das Schildraster ist fÃ¼r die gewÃ¤hlte LochgrÃ¶ÃŸe zu grob.")
+if (blocked == 0) throw IOException(tr("Das Schildraster ist für die gewählte Lochgröße zu grob."))
 }
 var facets = panelFacetCount(cols, rows) - 4L * blocked
 for (y in 0 until rows - 1)
@@ -275,7 +275,7 @@ fun writeTextTagBatch(file:File, topZList:List<FloatArray>, cols:Int, rows:Int,
 width:Float, height:Float, holeDiameter:Float, gap:Float):Int {
 if ((topZList == null || topZList.isEmpty() || topZList.size > 8 ||
 !java.lang.Float.isFinite(gap) || gap < 0f || gap > 20f))
-    throw IOException("FÃ¼r den Schilder-Satz sind 1 bis 8 Schilder und ein gÃ¼ltiger Abstand nÃ¶tig.")
+    throw IOException(tr("Für den Schilder-Satz sind 1 bis 8 Schilder und ein gültiger Abstand nötig."))
 val parent = file.getAbsoluteFile().getParentFile()
 val parts = arrayOfNulls<File>(topZList.size)
 var totalFacets = 0
@@ -289,7 +289,7 @@ FileInputStream(parts[i]!!).use({ `in`->
 skipFully(`in`, 80)
 val facets = readIntLE(`in`)
 if (facets < 1 || totalFacets > 0xffffffffL - facets)
-    throw IOException("Der Schilder-Satz ist zu groÃŸ fÃ¼r eine STL-Datei.")
+    throw IOException(tr("Der Schilder-Satz ist zu groß für eine STL-Datei."))
 totalFacets += facets })
 }
 BufferedOutputStream(FileOutputStream(file)).use({ out->
@@ -334,7 +334,7 @@ var position = 0
 while (position < data.size)
 {
 val read = `in`.read(data, position, data.size - position)
-if (read < 0) throw IOException("Ein erzeugtes Schild-STL ist unvollstÃ¤ndig.")
+if (read < 0) throw IOException(tr("Ein erzeugtes Schild-STL ist unvollständig."))
 position += read
 }
 }
@@ -344,7 +344,7 @@ val b0 = `in`.read()
 val b1 = `in`.read()
 val b2 = `in`.read()
 val b3 = `in`.read()
-if ((b0 or b1 or b2 or b3) < 0) throw IOException("Die STL-Datei ist unvollstÃ¤ndig.")
+if ((b0 or b1 or b2 or b3) < 0) throw IOException(tr("Die STL-Datei ist unvollständig."))
 return b0 or (b1 shl 8) or (b2 shl 16) or (b3 shl 24)
 }
 @Throws(IOException::class)
@@ -355,7 +355,7 @@ while (remaining > 0)
 var skipped = `in`.skip(remaining)
 if (skipped <= 0)
 {
-if (`in`.read() < 0) throw IOException("Die STL-Datei ist unvollstÃ¤ndig.")
+if (`in`.read() < 0) throw IOException(tr("Die STL-Datei ist unvollständig."))
 skipped = 1
 }
 remaining -= skipped
@@ -373,7 +373,7 @@ if ((!java.lang.Float.isFinite(width) || !java.lang.Float.isFinite(depth) || !ja
 width <= wall * 2f + 4f || depth <= wall * 2f + 4f ||
 height <= floor + 4f || wall < 1f || floor < 1f || lidClearance < 0f ||
 lidSkirt < 3f || cableHole < 0f || cableHole >= Math.min(width - 2f * wall, depth - 2f * wall) * 0.65f))
-    throw IOException("Die Box-MaÃŸe oder WandstÃ¤rken sind ungÃ¼ltig.")
+    throw IOException(tr("Die Box-Maße oder Wandstärken sind ungültig."))
 val lidInnerWidth = width + 2f * lidClearance
 val lidInnerDepth = depth + 2f * lidClearance
 val lidOuterWidth = lidInnerWidth + 2f * wall
@@ -392,7 +392,7 @@ lidOffsetX = width + 6f
 else
     lidOffsetY = depth + 6f
 if (Math.max(if (sideBySide) sideX else stackX, if (sideBySide) sideY else stackY) > 400f)
-    throw IOException("Box und Deckel ergeben eine sehr groÃŸe DruckflÃ¤che. Verkleinere die Box oder wÃ¤hle â€žohne Deckelâ€œ.")
+    throw IOException(tr("Box und Deckel ergeben eine sehr große Druckfläche. Verkleinere die Box oder wähle „ohne Deckel“."))
 }
 val baseFacets = if (cableHole > 0f) 6L * 32L + 8L else 12L
 val facets = baseFacets + 24L + (if (includeLid) 28L else 0L)
@@ -421,12 +421,12 @@ wall < 1.2f || wall > 6f || clipWidth < 4f || clipWidth > 40f ||
 mouthGap < cableDiameter * 0.4f || mouthGap >= cableDiameter ||
 (mountTab && (tabLength < 8f || tabLength > 40f || screwHole < 0f || screwHole >= 10f)) ||
 (!mountTab && screwHole != 0f)))
-    throw IOException("Kabeldurchmesser, Clipspalt oder WandstÃ¤rke sind ungÃ¼ltig.")
+    throw IOException(tr("Kabeldurchmesser, Clipspalt oder Wandstärke sind ungültig."))
 val innerRadius = cableDiameter / 2f + clearance
 val outerRadius = innerRadius + wall
 val angle = ((2.0 * Math.asin(mouthGap / (2.0 * outerRadius)))).toFloat()
 if (!java.lang.Float.isFinite(angle) || angle <= 0f || angle >= Math.PI)
-    throw IOException("Der Clipspalt lÃ¤sst sich mit diesen MaÃŸen nicht erzeugen.")
+    throw IOException(tr("Der Clipspalt lässt sich mit diesen Maßen nicht erzeugen."))
 val segments = 72
 val start = ((Math.PI / 2.0 + angle / 2.0)).toFloat()
 val span = ((Math.PI * 2.0 - angle)).toFloat()
@@ -493,11 +493,11 @@ cableDiameter < 2f || cableDiameter > 40f || clearance < 0f || clearance > 1.5f 
 wall < 1.2f || wall > 6f || flangeSize < 30f || flangeSize > 100f ||
 flangeThickness < 1.5f || flangeThickness > 6f || tubeLength < 8f || tubeLength > 60f ||
 screwHole < 2.5f || screwHole > 8f))
-    throw IOException("Kabeldurchlass-MaÃŸe auÃŸerhalb des zulÃ¤ssigen Bereichs.")
+    throw IOException(tr("Kabeldurchlass-Maße außerhalb des zulässigen Bereichs."))
 val innerRadius = cableDiameter / 2f + clearance
 val outerRadius = innerRadius + wall
 if (flangeSize <= outerRadius * 2f + 10f || screwHole + 4f >= 16f)
-    throw IOException("Flansch oder SchraubenlÃ¶cher sind fÃ¼r den Kabeldurchlass zu klein.")
+    throw IOException(tr("Flansch oder Schraubenlöcher sind für den Kabeldurchlass zu klein."))
 val segments = 48
 val earWidth = 16f
 val earDepth = 20f
@@ -506,7 +506,7 @@ val earX = flangeSize / 2f - earInset
 val earY = -earDepth / 2f
 val facets = 6L * 32L + 8L + 6L * segments + 2L * (6L * 32L + 8L)
 val topZ = flangeThickness + tubeLength
-if (topZ > 100f) throw IOException("Der Kabeldurchlass ist zu hoch fÃ¼r den Generator.")
+if (topZ > 100f) throw IOException(tr("Der Kabeldurchlass ist zu hoch für den Generator."))
 BufferedOutputStream(FileOutputStream(file)).use({ out->
 writeHeader(out, "OrkanSlicer flanged cable grommet", facets)
 // Rectangular flange ring leaves the cable bore open through the desk.
@@ -551,7 +551,7 @@ if ((!java.lang.Float.isFinite(toolDiameter) || !java.lang.Float.isFinite(cleara
 toolDiameter < 4f || toolDiameter > 30f || clearance < 0f || clearance > 1f ||
 holderCount < 2 || holderCount > 6 || plateThickness < 2f || plateThickness > 6f ||
 screwHole < 3f || screwHole > 8f || guideHeight < 6f || guideHeight > 35f))
-    throw IOException("Werkzeugdurchmesser, Fachzahl oder PlattenmaÃŸe sind ungÃ¼ltig.")
+    throw IOException(tr("Werkzeugdurchmesser, Fachzahl oder Plattenmaße sind ungültig."))
 val opening = toolDiameter + 2f * clearance
 val cell = opening + 12f
 val depth = opening + 12f
@@ -595,19 +595,19 @@ drainDiameter > 20f || drainDiameter >= bottomDiameter - 2f * wall ||
 saucerClearance < 1f || saucerClearance > 8f ||
 saucerWall < 1.2f || saucerWall > 6f || saucerHeight < 4f ||
 saucerHeight > 25f || saucerBase < 1.2f || saucerBase > 5f))))))
-    throw IOException("Topf-, Boden- oder AuffangschalenmaÃŸe sind ungÃ¼ltig.")
+    throw IOException(tr("Topf-, Boden- oder Auffangschalenmaße sind ungültig."))
 val bottomOuter = bottomDiameter / 2f
 val topOuter = topDiameter / 2f
 val bottomInner = bottomOuter - wall
 val topInner = topOuter - wall
 val drainRadius = drainDiameter / 2f
 if (bottomInner <= drainRadius + 2f || topInner <= 2f)
-    throw IOException("WandstÃ¤rke und AbflussÃ¶ffnung lassen keinen stabilen Topfboden Ã¼brig.")
+    throw IOException(tr("Wandstärke und Abflussöffnung lassen keinen stabilen Topfboden übrig."))
 val saucerInner = bottomOuter + saucerClearance
 val saucerOuter = saucerInner + saucerWall
 val saucerX = bottomOuter + saucerOuter + 6f
 if (includeSaucer && saucerX + saucerOuter > 200f)
-    throw IOException("Topf und Auffangschale passen mit diesen MaÃŸen nicht nebeneinander auf eine Druckplatte.")
+    throw IOException(tr("Topf und Auffangschale passen mit diesen Maßen nicht nebeneinander auf eine Druckplatte."))
 val segments = 64
 val potFacets = 12L * segments
 val saucerFacets = if (includeSaucer) 8L * segments else 0L
@@ -636,13 +636,13 @@ depth < 65f || depth > 160f || backHeight < 50f || backHeight > 140f ||
 baseThickness < 4f || baseThickness > 12f || lipHeight < 8f || lipHeight > 28f ||
 cableGap < 8f || cableGap > 30f || cableGap > width - 20f ||
 cableDepth < 12f || cableDepth > 40f || cableDepth > depth - 18f))
-    throw IOException("Smartphone-StÃ¤nder-MaÃŸe liegen auÃŸerhalb des zulÃ¤ssigen Bereichs.")
+    throw IOException(tr("Smartphone-Ständer-Maße liegen außerhalb des zulässigen Bereichs."))
 val lipDepth = Math.max(12f, phoneThickness + 4f)
 val ribDepth = Math.max(7f, phoneThickness + 2f)
 val angle = (Math.toRadians((tiltDegrees).toDouble())).toFloat()
 val ribBottomY = depth - (backHeight - baseThickness) * (Math.tan((angle).toDouble())).toFloat()
 if (ribBottomY - ribDepth < lipDepth + 10f)
-    throw IOException("StandfuÃŸtiefe und Neigung lassen zu wenig Platz fÃ¼r die GerÃ¤teauflage.")
+    throw IOException(tr("Standfußtiefe und Neigung lassen zu wenig Platz für die Geräteauflage."))
 val railWidth = (width - cableGap) / 2f
 val facets = 6L * 12L
 BufferedOutputStream(FileOutputStream(file)).use({ out->
@@ -673,13 +673,13 @@ baseThickness < 2f || baseThickness > 6f || endStopHeight < 8f || endStopHeight 
 cableNotchWidth < 8f || cableNotchWidth > 30f ||
 cableNotchWidth > bodyWidth + 2f * clearance - 10f ||
 screwHole < 3f || screwHole > 8f))
-    throw IOException("MaÃŸe fÃ¼r Mehrfachsteckdosen-Halter oder SchraublÃ¶cher sind ungÃ¼ltig.")
+    throw IOException(tr("Maße für Mehrfachsteckdosen-Halter oder Schraublöcher sind ungültig."))
 val sideWall = 3.5f
 val innerWidth = bodyWidth + 2f * clearance
 val trayWidth = innerWidth + 2f * sideWall
 val innerLength = bodyLength + 2f * clearance
 if (innerWidth <= cableNotchWidth + 10f || innerLength < 80f)
-    throw IOException("Kabelausschnitt oder HalterflÃ¤che ist fÃ¼r die Steckdose zu groÃŸ.")
+    throw IOException(tr("Kabelausschnitt oder Halterfläche ist für die Steckdose zu groß."))
 val lipThickness = 3.5f
 val lipTop = baseThickness + endStopHeight
 val halfGap = (trayWidth - cableNotchWidth) / 2f
@@ -860,9 +860,9 @@ if ((!java.lang.Float.isFinite(frameDepth) || frameDepth <= 0f ||
 !java.lang.Float.isFinite(openingDiameter) || openingDiameter < 0f ||
 !java.lang.Float.isFinite(rimWidth) || rimWidth <= 0f || rimWidth * 2f >= width ||
 openingDiameter >= Math.min(width * 0.8f, footDepth - 2f)))
-    throw IOException("Rahmen, StandfuÃŸ oder KabelÃ¶ffnung haben ungÃ¼ltige MaÃŸe.")
+    throw IOException(tr("Rahmen, Standfuß oder Kabelöffnung haben ungültige Maße."))
 val facets = panelFacetCount(cols, rows) + 4L * 12L + (if (openingDiameter > 0f) 6L * 32L + 8L else 12L)
-if (facets > 0xffffffffL) throw IOException("Das STL-Modell ist zu groÃŸ.")
+if (facets > 0xffffffffL) throw IOException(tr("Das STL-Modell ist zu groß."))
 var maxZ = frameDepth
 for (value in topZ) maxZ = Math.max(maxZ, value)
 val railTop = maxZ + 1.2f
@@ -964,14 +964,14 @@ fun writeCubeKit(file:File, panelTopZ:List<FloatArray>, cols:Int, rows:Int,
 width:Float, height:Float, baseThickness:Float,
 gap:Float) {
 if (panelTopZ == null || panelTopZ.size != 4)
-    throw IOException("FÃ¼r den Lithophan-WÃ¼rfel werden genau vier Bilder benÃ¶tigt.")
+    throw IOException(tr("Für den Lithophan-Würfel werden genau vier Bilder benötigt."))
 for (grid in panelTopZ) validateGrid(grid, cols, rows, width, height)
 if ((!java.lang.Float.isFinite(baseThickness) || baseThickness <= 0f ||
 !java.lang.Float.isFinite(gap) || gap < 0f))
-    throw IOException("UngÃ¼ltige WÃ¼rfelmaÃŸe.")
+    throw IOException(tr("Ungültige Würfelmaße."))
 val panelFacets = panelFacetCount(cols, rows)
 val facets = panelFacets * 4L + panelFacetCount(2, 2)
-if (facets > 0xffffffffL) throw IOException("Das STL-Modell ist zu groÃŸ.")
+if (facets > 0xffffffffL) throw IOException(tr("Das STL-Modell ist zu groß."))
 // Pack by the real rotated wall bounds. Using width for both steps caused tall panels
  // to overlap in the former layout, which could confuse mesh repair and slicing.
  val stepX = Math.max(width, height) + gap
@@ -994,11 +994,11 @@ cols:Int, rows:Int, lidCols:Int, lidRows:Int,
 width:Float, height:Float, baseThickness:Float,
 gap:Float) {
 if (sideTopZ == null || sideTopZ.size != 4)
-    throw IOException("LitoGEN benÃ¶tigt genau vier Seitenbilder.")
+    throw IOException(tr("LitoGEN benötigt genau vier Seitenbilder."))
 for (panel in sideTopZ) validateGrid(panel, cols, rows, width, height)
 if ((!java.lang.Float.isFinite(baseThickness) || baseThickness < 0.8f || baseThickness > 5f ||
 !java.lang.Float.isFinite(gap) || gap < 2f || gap > 20f))
-    throw IOException("BodenstÃ¤rke oder Abstand ist auÃŸerhalb des sicheren Bereichs.")
+    throw IOException(tr("Bodenstärke oder Abstand ist außerhalb des sicheren Bereichs."))
 val square = width
 val lid = if (lidTopZ == null)
 floatArrayOf(baseThickness, baseThickness, baseThickness, baseThickness)
@@ -1010,7 +1010,7 @@ validateGrid(lid, lc, lr, square, square)
 val panelFacets = panelFacetCount(cols, rows)
 val lidFacets = panelFacetCount(lc, lr)
 val facets = panelFacets * 4L + panelFacetCount(2, 2) + lidFacets
-if (facets > 0xffffffffL) throw IOException("Das LitoGEN-Modell ist zu groÃŸ.")
+if (facets > 0xffffffffL) throw IOException(tr("Das LitoGEN-Modell ist zu groß."))
 val step = Math.max(width, height) + gap
 BufferedOutputStream(FileOutputStream(file)).use({ out->
 writeHeader(out, "OrkanSlicer LitoGEN photo cube kit", facets)
@@ -1031,13 +1031,13 @@ return transposed
 @Throws(IOException::class)
 private fun validateGrid(topZ:FloatArray, cols:Int, rows:Int, width:Float, height:Float) {
 if (topZ == null || cols < 2 || rows < 2 || cols.toLong() * rows != topZ.size.toLong())
-    throw IOException("Das Lithophan-Bildraster ist ungÃ¼ltig.")
+    throw IOException(tr("Das Lithophan-Bildraster ist ungültig."))
 if (!java.lang.Float.isFinite(width) || !java.lang.Float.isFinite(height) || width <= 0f || height <= 0f)
-    throw IOException("Breite und HÃ¶he mÃ¼ssen grÃ¶ÃŸer als 0 sein.")
+    throw IOException(tr("Breite und Höhe müssen größer als 0 sein."))
 for (value in topZ)
 {
 if (!java.lang.Float.isFinite(value) || value <= 0f)
-    throw IOException("Die berechnete WandstÃ¤rke ist ungÃ¼ltig.")
+    throw IOException(tr("Die berechnete Wandstärke ist ungültig."))
 }
 }
 private fun panelFacetCount(cols:Int, rows:Int):Long {

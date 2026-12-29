@@ -1,5 +1,7 @@
 package ru.ytkab0bp.slicebeam.slic3r
 
+import ru.ytkab0bp.slicebeam.utils.tr
+
 /** Result of asking the native Orca core for its canonical option schema. */
 class OrcaConfigLoadResult internal constructor(
     val definition: PrintConfigDef?,
@@ -17,7 +19,7 @@ object OrcaConfigBridge {
             val definition = PrintConfigDef()
             Native.get_print_config_def(definition)
             if (definition.options.isEmpty()) {
-                val error = IllegalStateException("Der native Orca-Kern hat keine Profileinstellungen geliefert")
+                val error = IllegalStateException(tr("Der native Orca-Kern hat keine Profileinstellungen geliefert"))
                 OrcaConfigLoadResult(null, errorMessage(error), error)
             } else {
                 OrcaConfigLoadResult(definition, null, null)
@@ -32,9 +34,9 @@ object OrcaConfigBridge {
     @JvmStatic
     fun errorMessage(error: Throwable): String {
         return when (error) {
-            is LinkageError -> "Der native Orca-Kern konnte nicht geladen werden. Prüfe die Gerätearchitektur und die mitgelieferten Bibliotheken."
-            else -> error.message?.takeIf { it.isNotBlank() }?.let { "Das Orca-Einstellungsschema konnte nicht geladen werden: $it" }
-                ?: "Das Orca-Einstellungsschema konnte nicht geladen werden."
+            is LinkageError -> tr("Der native Orca-Kern konnte nicht geladen werden. Prüfe die Gerätearchitektur und die mitgelieferten Bibliotheken.")
+            else -> error.message?.takeIf { it.isNotBlank() }?.let { tr("Das Orca-Einstellungsschema konnte nicht geladen werden: {0}", it) }
+                ?: tr("Das Orca-Einstellungsschema konnte nicht geladen werden.")
         }
     }
 }

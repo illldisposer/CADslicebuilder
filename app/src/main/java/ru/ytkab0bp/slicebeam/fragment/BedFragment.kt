@@ -1,4 +1,5 @@
 package ru.ytkab0bp.slicebeam.fragment
+import ru.ytkab0bp.slicebeam.utils.tr
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
@@ -152,7 +153,7 @@ WorkspaceDestination.CAMERA -> menu = CameraMenu()
 WorkspaceDestination.EDIT -> menu = TransformMenu()
 WorkspaceDestination.TOOLS -> menu = OptionsMenu()
 WorkspaceDestination.SLICE -> menu = SliceMenu()
-WorkspaceDestination.CADI, WorkspaceDestination.PRINTER -> menu = ModelMenu()
+WorkspaceDestination.CADI, WorkspaceDestination.PRINTER, WorkspaceDestination.FILES -> menu = ModelMenu()
 }
 put(key, menu)
 }
@@ -1903,6 +1904,10 @@ private fun onMenuNavigationSelected(bottomNavigation: Boolean, slot: Int) {
         ru.ytkab0bp.slicebeam.printer.Cc2Monitor.openWindow()
         return
     }
+    if (slot == WorkspaceDestination.FILES.ordinal) {
+        getContext()?.let { ru.ytkab0bp.slicebeam.printer.Cc2Explorer.show(it) }
+        return
+    }
     if (slot == currentMenuSlot) {
         if (bottomNavigation) setPortraitToolPanelExpanded(!menuToolsExpanded)
         return
@@ -2496,7 +2501,7 @@ if (destroyed || modelLoadInProgress)
 {
 if (callback != null)
     ViewUtils.postOnMainThread({ callback?.onFailed(
-IllegalStateException("Ein anderes Modell wird gerade geladen.")) })
+IllegalStateException(tr("Ein anderes Modell wird gerade geladen."))) })
 return
 }
 modelLoadInProgress = true

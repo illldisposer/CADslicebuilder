@@ -1,4 +1,5 @@
 package ru.ytkab0bp.slicebeam
+import ru.ytkab0bp.slicebeam.utils.tr
 import android.app.Activity
 import android.content.ContentResolver
 import android.content.ContentValues
@@ -153,9 +154,9 @@ private fun recordNativeExitReason() {
         if (info.timestamp <= prefs.getLong("last_exit_seen", 0L)) return
         prefs.edit().putLong("last_exit_seen", info.timestamp).apply()
         val reason = when (info.reason) {
-            android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "Absturz der Slicer-Engine (nativ)"
+            android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> tr("Absturz der Slicer-Engine (nativ)")
             android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "Vom System beendet: zu wenig Arbeitsspeicher"
-            android.app.ApplicationExitInfo.REASON_ANR -> "App reagierte nicht mehr (ANR)"
+            android.app.ApplicationExitInfo.REASON_ANR -> tr("App reagierte nicht mehr (ANR)")
             else -> return
         }
         if (prefs.contains("crash")) return
@@ -1877,7 +1878,7 @@ return@postOnMainThread
 val resultMessage = if (removed > 0)
 "SVG vereinfacht (" + removed + " Konturpunkte entfernt)."
 else
-"SVG fÃ¼r den Import optimiert."
+tr("SVG für den Import optimiert.")
 SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(resultMessage))
 loadFile(simplified, autoorient) })
 }
@@ -2079,7 +2080,7 @@ private fun loadDrillToolFile(uri: Uri) {
     val target = File(directory, ru.ytkab0bp.slicebeam.utils.DrillSpec.TOOL_PREFIX + "STL_" + stem + extension)
     IOUtils.IO_POOL.execute {
         try {
-            if (!directory.mkdirs() && !directory.isDirectory) throw IOException("Ordner konnte nicht angelegt werden.")
+            if (!directory.mkdirs() && !directory.isDirectory) throw IOException(tr("Ordner konnte nicht angelegt werden."))
             val input = contentResolver.openInputStream(uri) ?: throw FileNotFoundException(uri.toString())
             input.use { source -> FileOutputStream(target).use { out -> source.copyTo(out, 64 * 1024) } }
             ViewUtils.postOnMainThread {
@@ -2155,7 +2156,7 @@ val buffer = ByteArray(64 * 1024)
 var read:Int
 while (true) { val read = `in`.read(buffer); if (read == -1) break; out.write(buffer, 0, read) }
 val current = navigationDelegate.getCurrentFragment()
-if (!(current is BedFragment)) throw IOException("Die Druckplattenansicht ist nicht verfÃ¼gbar.")
+if (!(current is BedFragment)) throw IOException(tr("Die Druckplattenansicht ist nicht verfügbar."))
 val bed = current
 bed.loadModel(cachedFile, false, 1, object:BedFragment.ModelLoadCallback {
 private var lastReadStep = -1

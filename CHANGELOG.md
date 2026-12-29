@@ -1,5 +1,13 @@
 # Changelog
 
+## CADslicebuilder 1.6.13-beta – 2026-12-29
+
+- **Vier Sprachen: Deutsch, Englisch, Russisch, Türkisch.** Die App fragt bei der Ersteinrichtung danach, Deutsch ist vorgewählt. Ändern: App → Benutzeroberfläche → Sprache, die App startet dafür kurz neu. Auch die Slicer-Einstellungen sind übersetzt (Kataloge von OrcaSlicer). Ausnahmen: Cadi spricht nur Deutsch, der Farbmodell-Editor nur Deutsch und Englisch.
+- **Neu: Datei-Explorer** mit eigenem Symbol „Dateien“ im Hauptmenü, für den Centauri Carbon 2. Dateien vom internen Speicher oder USB-Stick des Druckers aufs Handy holen, G-Code vom Handy auf den Drucker schicken, suchen, löschen (mit Nachfrage) und eine Datei direkt drucken. Auf Wunsch wird nach dem Übertragen am alten Ort gelöscht, also verschoben.
+- **Kamerabild beim Drucken immer da:** Auch der kleine schwebende Knopf zeigt jetzt das Livebild.
+- **Vor jedem Update steht, worum es geht,** auf Wunsch mit einem Bild dazu. Sichtbar ab dem nächsten Update.
+- Fix: Einige Meldungen in den Maker-Werkzeugen zeigten kaputte Umlaute.
+
 ## CADslicebuilder 1.6.12-beta – 2026-12-29
 
 - **Kleinere Updates.** Ab dieser Version vergleicht sich die App mit der neuen Version und lädt nur, was sich geändert hat. Das Update-Fenster zeigt vorher, wie viel das ist. Passt etwas nicht zusammen, lädt sie wie bisher die ganze Datei.

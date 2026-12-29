@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,6 +67,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ru.ytkab0bp.slicebeam.R
+import ru.ytkab0bp.slicebeam.printer.Cc2Explorer
 import ru.ytkab0bp.slicebeam.printer.Cc2Monitor
 import ru.ytkab0bp.slicebeam.printer.Cc2Phase
 import ru.ytkab0bp.slicebeam.printer.Cc2StartPlan
@@ -84,6 +86,7 @@ internal fun PrinterOverlay() {
     val start = Cc2Monitor.start
     when {
         start != null -> StartDialog(start)
+        Cc2Explorer.open -> FileExplorer()
         Cc2Monitor.window == Window.OPEN -> PrinterWindow()
         Cc2Monitor.window == Window.MINI -> MiniButton()
     }
@@ -122,8 +125,17 @@ private fun MiniButton() {
                 .clickable(onClickLabel = open) { Cc2Monitor.openWindow() }
                 .heightIn(min = 48.dp),
         ) {
-            Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(miniText(status), fontWeight = FontWeight.SemiBold)
+            // The camera stays visible while a print is running, also with the window minimized.
+            val camera = cameraPicture(Cc2Monitor.cameraHost, Cc2Monitor.foreground && status.phase.active)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (camera != null) Image(
+                    camera, stringResource(R.string.PrinterCamera),
+                    Modifier.padding(6.dp).width(148.dp).aspectRatio(16f / 9f).clip(RoundedCornerShape(18.dp)),
+                    contentScale = ContentScale.Crop,
+                )
+                Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(miniText(status), fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
@@ -139,7 +151,7 @@ private fun miniText(status: Cc2Status): String = when {
 }
 
 @Composable
-private fun duration(seconds: Int): String {
+internal fun duration(seconds: Int): String {
     val minutes = (seconds + 59) / 60
     return if (minutes >= 60) stringResource(R.string.PrinterHoursMinutes, minutes / 60, minutes % 60)
     else stringResource(R.string.PrinterMinutes, minutes)

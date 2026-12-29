@@ -173,7 +173,8 @@ internal object Cc2StartPlan {
         return base(a) == base(b)
     }
 
-    fun params(fileName: String, texturedPlate: Boolean, leveling: Boolean, slots: List<Slot>): JsonObject {
+    fun params(fileName: String, texturedPlate: Boolean, leveling: Boolean, slots: List<Slot>,
+        storage: Cc2Storage = Cc2Storage.LOCAL): JsonObject {
         val map = JsonArray()
         slots.forEach { slot ->
             val tray = slot.tray ?: return@forEach
@@ -184,7 +185,7 @@ internal object Cc2StartPlan {
             })
         }
         return JsonObject().apply {
-            addProperty("storage_media", "local")
+            addProperty("storage_media", storage.media)
             addProperty("filename", fileName)
             add("config", JsonObject().apply {
                 addProperty("delay_video", false)

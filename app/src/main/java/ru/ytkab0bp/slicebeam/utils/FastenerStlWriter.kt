@@ -29,14 +29,14 @@ object FastenerStlWriter {
     @Throws(IOException::class)
     fun writeBolt(file: File, diameter: Float, pitch: Float, length: Float,
                   headAcrossFlats: Float, headHeight: Float): Int {
-        requireDimension(diameter, 1f, 16f, "Schraubendurchmesser")
-        requireDimension(pitch, .25f, 3f, "Gewindesteigung")
-        requireDimension(length, 3f, 160f, "Schraubenlänge")
-        requireDimension(headAcrossFlats, diameter * 1.4f, diameter * 3.5f, "Schlüsselweite")
-        requireDimension(headHeight, diameter * .45f, diameter * 1.8f, "Kopfhöhe")
+        requireDimension(diameter, 1f, 16f, tr("Schraubendurchmesser"))
+        requireDimension(pitch, .25f, 3f, tr("Gewindesteigung"))
+        requireDimension(length, 3f, 160f, tr("Schraubenlänge"))
+        requireDimension(headAcrossFlats, diameter * 1.4f, diameter * 3.5f, tr("Schlüsselweite"))
+        requireDimension(headHeight, diameter * .45f, diameter * 1.8f, tr("Kopfhöhe"))
         val mesh = Mesh()
         val minor = diameter - 1.08f * pitch
-        if (minor <= 0f) throw IOException("Gewindesteigung passt nicht zum Durchmesser.")
+        if (minor <= 0f) throw IOException(tr("Gewindesteigung passt nicht zum Durchmesser."))
         val steps = axialSteps(length, pitch)
         val z0 = headHeight
         // Pack ring vertices into primitive arrays. The previous per-vertex FloatArray
@@ -82,11 +82,11 @@ object FastenerStlWriter {
     @JvmStatic
     @Throws(IOException::class)
     fun writeNut(file: File, acrossFlats: Float, height: Float, boreDiameter: Float): Int {
-        requireDimension(acrossFlats, 3f, 32f, "Schlüsselweite")
-        requireDimension(height, 1.2f, 24f, "Mutternhöhe")
-        requireDimension(boreDiameter, 1f, acrossFlats * .72f, "Durchgangsloch")
+        requireDimension(acrossFlats, 3f, 32f, tr("Schlüsselweite"))
+        requireDimension(height, 1.2f, 24f, tr("Mutternhöhe"))
+        requireDimension(boreDiameter, 1f, acrossFlats * .72f, tr("Durchgangsloch"))
         if (boreDiameter > acrossFlats - 1.8f) {
-            throw IOException("Das Loch ist zu groß; rundherum müssen mindestens 0,9 mm Wandstärke bleiben.")
+            throw IOException(tr("Das Loch ist zu groß; rundherum müssen mindestens 0,9 mm Wandstärke bleiben."))
         }
         val mesh = Mesh()
         addHexTube(mesh, acrossFlats, boreDiameter, height)
@@ -99,15 +99,15 @@ object FastenerStlWriter {
     @Throws(IOException::class)
     fun writeThreadedNut(file: File, diameter: Float, pitch: Float, acrossFlats: Float,
                          height: Float, radialClearance: Float): Int {
-        requireDimension(diameter, 1f, 16f, "Gewinde-Nenndurchmesser")
-        requireDimension(pitch, .25f, 3f, "Gewindesteigung")
-        requireDimension(acrossFlats, diameter * 1.4f, diameter * 3.5f, "Schlüsselweite")
-        requireDimension(height, 1.2f, 24f, "Mutternhöhe")
-        requireDimension(radialClearance, .05f, .7f, "Radiales Gewindespiel")
+        requireDimension(diameter, 1f, 16f, tr("Gewinde-Nenndurchmesser"))
+        requireDimension(pitch, .25f, 3f, tr("Gewindesteigung"))
+        requireDimension(acrossFlats, diameter * 1.4f, diameter * 3.5f, tr("Schlüsselweite"))
+        requireDimension(height, 1.2f, 24f, tr("Mutternhöhe"))
+        requireDimension(radialClearance, .05f, .7f, tr("Radiales Gewindespiel"))
         val minorDiameter = diameter - 1.08f * pitch
-        if (minorDiameter <= .4f) throw IOException("Gewindesteigung passt nicht zum Durchmesser.")
+        if (minorDiameter <= .4f) throw IOException(tr("Gewindesteigung passt nicht zum Durchmesser."))
         if (acrossFlats - diameter - radialClearance * 2f < 1.3f) {
-            throw IOException("Die Sechskantwand wäre zu dünn. Vergrößere die Schlüsselweite oder reduziere das Gewindespiel.")
+            throw IOException(tr("Die Sechskantwand wäre zu dünn. Vergrößere die Schlüsselweite oder reduziere das Gewindespiel."))
         }
         val mesh = Mesh()
         addHexThreadedTube(mesh, acrossFlats, diameter, pitch, radialClearance, height)
@@ -122,7 +122,7 @@ object FastenerStlWriter {
                              acrossFlats: Float, headHeight: Float, nutHeight: Float): Int {
         val parent = file.absoluteFile.parentFile
         if (parent != null && !parent.isDirectory && !parent.mkdirs()) {
-            throw IOException("Der Ausgabeordner für die Passprobe konnte nicht erstellt werden.")
+            throw IOException(tr("Der Ausgabeordner für die Passprobe konnte nicht erstellt werden."))
         }
         val bolt = File.createTempFile("slicer-fit-bolt-", ".stl", parent)
         val nuts = arrayOfNulls<File>(3)
@@ -135,7 +135,7 @@ object FastenerStlWriter {
             }
             var total = facetCount(bolt)
             for (nut in nuts) total += facetCount(nut!!)
-            if (total > 0xffffffffL) throw IOException("Die Passprobe wäre zu groß.")
+            if (total > 0xffffffffL) throw IOException(tr("Die Passprobe wäre zu groß."))
             val radius = acrossFlats / sqrt(3f)
             val spacing = radius * 2f + 2f
             BufferedOutputStream(FileOutputStream(file)).use { output ->
@@ -153,12 +153,12 @@ object FastenerStlWriter {
     }
 
     private fun facetCount(file: File): Long = RandomAccessFile(file, "r").use { input ->
-        if (input.length() < 84) throw IOException("Die STL-Passprobe ist unvollständig.")
+        if (input.length() < 84) throw IOException(tr("Die STL-Passprobe ist unvollständig."))
         input.seek(80)
         val bytes = ByteArray(4)
         input.readFully(bytes)
         val count = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).int.toLong() and 0xffffffffL
-        if (input.length() != 84L + count * 50L) throw IOException("Die STL-Passprobe hat eine ungültige Facettenanzahl.")
+        if (input.length() != 84L + count * 50L) throw IOException(tr("Die STL-Passprobe hat eine ungültige Facettenanzahl."))
         count
     }
 
@@ -212,11 +212,11 @@ object FastenerStlWriter {
     @JvmStatic
     @Throws(IOException::class)
     fun writeWasher(file: File, outerDiameter: Float, boreDiameter: Float, thickness: Float): Int {
-        requireDimension(outerDiameter, 3f, 80f, "Scheiben-Außendurchmesser")
-        requireDimension(boreDiameter, 1f, outerDiameter - 1f, "Scheibenloch")
-        requireDimension(thickness, .6f, 12f, "Scheibendicke")
+        requireDimension(outerDiameter, 3f, 80f, tr("Scheiben-Außendurchmesser"))
+        requireDimension(boreDiameter, 1f, outerDiameter - 1f, tr("Scheibenloch"))
+        requireDimension(thickness, .6f, 12f, tr("Scheibendicke"))
         if (boreDiameter >= outerDiameter - .8f) {
-            throw IOException("Der Rand wäre zu schmal. Verkleinere das Loch oder vergrößere die Scheibe.")
+            throw IOException(tr("Der Rand wäre zu schmal. Verkleinere das Loch oder vergrößere die Scheibe."))
         }
         val mesh = Mesh()
         addTube(mesh, outerDiameter / 2, boreDiameter / 2, thickness)
@@ -324,7 +324,7 @@ object FastenerStlWriter {
     private fun axialSteps(length: Float, pitch: Float): Int {
         val requested = ceil(length / pitch * 12.0)
         if (!requested.isFinite() || requested > MAX_AXIAL_STEPS) {
-            throw IOException("Das Gewinde wäre für die mobile Erzeugung zu fein. Verkürze das Teil oder wähle eine größere Gewindesteigung.")
+            throw IOException(tr("Das Gewinde wäre für die mobile Erzeugung zu fein. Verkürze das Teil oder wähle eine größere Gewindesteigung."))
         }
         return max(24, requested.toInt())
     }
@@ -359,7 +359,7 @@ object FastenerStlWriter {
     @Throws(IOException::class)
     private fun requireDimension(value: Float, min: Float, max: Float, label: String) {
         if (!value.isFinite() || value < min || value > max) {
-            throw IOException("$label: zulässig sind $min bis $max mm.")
+            throw IOException(tr("{0}: zulässig sind {1} bis {2} mm.", label, min, max))
         }
     }
 

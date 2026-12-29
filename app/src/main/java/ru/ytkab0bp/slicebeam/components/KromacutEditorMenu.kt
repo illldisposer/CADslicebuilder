@@ -1,5 +1,6 @@
 package ru.ytkab0bp.slicebeam.components
 
+import ru.ytkab0bp.slicebeam.utils.tr
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -366,7 +367,7 @@ class KromacutEditorMenu : WorkspaceComposeToolRoute() {
             val safeName = File(filename ?: "kromacut-output").name
                 .replace(Regex("[^A-Za-z0-9._-]"), "_")
             val cache = fragment?.getContext()?.cacheDir
-                ?: throw IllegalStateException("Der Zwischenspeicher ist nicht verfügbar.")
+                ?: throw IllegalStateException(tr("Der Zwischenspeicher ist nicht verfügbar."))
             outputFile = File(
                 cache,
                 "kromacut-${System.currentTimeMillis()}-$safeName",
@@ -379,7 +380,7 @@ class KromacutEditorMenu : WorkspaceComposeToolRoute() {
 
     private fun writeData(base64: String) {
         try {
-            val stream = outputStream ?: throw IllegalStateException("Kein Export geöffnet.")
+            val stream = outputStream ?: throw IllegalStateException(tr("Kein Export geöffnet."))
             stream.write(Base64.decode(base64, Base64.DEFAULT))
         } catch (error: Exception) {
             failDownload(error.message)
@@ -388,8 +389,8 @@ class KromacutEditorMenu : WorkspaceComposeToolRoute() {
 
     private fun finishDownload() {
         try {
-            val stream = outputStream ?: throw IllegalStateException("Der Export ist leer.")
-            val file = outputFile ?: throw IllegalStateException("Der Export ist leer.")
+            val stream = outputStream ?: throw IllegalStateException(tr("Der Export ist leer."))
+            val file = outputFile ?: throw IllegalStateException(tr("Der Export ist leer."))
             stream.close()
             outputStream = null
             outputFile = null
@@ -417,7 +418,7 @@ class KromacutEditorMenu : WorkspaceComposeToolRoute() {
         outputStream = null
         outputFile?.delete()
         outputFile = null
-        val detail = message ?: "Kromacut konnte die Datei nicht speichern."
+        val detail = message ?: tr("Kromacut konnte die Datei nicht speichern.")
         ViewUtils.postOnMainThread {
             if (fragment?.getView() == null) return@postOnMainThread
             activeError = detail

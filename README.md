@@ -8,13 +8,13 @@ Android-App zum Bearbeiten, Slicen und Drucken von 3D-Modellen – komplett auf 
 
 Fork von [OrkanSlicer](https://github.com/Exa201/OrkanSlicer) 0.8.409 · App-ID `com.illldisposer.cadslicebuilder`
 
-**Version:** 1.6.12-beta
+**Version:** 1.6.13-beta
 
 **Download:** [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) (Android 7.0+, 64-bit ARM)
 
 ## Installation
 
-1. [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) herunterladen (ca. 310 MB)
+1. [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) herunterladen (ca. 180 MB)
 2. Installation aus unbekannten Quellen erlauben, APK öffnen
 
 Hängt der Download im Browser oder kommt „Problem beim Parsen“, per Termux laden:
@@ -52,12 +52,13 @@ termux-setup-storage; curl -L --retry 5 -o ~/storage/downloads/CADslicebuilder.a
 **Drucken**
 - Direktversand an den Centauri Carbon 2 per WLAN (IP und Zugangscode im Druckerprofil, „LAN Only“ am Drucker)
 - Centauri Carbon 2: Druck aus der App starten, Druckfenster mit Kamerabild, Fortschritt, Temperaturen, Pause und Abbrechen
+- Centauri Carbon 2: Datei-Explorer für internen Speicher, USB-Stick und Handy
 - Direktversand an **Bambu Lab** (z. B. P1S) im „LAN Only“-Modus: im Druckerprofil unter *Physical Printer* die IP als Host und den Zugriffscode als API-Key eintragen
 - Upload an weitere Drucker (z. B. Kobra 3 V2, Qidi Q2)
 
 **Sonstiges**
 - Letzte Projekte werden automatisch gesichert (Projekt → Letzte Projekte), beim Start wird das letzte Projekt angeboten
-- Deutsche Oberfläche
+- Oberfläche in Deutsch, Englisch, Russisch und Türkisch (Cadi nur Deutsch, Farbmodell-Editor nur Deutsch und Englisch)
 - Neue Versionen meldet die App beim Start und lädt sie auf Wunsch direkt von GitHub
 
 ## Extra: Cadi, die KI in der App

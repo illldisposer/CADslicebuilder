@@ -41,6 +41,10 @@ object GitHubUpdater {
     private const val MAP_SUFFIX = ".map"
     private const val MAX_MAP_BYTES = 40 * 1024 * 1024
     private const val POLL_MS = 700L
+    private const val INFO_NAME = "update-info.json"
+    private const val PICTURE_NAME = "update-bild.jpg"
+    private const val MAX_INFO_BYTES = 64 * 1024
+    private const val MAX_PICTURE_BYTES = 4 * 1024 * 1024
     private const val TAG = "GitHubUpdater"
 
     /** [mapUrl] leads to the list of blocks for a partial download; [plan] is what this phone still lacks. */
@@ -50,6 +54,8 @@ object GitHubUpdater {
         val bytes: Long,
         val mapUrl: String? = null,
         val plan: ApkDelta.Plan? = null,
+        val infoUrl: String? = null,
+        val pictureUrl: String? = null,
     ) {
         val downloadBytes: Long get() = plan?.downloadBytes ?: bytes
     }
@@ -64,6 +70,10 @@ object GitHubUpdater {
 
     /** What the update window shows; read in composition by the main window and the About page. */
     internal var state by mutableStateOf<State>(State.Hidden)
+        private set
+
+    /** Text and picture of the release that is offered; null when it brings none. */
+    internal var news by mutableStateOf<UpdateNews?>(null)
         private set
 
     private val main by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { Handler(Looper.getMainLooper()) }
@@ -113,6 +123,7 @@ object GitHubUpdater {
                 }
                 post(status, context.getString(R.string.UpdateFound, found.version))
                 if (buildInProgress.get()) return@Thread
+                loadNews(found)
                 if (builtVersion(context) == found.version && isOurApk(context, found.version)) {
                     main.post { state = State.Ready(found.version) }
                     return@Thread
@@ -164,6 +175,43 @@ object GitHubUpdater {
         } catch (e: Exception) {
             Log.w(TAG, "Update download could not start", e)
             state = State.Failed(app.getString(R.string.UpdateDownloadFailed))
+        }
+    }
+
+    /** The window must never fail or wait long because of the text or the picture. */
+    private fun loadNews(release: Release) {
+        if (news?.version == release.version) return
+        val loaded = try {
+            release.infoUrl?.let { UpdateNews.parse(String(small(it, MAX_INFO_BYTES), Charsets.UTF_8), release.version) }
+        } catch (e: Exception) {
+            Log.w(TAG, "No release text", e)
+            null
+        }
+        val picture = if (loaded == null) null else try {
+            release.pictureUrl?.let { UpdateNews.decode(small(it, MAX_PICTURE_BYTES)) }
+        } catch (e: Exception) {
+            Log.w(TAG, "No release picture", e)
+            null
+        }
+        main.post { news = loaded?.copy(picture = picture) }
+    }
+
+    private fun small(url: String, limit: Int): ByteArray {
+        val connection = open(url)
+        try {
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(16 * 1024)
+            connection.inputStream.use { input ->
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    out.write(buffer, 0, read)
+                    if (out.size() > limit) throw IOException("file too large")
+                }
+            }
+            return out.toByteArray()
+        } finally {
+            connection.disconnect()
         }
     }
 
@@ -344,6 +392,8 @@ object GitHubUpdater {
         return Release(
             version, apk.getString("browser_download_url"), apk.getLong("size"),
             find(".apk$MAP_SUFFIX")?.getString("browser_download_url"),
+            infoUrl = find(INFO_NAME)?.getString("browser_download_url"),
+            pictureUrl = find(PICTURE_NAME)?.getString("browser_download_url"),
         )
     }
 

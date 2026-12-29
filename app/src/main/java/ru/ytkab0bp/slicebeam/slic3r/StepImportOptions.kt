@@ -1,5 +1,6 @@
 package ru.ytkab0bp.slicebeam.slic3r
 
+import ru.ytkab0bp.slicebeam.utils.tr
 import ru.ytkab0bp.slicebeam.utils.Prefs
 
 /** Mesh tessellation settings used only while importing STEP/STP geometry. */
@@ -10,9 +11,9 @@ data class StepImportOptions(
 ) {
     fun validate(): String? = when {
         !linearDeflection.isFinite() || linearDeflection !in MIN_LINEAR_DEFLECTION..MAX_LINEAR_DEFLECTION ->
-            "Die lineare Abweichung muss zwischen 0,0001 und 1 mm liegen."
+            tr("Die lineare Abweichung muss zwischen 0,0001 und 1 mm liegen.")
         !angularDeflection.isFinite() || angularDeflection !in MIN_ANGULAR_DEFLECTION..MAX_ANGULAR_DEFLECTION ->
-            "Die Winkelschrittweite muss zwischen 0,01 und 1,5 rad liegen."
+            tr("Die Winkelschrittweite muss zwischen 0,01 und 1,5 rad liegen.")
         else -> null
     }
 

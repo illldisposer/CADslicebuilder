@@ -1,5 +1,6 @@
 package ru.ytkab0bp.slicebeam.components
 
+import ru.ytkab0bp.slicebeam.utils.tr
 import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -322,26 +323,26 @@ internal object FastenerFormLogic {
     )
 
     fun validate(values: FastenerFormValues): String? {
-        if (values.type !in 0..2) return "Wähle Schraube, Mutter oder Scheibe aus."
-        if (values.size !in 0 until FastenerStandards.count()) return "Wähle eine metrische Größe aus."
+        if (values.type !in 0..2) return tr("Wähle Schraube, Mutter oder Scheibe aus.")
+        if (values.size !in 0 until FastenerStandards.count()) return tr("Wähle eine metrische Größe aus.")
         val a = parse(values.first)
         val b = parse(values.second)
         val c = parse(values.third)
         val d = parse(values.fourth).let { if (values.type == 2) 0f else it }
         val nominal = FastenerStandards.diameter(values.size)
         if (values.type == 0) {
-            if (!range(a, 3f, 160f)) return "Die Schraubenlänge muss zwischen 3 und 160 mm liegen."
-            if (!range(b, .25f, 3f) || nominal - 1.08f * b <= .4f) return "Die Gewindesteigung passt nicht zur gewählten Größe."
-            if (!range(c, nominal * .45f, nominal * 1.8f)) return "Die Kopfhöhe passt nicht zur gewählten Größe."
-            if (!range(d, nominal * 1.4f, nominal * 3.5f)) return "Die Schlüsselweite passt nicht zur gewählten Größe."
+            if (!range(a, 3f, 160f)) return tr("Die Schraubenlänge muss zwischen 3 und 160 mm liegen.")
+            if (!range(b, .25f, 3f) || nominal - 1.08f * b <= .4f) return tr("Die Gewindesteigung passt nicht zur gewählten Größe.")
+            if (!range(c, nominal * .45f, nominal * 1.8f)) return tr("Die Kopfhöhe passt nicht zur gewählten Größe.")
+            if (!range(d, nominal * 1.4f, nominal * 3.5f)) return tr("Die Schlüsselweite passt nicht zur gewählten Größe.")
         } else if (values.type == 1) {
             if (!range(a, 1.2f, 24f) || !range(b, .25f, 3f) || !range(c, .05f, .7f) ||
-                !range(d, nominal * 1.4f, nominal * 3.5f)) return "Mutternmaße liegen außerhalb des zulässigen Bereichs."
-            if (nominal - 1.08f * b <= .4f) return "Die Gewindesteigung passt nicht zur gewählten Größe."
-            if (d - nominal - c * 2f < 1.3f) return "Die Sechskantwand ist zu dünn. Vergrößere die Schlüsselweite oder verringere das Spiel."
+                !range(d, nominal * 1.4f, nominal * 3.5f)) return tr("Mutternmaße liegen außerhalb des zulässigen Bereichs.")
+            if (nominal - 1.08f * b <= .4f) return tr("Die Gewindesteigung passt nicht zur gewählten Größe.")
+            if (d - nominal - c * 2f < 1.3f) return tr("Die Sechskantwand ist zu dünn. Vergrößere die Schlüsselweite oder verringere das Spiel.")
         } else {
-            if (!range(a, 3f, 80f) || !range(c, .6f, 12f)) return "Außendurchmesser oder Dicke liegt außerhalb des zulässigen Bereichs."
-            if (!range(b, 1f, a - .8f)) return "Der Scheibenrand muss mindestens 0,4 mm breit sein."
+            if (!range(a, 3f, 80f) || !range(c, .6f, 12f)) return tr("Außendurchmesser oder Dicke liegt außerhalb des zulässigen Bereichs.")
+            if (!range(b, 1f, a - .8f)) return tr("Der Scheibenrand muss mindestens 0,4 mm breit sein.")
         }
         return null
     }

@@ -1,5 +1,6 @@
 package ru.ytkab0bp.slicebeam.slic3r
 
+import ru.ytkab0bp.slicebeam.utils.tr
 import java.io.File
 
 /** Java-friendly result for one native model import. A zero pointer always means failure. */
@@ -27,11 +28,11 @@ object OrcaModelBridge {
         }
         val isStep = StepImportOptions.isStepFile(source.name)
         if (isStep && stepOptions == null) {
-            val message = "Für STEP/STP-Import müssen die Netzparameter angegeben werden."
+            val message = tr("Für STEP/STP-Import müssen die Netzparameter angegeben werden.")
             return failed(IllegalArgumentException(message), message)
         }
         if (!isStep && stepOptions != null) {
-            val message = "STEP-Netzparameter dürfen nur für STEP/STP-Dateien verwendet werden."
+            val message = tr("STEP-Netzparameter dürfen nur für STEP/STP-Dateien verwendet werden.")
             return failed(IllegalArgumentException(message), message)
         }
         val effectiveStepOptions = stepOptions ?: StepImportOptions()
@@ -45,7 +46,7 @@ object OrcaModelBridge {
                 effectiveStepOptions.splitCompound,
             )
             if (pointer == 0L) {
-                val error = Slic3rRuntimeError("Der Orca-Kern hat kein Modell zurückgegeben.")
+                val error = Slic3rRuntimeError(tr("Der Orca-Kern hat kein Modell zurückgegeben."))
                 failed(error, errorMessage(error))
             } else {
                 OrcaModelLoadResult(pointer, null, null)
@@ -63,10 +64,10 @@ object OrcaModelBridge {
 
     @JvmStatic
     fun validateRequest(path: String?, plateId: Int, isFile: Boolean, canRead: Boolean): String? {
-        if (path.isNullOrBlank()) return "Es wurde kein Dateipfad zum Modell angegeben."
-        if (plateId < 0) return "Die ausgewählte Druckplatte ist ungültig."
-        if (!isFile) return "Die Modelldatei wurde nicht gefunden oder ist kein lesbares Dateiformat."
-        if (!canRead) return "Die Modelldatei kann nicht gelesen werden. Prüfe den Speicherzugriff."
+        if (path.isNullOrBlank()) return tr("Es wurde kein Dateipfad zum Modell angegeben.")
+        if (plateId < 0) return tr("Die ausgewählte Druckplatte ist ungültig.")
+        if (!isFile) return tr("Die Modelldatei wurde nicht gefunden oder ist kein lesbares Dateiformat.")
+        if (!canRead) return tr("Die Modelldatei kann nicht gelesen werden. Prüfe den Speicherzugriff.")
         return null
     }
 
@@ -80,13 +81,13 @@ object OrcaModelBridge {
 
     @JvmStatic
     fun errorMessage(error: Throwable): String = when (error) {
-        is LinkageError -> "Der native Orca-Kern konnte das Modell nicht laden. Prüfe die Gerätearchitektur und die mitgelieferten Bibliotheken."
+        is LinkageError -> tr("Der native Orca-Kern konnte das Modell nicht laden. Prüfe die Gerätearchitektur und die mitgelieferten Bibliotheken.")
         is Slic3rRuntimeError -> if (error.message == "STL_NO_CONNECTED_FACETS")
-            "Die STL enthält nach der Reparatur keine zusammenhängenden, druckbaren Flächen. Repariere das Modell in einem Desktop-Slicer und exportiere es erneut als STL oder 3MF."
+            tr("Die STL enthält nach der Reparatur keine zusammenhängenden, druckbaren Flächen. Repariere das Modell in einem Desktop-Slicer und exportiere es erneut als STL oder 3MF.")
         else error.message?.takeIf { it.isNotBlank() }
-            ?: "Das Modell konnte nicht geladen werden. Prüfe, ob die Datei beschädigt oder unvollständig ist."
+            ?: tr("Das Modell konnte nicht geladen werden. Prüfe, ob die Datei beschädigt oder unvollständig ist.")
         else -> error.message?.takeIf { it.isNotBlank() }
-            ?: "Das Modell konnte nicht geladen werden. Prüfe, ob die Datei beschädigt oder unvollständig ist."
+            ?: tr("Das Modell konnte nicht geladen werden. Prüfe, ob die Datei beschädigt oder unvollständig ist.")
     }
 
     private fun failed(error: Throwable, message: String) = OrcaModelLoadResult(0L, message, error)

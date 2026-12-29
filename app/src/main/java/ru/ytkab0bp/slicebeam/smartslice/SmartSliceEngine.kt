@@ -1,5 +1,6 @@
 package ru.ytkab0bp.slicebeam.smartslice
 
+import ru.ytkab0bp.slicebeam.utils.tr
 import ru.ytkab0bp.slicebeam.SliceBeam
 import ru.ytkab0bp.slicebeam.config.ConfigObject
 import ru.ytkab0bp.slicebeam.config.ProfileSettingsRepository
@@ -32,8 +33,8 @@ object SmartSliceEngine {
         result.layerMm = round(layer, 2)
         result.reasons.add(
             String.format(
-                Locale.GERMANY,
-                "Die Schichthöhe %.2f mm berücksichtigt die Düse mit %.2f mm und die gewählte Priorität %s.",
+                ru.ytkab0bp.slicebeam.utils.AppLanguage.current.locale,
+                tr("Die Schichthöhe %.2f mm berücksichtigt die Düse mit %.2f mm und die gewählte Priorität %s."),
                 result.layerMm,
                 result.nozzleMm,
                 priorityLabel(intent.priority),
@@ -65,30 +66,30 @@ object SmartSliceEngine {
                 result.walls = 1
                 put(result, "spiral_mode", "1")
                 put(result, "top_shell_layers", "0")
-                result.reasons.add("Der Vasenmodus erzeugt eine durchgehende Außenkontur ohne Infill und Deckschichten.")
+                result.reasons.add(tr("Der Vasenmodus erzeugt eine durchgehende Außenkontur ohne Infill und Deckschichten."))
             }
             intent.purpose == SmartSliceIntent.Purpose.FUNCTIONAL ||
                 intent.purpose == SmartSliceIntent.Purpose.MECHANICAL ||
                 intent.priority == SmartSliceIntent.Priority.STRENGTH -> {
                 result.infillPercent = if (intent.priority == SmartSliceIntent.Priority.STRENGTH) 28 else 22
                 result.infillPattern = "gyroid"
-                result.reasons.add("Zusätzliche Perimeter tragen Lasten meist effizienter als extrem hohes Infill.")
+                result.reasons.add(tr("Zusätzliche Perimeter tragen Lasten meist effizienter als extrem hohes Infill."))
             }
             intent.purpose == SmartSliceIntent.Purpose.MINIATURE -> {
                 result.infillPercent = 10
                 result.infillPattern = "gyroid"
-                result.reasons.add("Feine Layer und langsame Außenwände priorisieren sichtbare Details.")
+                result.reasons.add(tr("Feine Layer und langsame Außenwände priorisieren sichtbare Details."))
             }
             else -> {
                 result.infillPercent = if (intent.priority == SmartSliceIntent.Priority.FAST) 10 else 15
                 result.infillPattern = "gyroid"
-                result.reasons.add("Moderates Infill begrenzt Zeit und Material, während die Wände die Außenfläche tragen.")
+                result.reasons.add(tr("Moderates Infill begrenzt Zeit und Material, während die Wände die Außenfläche tragen."))
             }
         }
         result.reasons.add(
             String.format(
-                Locale.GERMANY,
-                "%d Wandlinien ergeben bei etwa %.2f mm Linienbreite rund %.2f mm Wandstärke.",
+                ru.ytkab0bp.slicebeam.utils.AppLanguage.current.locale,
+                tr("%d Wandlinien ergeben bei etwa %.2f mm Linienbreite rund %.2f mm Wandstärke."),
                 result.walls,
                 lineWidth,
                 result.walls * lineWidth,
@@ -106,28 +107,28 @@ object SmartSliceEngine {
         val visual = intent.purpose == SmartSliceIntent.Purpose.DECORATION ||
             intent.purpose == SmartSliceIntent.Purpose.MINIATURE
         val support = g.tall || visual
-        result.support = if (!support) "nur bei Bedarf" else if (visual) "Tree / nur Druckbett" else "Auto"
+        result.support = if (!support) tr("nur bei Bedarf") else if (visual) tr("Tree / nur Druckbett") else "Auto"
         put(result, "enable_support", if (support) "1" else "0")
         if (support) {
             put(result, "support_type", if (visual) "tree(auto)" else "normal(auto)")
             put(result, "support_on_build_plate_only", if (visual) "1" else "0")
             put(result, "support_interface_top_layers", if (visual) "3" else "2")
             result.reasons.add(
-                if (visual) "Tree-Support vom Druckbett reduziert Kontaktspuren auf sichtbaren Flächen."
-                else "Support bleibt auf druckkritische Geometrie begrenzt.",
+                if (visual) tr("Tree-Support vom Druckbett reduziert Kontaktspuren auf sichtbaren Flächen.")
+                else tr("Support bleibt auf druckkritische Geometrie begrenzt."),
             )
         } else {
-            result.reasons.add("Für diesen Zweck und das erkannte Seitenverhältnis sind keine zusätzlichen Stützen vorgesehen.")
+            result.reasons.add(tr("Für diesen Zweck und das erkannte Seitenverhältnis sind keine zusätzlichen Stützen vorgesehen."))
         }
 
-        result.seam = if (visual) "Rückseite" else "nächste geeignete Kante"
+        result.seam = if (visual) tr("Rückseite") else tr("nächste geeignete Kante")
         put(result, "seam_position", if (visual) "back" else "aligned")
         if (visual) {
             put(result, "outer_wall_speed", if (intent.purpose == SmartSliceIntent.Purpose.MINIATURE) "30" else "40")
             put(result, "top_surface_speed", "35")
-            result.reasons.add("Die Naht wird mit Orcas Seam-Strategie von den bevorzugten Sichtflächen weggelegt.")
+            result.reasons.add(tr("Die Naht wird mit Orcas Seam-Strategie von den bevorzugten Sichtflächen weggelegt."))
         } else {
-            result.reasons.add("Die Naht wird ausgerichtet, damit die Außenkontur konsistent bleibt.")
+            result.reasons.add(tr("Die Naht wird ausgerichtet, damit die Außenkontur konsistent bleibt."))
         }
 
         var shellLayers = Math.max(3, Math.ceil(0.8 / result.layerMm).toInt())
@@ -142,11 +143,11 @@ object SmartSliceEngine {
         }
         put(result, "bottom_shell_layers", shellLayers.toString())
         put(result, "brim_type", if (g.slender || g.wide) "auto_brim" else "no_brim")
-        result.reasons.add("$shellLayers obere und untere Schichten sorgen für geschlossene Deck- und Bodenflächen.")
+        result.reasons.add(tr("{0} obere und untere Schichten sorgen für geschlossene Deck- und Bodenflächen.", shellLayers))
         if (g.slender || g.wide) {
-            result.reasons.add("Die erkannte schlanke oder breite Grundform aktiviert Orcas Auto-Brim als zusätzliche Haftreserve.")
+            result.reasons.add(tr("Die erkannte schlanke oder breite Grundform aktiviert Orcas Auto-Brim als zusätzliche Haftreserve."))
         } else {
-            result.reasons.add("Die Geometrie benötigt nach der schnellen Formprüfung keinen zusätzlichen Brim.")
+            result.reasons.add(tr("Die Geometrie benötigt nach der schnellen Formprüfung keinen zusätzlichen Brim."))
         }
 
         when {
@@ -167,19 +168,19 @@ object SmartSliceEngine {
                 put(result, "bridge_speed", "30")
             }
         }
-        result.reasons.add("Brückenfluss und -geschwindigkeit sind auf das aktive Material $material abgestimmt.")
+        result.reasons.add(tr("Brückenfluss und -geschwindigkeit sind auf das aktive Material {0} abgestimmt.", material))
 
         if (intent.purpose == SmartSliceIntent.Purpose.PRECISION ||
             intent.priority == SmartSliceIntent.Priority.DIMENSIONAL
         ) {
             put(result, "outer_wall_speed", "35")
             put(result, "elefant_foot_compensation", "0.15")
-            result.reasons.add("Kontrollierte Außenwandgeschwindigkeit verbessert die Wiederholbarkeit maßkritischer Flächen.")
+            result.reasons.add(tr("Kontrollierte Außenwandgeschwindigkeit verbessert die Wiederholbarkeit maßkritischer Flächen."))
         }
         if (g.verySmall && result.nozzleMm >= 0.4) {
-            result.warnings.add("Sehr kleine Geometrie erkannt. Für feinste Details kann eine 0,2-mm-Düse geeigneter sein; die Hardware wird nicht automatisch geändert.")
+            result.warnings.add(tr("Sehr kleine Geometrie erkannt. Für feinste Details kann eine 0,2-mm-Düse geeigneter sein; die Hardware wird nicht automatisch geändert."))
         }
-        if (g.objectCount == 0) result.warnings.add("Es befindet sich kein analysierbares Objekt auf der aktiven Platte.")
+        if (g.objectCount == 0) result.warnings.add(tr("Es befindet sich kein analysierbares Objekt auf der aktiven Platte."))
 
         // Only hand options understood by this exact embedded Orca core to the live profile, and
         // report only effective changes rather than presenting unchanged defaults as decisions.
@@ -225,10 +226,10 @@ object SmartSliceEngine {
     private fun decimal(value: Double): String = String.format(Locale.US, "%.2f", value)
 
     private fun priorityLabel(priority: SmartSliceIntent.Priority): String = when (priority) {
-        SmartSliceIntent.Priority.QUALITY -> "Qualität"
-        SmartSliceIntent.Priority.FAST -> "Geschwindigkeit"
-        SmartSliceIntent.Priority.STRENGTH -> "Stabilität"
-        SmartSliceIntent.Priority.DIMENSIONAL -> "Maßhaltigkeit"
-        else -> "Ausgewogen"
+        SmartSliceIntent.Priority.QUALITY -> tr("Qualität")
+        SmartSliceIntent.Priority.FAST -> tr("Geschwindigkeit")
+        SmartSliceIntent.Priority.STRENGTH -> tr("Stabilität")
+        SmartSliceIntent.Priority.DIMENSIONAL -> tr("Maßhaltigkeit")
+        else -> tr("Ausgewogen")
     }
 }

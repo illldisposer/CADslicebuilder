@@ -22,6 +22,8 @@ internal enum class WorkspaceDestination(
     CADI(R.string.MenuCadi, R.drawable.brain_outline_28),
     /** CADslicebuilder: opens the print window of a connected Centauri Carbon 2. */
     PRINTER(R.string.MenuPrinter, R.drawable.printer_outline_28),
+    /** CADslicebuilder: files on the Centauri Carbon 2 and on the phone. */
+    FILES(R.string.MenuFiles, R.drawable.folder_simple_arrow_right_outline_28),
 
     ;
 
@@ -29,7 +31,7 @@ internal enum class WorkspaceDestination(
         /** Camera presets stay on the view cube; projection and gesture settings live under App. */
         val visibleNavigationDestinations: List<WorkspaceDestination>
             get() = values().filterNot {
-                it == CAMERA || (it == CADI && !CadiSwitch.enabled) || (it == PRINTER && !Cc2Monitor.configured)
+                it == CAMERA || (it == CADI && !CadiSwitch.enabled) || ((it == PRINTER || it == FILES) && !Cc2Monitor.configured)
             }
     }
 }

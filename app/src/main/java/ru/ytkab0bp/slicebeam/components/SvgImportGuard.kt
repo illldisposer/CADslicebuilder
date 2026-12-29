@@ -1,5 +1,6 @@
 package ru.ytkab0bp.slicebeam.components
 
+import ru.ytkab0bp.slicebeam.utils.tr
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import org.w3c.dom.Node
@@ -37,11 +38,11 @@ class SvgImportGuard private constructor() {
         @Throws(IOException::class)
         fun validate(file: File): String? {
             if (file.length() > MAX_FILE_BYTES) {
-                return "Diese SVG-Datei ist zu groß für den mobilen Import (maximal 5 MB)."
+                return tr("Diese SVG-Datei ist zu groß für den mobilen Import (maximal 5 MB).")
             }
             val commands = countPathCommands(file)
             if (commands > MAX_PATH_COMMANDS) {
-                return "Diese SVG enthält $commands Konturpunkte und ist für den mobilen Import zu detailliert."
+                return tr("Diese SVG enthält {0} Konturpunkte und ist für den mobilen Import zu detailliert.", commands)
             }
             return null
         }
@@ -62,7 +63,7 @@ class SvgImportGuard private constructor() {
             } catch (error: Exception) {
                 if (error is IOException) throw error
                 if (error is ParserConfigurationException || error is SAXException || error is IllegalArgumentException) {
-                    throw IOException("Die SVG-Datei ist beschädigt oder kann nicht sicher gelesen werden.", error)
+                    throw IOException(tr("Die SVG-Datei ist beschädigt oder kann nicht sicher gelesen werden."), error)
                 }
                 throw error
             }
@@ -93,7 +94,7 @@ class SvgImportGuard private constructor() {
                 tolerance *= 1.8
             }
             if (after > MAX_PATH_COMMANDS) {
-                throw IOException("Die SVG enthält überwiegend Kurven oder andere nicht vereinfachbare Elemente. Bitte exportiere sie in einer gröberen Detailstufe.")
+                throw IOException(tr("Die SVG enthält überwiegend Kurven oder andere nicht vereinfachbare Elemente. Bitte exportiere sie in einer gröberen Detailstufe."))
             }
 
             try {
@@ -105,7 +106,7 @@ class SvgImportGuard private constructor() {
                 }
             } catch (error: Exception) {
                 destination.delete()
-                throw IOException("Die vereinfachte SVG-Datei konnte nicht gespeichert werden.", error)
+                throw IOException(tr("Die vereinfachte SVG-Datei konnte nicht gespeichert werden."), error)
             }
             return before - after
         }
@@ -118,7 +119,7 @@ class SvgImportGuard private constructor() {
                     var root = document.documentElement.localName
                     if (root == null) root = document.documentElement.tagName
                     if (!"svg".equals(root, ignoreCase = true)) {
-                        throw IOException("Die Datei enthält kein gültiges SVG-Bild.")
+                        throw IOException(tr("Die Datei enthält kein gültiges SVG-Bild."))
                     }
                     var paths = document.getElementsByTagNameNS("*", "path")
                     if (paths.length == 0) paths = document.getElementsByTagName("path")
@@ -134,7 +135,7 @@ class SvgImportGuard private constructor() {
                 throw error
             } catch (error: Exception) {
                 if (error is ParserConfigurationException || error is SAXException || error is IllegalArgumentException) {
-                    throw IOException("Die Datei enthält kein lesbares SVG-Bild.", error)
+                    throw IOException(tr("Die Datei enthält kein lesbares SVG-Bild."), error)
                 }
                 throw error
             }
@@ -168,7 +169,7 @@ class SvgImportGuard private constructor() {
             if (mustRejectDtdInInput) rejectDtdDeclarations(file)
             return factory.newDocumentBuilder().apply {
                 setEntityResolver(EntityResolver { _, _ ->
-                    throw SAXException("Externe XML-Entitäten sind deaktiviert.")
+                    throw SAXException(tr("Externe XML-Entitäten sind deaktiviert."))
                 })
             }
         }
@@ -183,7 +184,7 @@ class SvgImportGuard private constructor() {
                     if (count < 0) break
                     val text = (tail + String(bytes, 0, count, Charsets.US_ASCII)).uppercase(java.util.Locale.ROOT)
                     if (markers.any(text::contains)) {
-                        throw IOException("Die Datei enthält kein lesbares SVG-Bild (DOCTYPE/ENTITY-Deklarationen sind nicht erlaubt).")
+                        throw IOException(tr("Die Datei enthält kein lesbares SVG-Bild (DOCTYPE/ENTITY-Deklarationen sind nicht erlaubt)."))
                     }
                     tail = text.takeLast(markers.maxOf(String::length) - 1)
                 }

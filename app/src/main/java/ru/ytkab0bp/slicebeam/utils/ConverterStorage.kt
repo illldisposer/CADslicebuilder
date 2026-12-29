@@ -88,7 +88,7 @@ class ConverterStorage private constructor() {
             val canRead = resultFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0
             val canWrite = hasWritablePersistableGrant(resultFlags)
             if (!canWrite) {
-                throw SecurityException("Der ausgewählte Ordner wurde nicht mit Schreibzugriff freigegeben.")
+                throw SecurityException(tr("Der ausgewählte Ordner wurde nicht mit Schreibzugriff freigegeben."))
             }
             if (canRead && canWrite) {
                 activity.contentResolver.takePersistableUriPermission(
@@ -132,14 +132,14 @@ class ConverterStorage private constructor() {
         fun saveGeneratedFile(context: Context, root: Uri?, source: File?): String {
             val sourceFile = source
             if (root == null || sourceFile == null || !sourceFile.isFile) {
-                throw IOException("Der Speicherordner ist nicht verfügbar.")
+                throw IOException(tr("Der Speicherordner ist nicht verfügbar."))
             }
             val resolver = context.contentResolver
             val folderName = folderFor(sourceFile.name)
             val rootId = try {
                 DocumentsContract.getTreeDocumentId(root)
             } catch (error: Exception) {
-                throw IOException("Der ausgewählte Speicherordner ist ungültig.", error)
+                throw IOException(tr("Der ausgewählte Speicherordner ist ungültig."), error)
             }
             val rootDocument = DocumentsContract.buildDocumentUriUsingTree(root, rootId)
             var folder = findChild(resolver, root, rootId, folderName, true)
@@ -152,7 +152,7 @@ class ConverterStorage private constructor() {
                 )
             }
             val destinationFolder = folder
-                ?: throw IOException("Der Unterordner „$folderName“ konnte nicht erstellt werden.")
+                ?: throw IOException(tr("Der Unterordner „{0}“ konnte nicht erstellt werden.", folderName))
 
             val mime = mimeFor(sourceFile.name)
             var fileName = sourceFile.name
@@ -164,11 +164,11 @@ class ConverterStorage private constructor() {
                 fileName = stem + " (" + suffix++ + ")" + if (ext.isEmpty()) "" else ".$ext"
             }
             val destination = DocumentsContract.createDocument(resolver, destinationFolder, mime, fileName)
-                ?: throw IOException("Die Datei konnte im Konverterordner nicht angelegt werden.")
+                ?: throw IOException(tr("Die Datei konnte im Konverterordner nicht angelegt werden."))
 
             FileInputStream(sourceFile).use { input ->
                 val output = resolver.openOutputStream(destination, "w")
-                    ?: throw IOException("Der Speicheranbieter hat keinen Dateistream geöffnet.")
+                    ?: throw IOException(tr("Der Speicheranbieter hat keinen Dateistream geöffnet."))
                 output.use { sink -> input.copyTo(sink, 16 * 1024) }
             }
             return folderName

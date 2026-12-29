@@ -102,8 +102,8 @@ object ProjectHistory {
             val empty = (glView.renderer.model?.objectsCount ?: 0) == 0
             if (!empty) return@queueEvent
             ViewUtils.postOnMainThread {
-                val event = NeedSnackbarEvent("Letztes Projekt: " + displayName(last))
-                event.buttonTitle = "Öffnen"
+                val event = NeedSnackbarEvent(tr("Letztes Projekt: ") + displayName(last))
+                event.buttonTitle = tr("Öffnen")
                 event.buttonClick = android.view.View.OnClickListener { bed.loadModel(last, true) }
                 SliceBeam.EVENT_BUS.fireEvent(event)
             }
@@ -120,13 +120,13 @@ object ProjectHistory {
 private fun RecentProjectsDialog(bed: BedFragment, onDismiss: () -> Unit) {
     val context = bed.getContext() ?: return
     var files by remember { mutableStateOf(ProjectHistory.list(context)) }
-    val format = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.GERMANY) }
+    val format = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", ru.ytkab0bp.slicebeam.utils.AppLanguage.current.locale) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Letzte Projekte") },
+        title = { Text(tr("Letzte Projekte")) },
         text = {
             Column(Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
-                if (files.isEmpty()) Text("Noch keine Projekte gespeichert. Jede Bearbeitung wird ab jetzt automatisch gesichert.")
+                if (files.isEmpty()) Text(tr("Noch keine Projekte gespeichert. Jede Bearbeitung wird ab jetzt automatisch gesichert."))
                 for (file in files) {
                     Row(
                         Modifier.fillMaxWidth().clickable { onDismiss(); bed.loadModel(file, true) }.padding(vertical = 10.dp),
@@ -137,12 +137,12 @@ private fun RecentProjectsDialog(bed: BedFragment, onDismiss: () -> Unit) {
                             Text(format.format(Date(file.lastModified())) + " · " + (file.length() / 1024) + " KB",
                                 style = MaterialTheme.typography.bodySmall)
                         }
-                        TextButton(onClick = { file.delete(); files = ProjectHistory.list(context) }) { Text("Löschen") }
+                        TextButton(onClick = { file.delete(); files = ProjectHistory.list(context) }) { Text(tr("Löschen")) }
                     }
                     HorizontalDivider()
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Schließen") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Schließen")) } },
     )
 }

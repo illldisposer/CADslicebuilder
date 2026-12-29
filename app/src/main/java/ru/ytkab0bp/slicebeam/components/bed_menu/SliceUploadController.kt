@@ -1,5 +1,6 @@
 package ru.ytkab0bp.slicebeam.components.bed_menu
 
+import ru.ytkab0bp.slicebeam.utils.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -94,7 +95,7 @@ object SliceUploadController {
         }
         val reservation = activeUploadHosts.reserve(host)
         if (reservation == null) {
-            showPreparationFailure(fragment, "Für diesen Drucker läuft bereits ein Upload oder Druckstart. Bitte warte, bis der Auftrag abgeschlossen ist.")
+            showPreparationFailure(fragment, tr("Für diesen Drucker läuft bereits ein Upload oder Druckstart. Bitte warte, bis der Auftrag abgeschlossen ist."))
             return
         }
         val progress = fragment.showPrinterUploadProgress(context.getString(R.string.UploadPreparingGcode))
@@ -224,10 +225,10 @@ object SliceUploadController {
     fun describeFailure(error: Throwable?, file: File?): String {
         val sb = StringBuilder()
         when {
-            file == null -> sb.append("Keine Druckdatei vorhanden. Bitte neu slicen.")
-            !file.exists() -> sb.append("Die Druckdatei fehlt (").append(file.name).append("). Bitte neu slicen.")
-            file.length() == 0L -> sb.append("Die Druckdatei ist leer (").append(file.name).append("). Bitte neu slicen.")
-            !file.canRead() -> sb.append("Die Druckdatei kann nicht gelesen werden (").append(file.name).append(").")
+            file == null -> sb.append(tr("Keine Druckdatei vorhanden. Bitte neu slicen."))
+            !file.exists() -> sb.append(tr("Die Druckdatei fehlt (")).append(file.name).append(tr("). Bitte neu slicen."))
+            file.length() == 0L -> sb.append(tr("Die Druckdatei ist leer (")).append(file.name).append(tr("). Bitte neu slicen."))
+            !file.canRead() -> sb.append(tr("Die Druckdatei kann nicht gelesen werden (")).append(file.name).append(").")
             else -> sb.append("Druckdatei: ").append(file.name).append(", ")
                 .append(String.format(java.util.Locale.GERMANY, "%.1f MB", file.length() / 1048576.0))
         }
@@ -286,7 +287,7 @@ object SliceUploadController {
 
         val uploadUrl = PrinterUploadUrl.endpoint(host, "/api/files/local")
         if (uploadUrl == null) {
-            showUploadFailure(fragment, 0, null, IOException("Die Druckeradresse ist ungültig. Prüfe Hostname und Port."), progress)
+            showUploadFailure(fragment, 0, null, IOException(tr("Die Druckeradresse ist ungültig. Prüfe Hostname und Port.")), progress)
             return
         }
         val headers: Array<Header> = if (TextUtils.isEmpty(apiKey)) emptyArray()
@@ -379,7 +380,7 @@ object SliceUploadController {
     ) {
         val uploadUrl = PrinterUploadUrl.endpoint(host, "/upload")
         if (uploadUrl == null) {
-            showUploadFailure(fragment, 0, null, IOException("Die Druckeradresse ist ungültig. Prüfe Hostname und Port."), progress)
+            showUploadFailure(fragment, 0, null, IOException(tr("Die Druckeradresse ist ungültig. Prüfe Hostname und Port.")), progress)
             return
         }
         Thread({
@@ -449,7 +450,7 @@ object SliceUploadController {
         val uploadUrl = PrinterUploadUrl.endpoint(host, "/server/files/upload")
         val startUrl = PrinterUploadUrl.endpoint(host, "/printer/print/start")
         if (uploadUrl == null || startUrl == null) {
-            showUploadFailure(fragment, 0, null, IOException("Die Druckeradresse ist ungültig. Prüfe Hostname und Port."), progress)
+            showUploadFailure(fragment, 0, null, IOException(tr("Die Druckeradresse ist ungültig. Prüfe Hostname und Port.")), progress)
             return
         }
         val headers: Array<Header> = if (TextUtils.isEmpty(apiKey)) emptyArray()
@@ -486,7 +487,7 @@ object SliceUploadController {
                     if (acknowledgement == null) {
                         showUploadFailure(fragment, 0, null,
                             IOException(PrinterResponseInspector.missingAcknowledgement(responseBody,
-                                "Der Drucker hat den Datei-Upload nicht bestätigt. Es wurde kein Druck gestartet.")),
+                                tr("Der Drucker hat den Datei-Upload nicht bestätigt. Es wurde kein Druck gestartet."))),
                             progress)
                         return
                     }
@@ -528,7 +529,7 @@ object SliceUploadController {
                                 }
                                 if (!MoonrakerResponseInspector.printStartConfirmed(body)) {
                                     checkUncertainPrintStart(fragment, host, headers, acknowledgement.path, progress,
-                                        "Der Drucker hat den Druckstart nicht eindeutig bestätigt.")
+                                        tr("Der Drucker hat den Druckstart nicht eindeutig bestätigt."))
                                     return
                                 }
                                 dismissSendProgress(fragment, progress)
@@ -547,7 +548,7 @@ object SliceUploadController {
                                 error: Throwable?,
                             ) {
                                 checkUncertainPrintStart(fragment, host, responseHeaders ?: headers, acknowledgement.path, progress,
-                                    "Die Antwort auf den Druckstart war unklar${if (code > 0) " (HTTP $code)" else ""}: " +
+                                    tr("Die Antwort auf den Druckstart war unklar{0}: ", if (code > 0) " (HTTP $code)" else "") +
                                         PrinterResponseInspector.printStartFailureDetail(
                                             body,
                                             error?.localizedMessage ?: error?.toString(),
@@ -557,7 +558,7 @@ object SliceUploadController {
                     )
                     } catch (error: RuntimeException) {
                         checkUncertainPrintStart(fragment, host, headers, acknowledgement.path, progress,
-                            "Die Startanfrage konnte nicht eindeutig abgeschlossen werden: ${error.localizedMessage ?: error}.")
+                            tr("Die Startanfrage konnte nicht eindeutig abgeschlossen werden: {0}.", error.localizedMessage ?: error))
                     }
                 }
 
@@ -618,12 +619,12 @@ object SliceUploadController {
     ) {
         val statusUrl = PrinterUploadUrl.endpoint(host, "/printer/objects/query?print_stats")
         if (statusUrl == null) {
-            showUploadFailure(fragment, 0, null, IOException("$reason Druckerstatus konnte nicht abgefragt werden."), progress,
+            showUploadFailure(fragment, 0, null, IOException(tr("{0} Druckerstatus konnte nicht abgefragt werden.", reason)), progress,
                 printStartAttempt = true)
             return
         }
         ViewUtils.postOnMainThread {
-            progress.setMessage("Druckstatus wird einmalig geprüft …")
+            progress.setMessage(tr("Druckstatus wird einmalig geprüft …"))
         }
         val statusClient = AsyncHttpClient().apply {
             setTimeout(10_000)
@@ -641,10 +642,10 @@ object SliceUploadController {
                                 SnackbarsLayout.Type.INFO, R.string.UploadPrinterFileActive,
                             ))
                         } else {
-                            val observed = status?.let { " Aktueller Status: ${it.state}" }
-                                ?: " Der Druckerstatus konnte nicht gelesen werden."
+                            val observed = status?.let { tr(" Aktueller Status: {0}", it.state) }
+                                ?: tr(" Der Druckerstatus konnte nicht gelesen werden.")
                             showUploadFailure(fragment, 0, null,
-                                IOException("$reason$observed Es wurde kein weiterer Startbefehl gesendet; prüfe den Drucker, bevor du erneut startest."),
+                                IOException(tr("{0}{1} Es wurde kein weiterer Startbefehl gesendet; prüfe den Drucker, bevor du erneut startest.", reason, observed)),
                                 progress, printStartAttempt = true)
                         }
                     }
@@ -652,13 +653,13 @@ object SliceUploadController {
                     override fun onFailure(code: Int, responseHeaders: Array<Header>?, body: ByteArray?, error: Throwable?) {
                         val detail = error?.localizedMessage?.takeIf { it.isNotBlank() } ?: "HTTP $code"
                         showUploadFailure(fragment, code, body,
-                            IOException("$reason Die Statusabfrage ist fehlgeschlagen ($detail). Es wurde kein weiterer Startbefehl gesendet; prüfe den Drucker, bevor du erneut startest."),
+                            IOException(tr("{0} Die Statusabfrage ist fehlgeschlagen ({1}). Es wurde kein weiterer Startbefehl gesendet; prüfe den Drucker, bevor du erneut startest.", reason, detail)),
                             progress, printStartAttempt = true)
                     }
                 })
         } catch (error: RuntimeException) {
             showUploadFailure(fragment, 0, null,
-                IOException("$reason Die Statusabfrage konnte nicht ausgeführt werden. Es wurde kein weiterer Startbefehl gesendet.", error),
+                IOException(tr("{0} Die Statusabfrage konnte nicht ausgeführt werden. Es wurde kein weiterer Startbefehl gesendet.", reason), error),
                 progress, printStartAttempt = true)
         }
     }

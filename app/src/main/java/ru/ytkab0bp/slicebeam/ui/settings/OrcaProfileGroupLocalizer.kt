@@ -115,10 +115,73 @@ object OrcaProfileGroupLocalizer {
     )
     private val germanLabels = germanEntries.toMap()
 
+    /** Headings that Orca's own Russian and Turkish catalogs do not contain. */
+    private val otherLabels = mapOf(
+        "Size and coordinates" to arrayOf("Размер и координаты", "Boyut ve koordinatlar"),
+        "Bed surface" to arrayOf("Поверхность стола", "Tabla yüzeyi"),
+        "Acceleration limits" to arrayOf("Пределы ускорений", "İvme sınırları"),
+        "Maximum speeds" to arrayOf("Максимальные скорости", "En yüksek hızlar"),
+        "Jerk limits" to arrayOf("Пределы рывка", "Jerk sınırları"),
+        "Minimum feedrates" to arrayOf("Минимальные подачи", "En düşük ilerlemeler"),
+        "Position (for multi-extruder printers)" to arrayOf("Положение (несколько экструдеров)", "Konum (çoklu ekstruder)"),
+        "Retraction for cutting (long retraction when cut)" to arrayOf("Откат при обрезке", "Kesme için geri çekme"),
+        "Retraction when tool is disabled (advanced settings for multi-extruder setups)" to arrayOf("Откат при неактивном инструменте", "Araç kapalıyken geri çekme"),
+        "Filament Overrides" to arrayOf("Поправки филамента", "Filament geçersiz kılmaları"),
+        "Layers and perimeters" to arrayOf("Слои и периметры", "Katmanlar ve duvarlar"),
+        "Top/bottom layers" to arrayOf("Верхние / нижние слои", "Üst / alt katmanlar"),
+        "Skirt and brim" to arrayOf("Юбка и кайма", "Skirt ve brim"),
+        "Multiple Extruders" to arrayOf("Несколько экструдеров", "Çoklu ekstruder"),
+        "Output options" to arrayOf("Параметры вывода", "Çıktı seçenekleri"),
+        "Support flow" to arrayOf("Поток поддержек", "Destek akışı"),
+        "Filament profiles" to arrayOf("Профили филамента", "Filament profilleri"),
+        "Scarf joint seam" to arrayOf("Скошенный шов", "Eğimli dikiş"),
+        "Cooling and fan" to arrayOf("Охлаждение и вентилятор", "Soğutma ve fan"),
+        "Flush into infill" to arrayOf("Очистка в заполнение", "Dolguya temizleme"),
+        "Lightning infill" to arrayOf("Заполнение «Молния»", "Yıldırım dolgu"),
+        "Wall flow ratio" to arrayOf("Поток стенок", "Duvar akış oranı"),
+        "Solid and infill flow ratio" to arrayOf("Поток сплошных слоёв и заполнения", "Katı ve dolgu akış oranı"),
+        "Internal bridges" to arrayOf("Внутренние мосты", "İç köprüler"),
+        "Jerk (XY)" to arrayOf("Рывок (XY)", "Jerk (XY)"),
+        "Junction deviation" to arrayOf("Отклонение на стыках", "Köşe sapması"),
+        "Adhesion · skirt" to arrayOf("Адгезия · юбка", "Tutunma · skirt"),
+        "Adhesion · brim" to arrayOf("Адгезия · кайма", "Tutunma · brim"),
+        "Filament & temperature" to arrayOf("Филамент и температура", "Filament ve sıcaklık"),
+        "Support filament" to arrayOf("Филамент поддержек", "Destek filamenti"),
+        "Flushing" to arrayOf("Очистка", "Temizleme"),
+        "Beam interlocking" to arrayOf("Сцепление балками", "Kiriş kilitleme"),
+        "Fuzzy Skin" to arrayOf("Нечёткая оболочка", "Pürüzlü yüzey"),
+        "Profile dependencies" to arrayOf("Зависимости профиля", "Profil bağımlılıkları"),
+        "Smooth cool plate" to arrayOf("Гладкий холодный стол", "Pürüzsüz soğuk tabla"),
+        "Engineering plate" to arrayOf("Инженерный стол", "Mühendislik tablası"),
+        "High temperature plate" to arrayOf("Высокотемпературный стол", "Yüksek sıcaklık tablası"),
+        "Textured PEI plate" to arrayOf("Текстурный стол PEI", "Dokulu PEI tabla"),
+        "Textured cool plate" to arrayOf("Текстурный холодный стол", "Dokulu soğuk tabla"),
+        "SuperTack plate" to arrayOf("Стол SuperTack", "SuperTack tabla"),
+        "Additional / auxiliary fan" to arrayOf("Дополнительный вентилятор", "Ek fan"),
+        "Fan kickstart / speedup" to arrayOf("Разгон вентилятора", "Fan kalkışı"),
+        "Air filtration" to arrayOf("Фильтрация воздуха", "Hava filtresi"),
+        "Dynamic fan speeds" to arrayOf("Динамические обороты вентилятора", "Dinamik fan hızları"),
+        "Cooling thresholds" to arrayOf("Пороги охлаждения", "Soğutma eşikleri"),
+        "Filament properties" to arrayOf("Свойства филамента", "Filament özellikleri"),
+        "Print speed override" to arrayOf("Поправка скорости печати", "Baskı hızı düzeltmesi"),
+        "Shrinkage compensation" to arrayOf("Компенсация усадки", "Büzülme telafisi"),
+        "Toolchange parameters with single extruder MM printers" to arrayOf("Смена инструмента, один экструдер ММ", "Araç değişimi, tek ekstruderli MM"),
+        "Toolchange parameters with multi extruder MM printers" to arrayOf("Смена инструмента, несколько экструдеров ММ", "Araç değişimi, çok ekstruderli MM"),
+        "Travel lift" to arrayOf("Подъём при перемещении", "Taşımada Z kaldırma"),
+        "Retraction when tool is disabled" to arrayOf("Откат при неактивном инструменте", "Araç kapalıyken geri çekme"),
+    )
+
+    private fun other(value: String, language: String): String? = when (language.lowercase()) {
+        "ru" -> otherLabels[value]?.get(0) ?: Slic3rLocalization.getString(value)
+        "tr" -> otherLabels[value]?.get(1) ?: Slic3rLocalization.getString(value)
+        else -> null
+    }
+
     /** Keeps the historical screen behavior: English headings stay as-is, German uses a shared map. */
     @JvmStatic
     fun mobileGroup(value: String?, language: String): String {
         if (value == null) return ""
+        other(value, language)?.let { return it }
         if (!language.equals("de", ignoreCase = true)) return value
         return germanLabels[value] ?: Slic3rLocalization.getString(value)
     }
@@ -126,6 +189,7 @@ object OrcaProfileGroupLocalizer {
     /** Filament groups use Orca translations in other languages and keep unknown German labels raw. */
     @JvmStatic
     fun filamentGroup(value: String, language: String): String {
+        other(value, language)?.let { return it }
         if (!language.equals("de", ignoreCase = true)) return Slic3rLocalization.getString(value)
         return germanLabels[value] ?: value
     }

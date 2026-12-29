@@ -6,8 +6,6 @@ import android.graphics.Color
 import android.content.Intent
 import android.util.Log
 import android.util.AtomicFile
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
 import com.instacart.truetime.time.TrueTimeImpl
 import ru.ytkab0bp.eventbus.EventBus
 import ru.ytkab0bp.slicebeam.boot.AppBoot
@@ -655,10 +653,15 @@ open class SliceBeam : Application() {
         fun getCurrentConfigFile(): File = File(requireInstance().filesDir, "slic3r_current.ini")
     }
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        ru.ytkab0bp.slicebeam.utils.AppLanguage.applyToResources(this)
+    }
+
     @SuppressLint("ApplySharedPref")
     override fun onCreate() {
         super.onCreate()
-        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("de"))
+        ru.ytkab0bp.slicebeam.utils.AppLanguage.load(this)
         INSTANCE = this
         TemporaryProjectSettings.onChanged = { settingsChanged ->
             android.os.Handler(android.os.Looper.getMainLooper()).post {

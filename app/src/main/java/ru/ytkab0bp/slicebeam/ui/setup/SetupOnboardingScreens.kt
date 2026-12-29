@@ -31,9 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.ui.OrkanUiTokens
+import ru.ytkab0bp.slicebeam.utils.AppLanguage
 
 @Composable
-internal fun SetupIntroScreen(onNext: () -> Unit) {
+internal fun SetupIntroScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onNext: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
         Spacer(modifier = Modifier.weight(1f))
         Text(
@@ -43,8 +44,42 @@ internal fun SetupIntroScreen(onNext: () -> Unit) {
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
         )
+        LanguageChoice(language, onLanguage)
+        Spacer(modifier = Modifier.height(16.dp))
         SetupPrimaryButton(labelRes = R.string.IntroStart, onClick = onNext)
         Spacer(modifier = Modifier.height(16.dp))
+    }
+}
+
+/** First question of the setup. Every language is written in its own name. */
+@Composable
+private fun LanguageChoice(selected: AppLanguage, onSelect: (AppLanguage) -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Column(Modifier.padding(vertical = 8.dp)) {
+            Text(
+                text = "Sprache · Language · Язык · Dil",
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            AppLanguage.values().forEach { language ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectable(selected = language == selected, role = Role.RadioButton) { onSelect(language) }
+                        .heightIn(min = 48.dp)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(language.label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface)
+                    RadioButton(selected = language == selected, onClick = null)
+                }
+            }
+        }
     }
 }
 

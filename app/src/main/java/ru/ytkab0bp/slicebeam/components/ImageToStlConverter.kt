@@ -1,4 +1,5 @@
 package ru.ytkab0bp.slicebeam.components
+import ru.ytkab0bp.slicebeam.utils.tr
 import android.app.Activity
 import android.content.ContentResolver
 import android.content.Intent
@@ -619,7 +620,7 @@ File(activity.getCacheDir(), "lithophane-light-base-" + System.currentTimeMillis
 else
 null
 progress.setOutputFile(output)
-progress.setStage(10, "Bild wird vorbereitet â€¦")
+progress.setStage(10, tr("Bild wird vorbereitet …"))
 try
 {
 if ("stl".equals(extension) && selectedMode == 3)
@@ -722,7 +723,7 @@ finally
 bitmap.recycle()
 }
 }
-progress.setStage(92, "Ergebnis wird geprÃ¼ft â€¦")
+progress.setStage(92, tr("Ergebnis wird geprüft …"))
 validateGeneratedOutput(output, extension)
 progress.complete({ if (accessory != null)
 showGeneratedPair(activity, output, accessory, bed)
@@ -1073,7 +1074,7 @@ showError(activity, e)
 }
 } })
 .setNeutralButton(R.string.ConverterOnlySave, { d, w-> BeamAlertDialogBuilder(activity).setTitle(R.string.ConverterSavedTitle)
-.setMessage("Welche STL-Datei mÃ¶chtest du speichern?")
+.setMessage(tr("Welche STL-Datei möchtest du speichern?"))
 .setItems(intArrayOf(
 R.string.LithophaneSaveModelOnly, R.string.LithophaneSaveAccessoryOnly, R.string.LithophaneSaveBoth,
 ).map { activity.getText(it) }.toTypedArray(),
@@ -1102,7 +1103,7 @@ try
 if ("3mf".equals(extension))
 {
 java.util.zip.ZipFile(output).use({ zip-> if (zip.getEntry("[Content_Types].xml") == null || zip.getEntry("3D/3dmodel.model") == null)
-throw IOException("Die erzeugte 3MF-Datei ist unvollstÃ¤ndig.") })
+throw IOException(tr("Die erzeugte 3MF-Datei ist unvollständig.")) })
 }
 else if (("stl".equals(extension) || "svg".equals(extension) || "png".equals(extension)
 || "jpg".equals(extension) || "jpeg".equals(extension) || "webp".equals(extension)))
@@ -1111,7 +1112,7 @@ validateGeneratedOutput(output, extension)
 }
 else if (output == null || !output.isFile() || output.length() == 0L)
 {
-throw IOException("Die erzeugte Datei ist leer oder fehlt.")
+throw IOException(tr("Die erzeugte Datei ist leer oder fehlt."))
 }
 showGeneratedOutput(activity, output, extension, bed)
 }
@@ -1210,15 +1211,15 @@ requestSave(activity, output, extension, bed) })
 @Throws(IOException::class)
 private fun validateGeneratedOutput(file:File, extension:String) {
 if (file == null || !file.isFile() || file.length() < 16)
-    throw IOException("Die erzeugte Datei ist leer oder unvollstÃ¤ndig.")
+    throw IOException(tr("Die erzeugte Datei ist leer oder unvollständig."))
 if ("stl".equals(extension))
 {
 RandomAccessFile(file, "r").use({ input->
-if (input.length() < 84) throw IOException("Die STL-Datei enthÃ¤lt keine gÃ¼ltigen Dreiecke.")
+if (input.length() < 84) throw IOException(tr("Die STL-Datei enthält keine gültigen Dreiecke."))
 input.seek(80)
 val facets = Integer.reverseBytes(input.readInt()).toLong() and 0xffffffffL
 if (facets < 4 || facets > (input.length() - 84) / 50 || 84L + facets * 50L != input.length())
-    throw IOException("Die STL-Datei ist beschÃ¤digt oder enthÃ¤lt kein vollstÃ¤ndiges Modell.")
+    throw IOException(tr("Die STL-Datei ist beschädigt oder enthält kein vollständiges Modell."))
 var minX = Float.POSITIVE_INFINITY
 var minY = Float.POSITIVE_INFINITY
 var minZ = Float.POSITIVE_INFINITY
@@ -1234,7 +1235,7 @@ val x = readLittleFloat(input)
 val y = readLittleFloat(input)
 val z = readLittleFloat(input)
 if (!java.lang.Float.isFinite(x) || !java.lang.Float.isFinite(y) || !java.lang.Float.isFinite(z))
-    throw IOException("Die STL-Geometrie enthÃ¤lt ungÃ¼ltige Koordinaten.")
+    throw IOException(tr("Die STL-Geometrie enthält ungültige Koordinaten."))
 minX = Math.min(minX, x)
 maxX = Math.max(maxX, x)
 minY = Math.min(minY, y)
@@ -1245,7 +1246,7 @@ maxZ = Math.max(maxZ, z)
 input.skipBytes(2)
 }
 if (maxX - minX < 0.1f || maxY - minY < 0.1f || maxZ - minZ < 0.1f)
-throw IOException("Das Modell hat keine sinnvollen Abmessungen.") })
+throw IOException(tr("Das Modell hat keine sinnvollen Abmessungen.")) })
 }
 else if ("svg".equals(extension))
 {
@@ -1265,7 +1266,7 @@ total += read
 })
 val svg = String(bytes.toByteArray(), StandardCharsets.UTF_8)
 if (!svg.contains("<svg") || !(svg.contains("<path") || svg.contains("<polygon") || svg.contains("<rect")))
-    throw IOException("Die SVG-Datei enthÃ¤lt keine verwertbare Kontur.")
+    throw IOException(tr("Die SVG-Datei enthält keine verwertbare Kontur."))
 }
 else
 {
@@ -1273,7 +1274,7 @@ val bounds = BitmapFactory.Options()
 bounds.inJustDecodeBounds = true
 BitmapFactory.decodeFile(file.getAbsolutePath(), bounds)
 if (bounds.outWidth < 2 || bounds.outHeight < 2)
-    throw IOException("Die erzeugte Bilddatei ist ungÃ¼ltig oder leer.")
+    throw IOException(tr("Die erzeugte Bilddatei ist ungültig oder leer."))
 }
 }
 @Throws(IOException::class)
@@ -1382,7 +1383,7 @@ return
 try
 {
 java.io.FileInputStream(output).use({ `in`-> activity.getContentResolver().openOutputStream(destination, "wt").use({ out->
-if (out == null) throw IOException("Die Zieldatei konnte nicht geÃ¶ffnet werden.")
+if (out == null) throw IOException(tr("Die Zieldatei konnte nicht geöffnet werden."))
 val buffer = ByteArray(16 * 1024)
 var count:Int
 while (true) { val count = `in`.read(buffer); if (count == -1) break; out.write(buffer, 0, count) } }) })
@@ -1435,7 +1436,7 @@ private fun writeRaster(bitmap:Bitmap, file:File, extension:String) {
 val format = if ("png".equals(extension))
 Bitmap.CompressFormat.PNG
 else if ("jpg".equals(extension)) Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.WEBP
-BufferedOutputStream(FileOutputStream(file)).use({ out-> if (!bitmap.compress(format, 95, out)) throw IOException("Das Bild konnte nicht gespeichert werden.") })
+BufferedOutputStream(FileOutputStream(file)).use({ out-> if (!bitmap.compress(format, 95, out)) throw IOException(tr("Das Bild konnte nicht gespeichert werden.")) })
 }
 internal fun decodePreviewBitmap(activity: Activity, uri: Uri): Bitmap =
     decodeBitmap(activity.getContentResolver(), uri, 512)
@@ -1448,9 +1449,9 @@ internal fun decodeBitmap(resolver:ContentResolver, uri:Uri, maxSide:Int):Bitmap
 val bounds = BitmapFactory.Options()
 bounds.inJustDecodeBounds = true
 resolver.openInputStream(uri).use({ `in`->
-if (`in` == null) throw IOException("Das Bild kann nicht geÃ¶ffnet werden.")
+if (`in` == null) throw IOException(tr("Das Bild kann nicht geöffnet werden."))
 BitmapFactory.decodeStream(`in`, null, bounds) })
-if (bounds.outWidth < 2 || bounds.outHeight < 2) throw IOException("Das Bildformat wird nicht unterstÃ¼tzt oder die Datei ist beschÃ¤digt.")
+if (bounds.outWidth < 2 || bounds.outHeight < 2) throw IOException(tr("Das Bildformat wird nicht unterstützt oder die Datei ist beschädigt."))
 var sample = 1
 while (Math.max(bounds.outWidth / sample, bounds.outHeight / sample) > maxSide) sample *= 2
 val opts = BitmapFactory.Options()
@@ -1458,7 +1459,7 @@ opts.inSampleSize = sample
 opts.inPreferredConfig = Bitmap.Config.ARGB_8888
 resolver.openInputStream(uri).use({ `in`->
 val bitmap = if (`in` == null) null else BitmapFactory.decodeStream(`in`, null, opts)
-if (bitmap == null) throw IOException("Das Bild konnte nicht decodiert werden.")
+if (bitmap == null) throw IOException(tr("Das Bild konnte nicht decodiert werden."))
 return bitmap })
 }
 @Throws(IOException::class)
@@ -1515,7 +1516,7 @@ points = simplifyCollinear(points).toMutableList()
 points = simplifyClosedContour(points, 0.65).toMutableList()
 if (points.size < 3) continue
 commandCount += points.size + 1
-if (commandCount > 3500) throw IOException("Das Bild enthÃ¤lt zu viele feine Konturen. Verwende ein einfacheres Logo oder eine kontrastreichere Silhouette.")
+if (commandCount > 3500) throw IOException(tr("Das Bild enthält zu viele feine Konturen. Verwende ein einfacheres Logo oder eine kontrastreichere Silhouette."))
 contours.add(points)
 }
 BufferedOutputStream(FileOutputStream(file)).use({ out->

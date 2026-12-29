@@ -74,11 +74,11 @@ object BambuUploader {
         onProgress: (sent: Long, total: Long) -> Unit,
     ): String {
         val host = hostOf(configuredHost)
-            ?: throw IOException("Die Druckeradresse ist ungültig. Trage die IP-Adresse des Druckers ein.")
+            ?: throw IOException(tr("Die Druckeradresse ist ungültig. Trage die IP-Adresse des Druckers ein."))
         val code = accessCode?.trim().orEmpty()
-        if (code.isEmpty()) throw IOException("Der Zugriffscode fehlt. Trage ihn im Druckerprofil als API-Key ein (steht am Drucker unter WLAN/Netzwerk).")
+        if (code.isEmpty()) throw IOException(tr("Der Zugriffscode fehlt. Trage ihn im Druckerprofil als API-Key ein (steht am Drucker unter WLAN/Netzwerk)."))
         val total = file.length()
-        if (!file.isFile || total <= 0L) throw IOException("Die Druckdatei ist leer oder fehlt.")
+        if (!file.isFile || total <= 0L) throw IOException(tr("Die Druckdatei ist leer oder fehlt."))
         val remoteName = remoteFileName(suggestedName)
         val factory = trustAllFactory()
 
@@ -97,13 +97,13 @@ object BambuUploader {
             command(writer, "USER $USER"); expect(reader, 331, 230)
             command(writer, "PASS $code")
             val login = read(reader)
-            if (login.code != 230) throw IOException("Anmeldung am Drucker fehlgeschlagen. Prüfe den Zugriffscode (${login.text}).")
+            if (login.code != 230) throw IOException(tr("Anmeldung am Drucker fehlgeschlagen. Prüfe den Zugriffscode ({0}).", login.text))
             command(writer, "PBSZ 0"); expect(reader, 200)
             command(writer, "PROT P"); expect(reader, 200)
             command(writer, "TYPE I"); expect(reader, 200)
             command(writer, "PASV")
             val pasv = read(reader)
-            if (pasv.code != 227) throw IOException("Der Drucker hat die Datenverbindung abgelehnt (${pasv.text}).")
+            if (pasv.code != 227) throw IOException(tr("Der Drucker hat die Datenverbindung abgelehnt ({0}).", pasv.text))
             val dataPort = parsePasvPort(pasv.text)
 
             val rawData = Socket()
@@ -119,7 +119,7 @@ object BambuUploader {
             val start = read(reader)
             if (start.code != 150 && start.code != 125) {
                 data.close()
-                throw IOException("Der Drucker hat den Upload abgelehnt (${start.text}). Ist eine SD-Karte eingelegt?")
+                throw IOException(tr("Der Drucker hat den Upload abgelehnt ({0}). Ist eine SD-Karte eingelegt?", start.text))
             }
             data.startHandshake()
             data.outputStream.use { out ->
@@ -139,11 +139,11 @@ object BambuUploader {
             }
             data.close()
             val done = read(reader)
-            if (done.code != 226 && done.code != 250) throw IOException("Der Upload wurde nicht bestätigt (${done.text}).")
+            if (done.code != 226 && done.code != 250) throw IOException(tr("Der Upload wurde nicht bestätigt ({0}).", done.text))
             try { command(writer, "QUIT") } catch (_: IOException) {}
             return remoteName
         } catch (error: SocketTimeoutException) {
-            throw IOException("Der Drucker antwortet nicht mehr. Prüfe WLAN und „LAN Only“-Modus.", error)
+            throw IOException(tr("Der Drucker antwortet nicht mehr. Prüfe WLAN und „LAN Only“-Modus."), error)
         } finally {
             try { control.close() } catch (_: IOException) {}
         }
@@ -157,12 +157,12 @@ object BambuUploader {
     }
 
     private fun read(reader: BufferedReader): Reply {
-        var line = reader.readLine() ?: throw IOException("Der Drucker hat die Verbindung getrennt.")
-        val code = line.take(3).toIntOrNull() ?: throw IOException("Unerwartete Antwort vom Drucker: $line")
+        var line = reader.readLine() ?: throw IOException(tr("Der Drucker hat die Verbindung getrennt."))
+        val code = line.take(3).toIntOrNull() ?: throw IOException(tr("Unerwartete Antwort vom Drucker: {0}", line))
         if (line.length > 3 && line[3] == '-') {
             val end = "$code "
             while (true) {
-                line = reader.readLine() ?: throw IOException("Der Drucker hat die Verbindung getrennt.")
+                line = reader.readLine() ?: throw IOException(tr("Der Drucker hat die Verbindung getrennt."))
                 if (line.startsWith(end)) break
             }
         }
@@ -171,13 +171,13 @@ object BambuUploader {
 
     private fun expect(reader: BufferedReader, vararg codes: Int): Reply {
         val reply = read(reader)
-        if (reply.code !in codes) throw IOException("Unerwartete Antwort vom Drucker: ${reply.text}")
+        if (reply.code !in codes) throw IOException(tr("Unerwartete Antwort vom Drucker: {0}", reply.text))
         return reply
     }
 
     internal fun parsePasvPort(text: String): Int {
         val nums = Regex("\\((\\d+),(\\d+),(\\d+),(\\d+),(\\d+),(\\d+)\\)").find(text)?.groupValues
-            ?: throw IOException("Unerwartete PASV-Antwort vom Drucker: $text")
+            ?: throw IOException(tr("Unerwartete PASV-Antwort vom Drucker: {0}", text))
         return nums[5].toInt() * 256 + nums[6].toInt()
     }
 
@@ -193,5 +193,5 @@ object BambuUploader {
     }
 
     private fun unreachableMessage(): String =
-        "Drucker nicht erreichbar. Prüfe die IP-Adresse, ob Handy und Drucker im selben WLAN sind und ob am Drucker „LAN Only“ aktiv ist."
+        tr("Drucker nicht erreichbar. Prüfe die IP-Adresse, ob Handy und Drucker im selben WLAN sind und ob am Drucker „LAN Only“ aktiv ist.")
 }

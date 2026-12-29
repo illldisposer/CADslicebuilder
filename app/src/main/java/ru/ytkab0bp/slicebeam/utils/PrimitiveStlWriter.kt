@@ -177,7 +177,7 @@ object PrimitiveStlWriter {
         require(pitch.isFinite() && pitch in 0.2..4.0) { "Gewindesteigung 0,2–4 mm" }
         require(radialClearance.isFinite() && radialClearance in 0.0..1.0) { "Gewindespiel 0–1 mm" }
         require(height.isFinite() && height > 0.0) { "height must be positive" }
-        require(nominalDiameter - 1.08 * pitch > 0.4) { "Gewindesteigung passt nicht zum Durchmesser" }
+        require(nominalDiameter - 1.08 * pitch > 0.4) { tr("Gewindesteigung passt nicht zum Durchmesser") }
         threadMesh(nominalDiameter, pitch, radialClearance, height, axisX, axisY, axisZ)
             .write(file, "CADslicebuilder thread tool")
     }

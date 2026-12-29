@@ -1,0 +1,16 @@
+{
+  "version": "1.6.13-beta",
+  "bild": "",
+  "title": {
+    "de": "Vier Sprachen und Dateien auf dem Drucker",
+    "en": "Four languages and files on the printer",
+    "ru": "Четыре языка и файлы на принтере",
+    "tr": "Dört dil ve yazıcıdaki dosyalar"
+  },
+  "text": {
+    "de": "• App auf Deutsch, Englisch, Russisch und Türkisch\n• Datei-Explorer für Centauri Carbon 2 und Handy\n• Kamerabild bleibt beim Drucken auch im kleinen Fenster sichtbar\n• Vor jedem Update steht jetzt, was neu ist",
+    "en": "• App in German, English, Russian and Turkish\n• File explorer for Centauri Carbon 2 and phone\n• Camera picture stays visible in the small window while printing\n• Every update now says what is new before you load it",
+    "ru": "• Приложение на немецком, английском, русском и турецком\n• Проводник файлов для Centauri Carbon 2 и телефона\n• Изображение камеры видно и в свёрнутом окне во время печати\n• Перед обновлением теперь показано, что нового",
+    "tr": "• Uygulama Almanca, İngilizce, Rusça ve Türkçe\n• Centauri Carbon 2 ve telefon için dosya gezgini\n• Yazdırırken kamera görüntüsü küçük pencerede de görünür\n• Her güncellemeden önce yenilikler gösterilir"
+  }
+}

@@ -10,14 +10,16 @@ Modelle bearbeiten, mit der nativen **OrcaSlicer-Engine** direkt auf dem Gerät 
 - Druckerprofil bei der Ersteinrichtung frei wählbar, Direktversand per WLAN an den Elegoo Centauri Carbon 2
 - Direktversand an Bambu Lab (z. B. P1S) im „LAN Only“-Modus
 - Alle Filament-Einstellungen frei wählbar und dauerhaft gespeichert
-- Deutsche Oberfläche
+- Oberfläche in Deutsch, Englisch, Russisch und Türkisch
+- Druckfenster für den Centauri Carbon 2: Druckstart, Livebild, Temperaturen, Pause
+- Datei-Explorer für Drucker (Centauri Carbon 2) und Handy
 - Extra: **Cadi**, die KI in der App (standardmäßig aus, einschalten unter App → Benutzeroberfläche): ändert Modelle nach Beschreibung, färbt Schichten und Seiten, erkennt das Teil, baut eigene Modelle (auf Wunsch mit der Blender-App, [Add-on](https://raw.githubusercontent.com/illldisposer/CADslicebuilder/native/blender/cadi_blender.py)), recherchiert Maße
 
 **Installation**
 
 > Einmalig: Wer eine Version vor 1.6.1 hat, muss sie vorher deinstallieren (Projekte vorher sichern). Danach sind neue Versionen normale Updates.
 
-1. `CADslicebuilder.apk` unten herunterladen (Android 6.0+, 64-bit ARM, ca. 310 MB)
+1. `CADslicebuilder.apk` unten herunterladen (Android 6.0+, 64-bit ARM, ca. 180 MB)
 2. Installation aus unbekannten Quellen erlauben
 3. APK öffnen und installieren
 

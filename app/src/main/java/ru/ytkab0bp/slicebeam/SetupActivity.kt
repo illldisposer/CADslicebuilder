@@ -163,13 +163,6 @@ startActivity(Intent(this, MainActivity::class.java))
 finish()
 return
 }
-if (!about && !boostyOnly && !cloudProfile && !addPrinter)
-{
-setupMessageDialog = SetupMessageState(
-    getString(R.string.IntroEarlyAccess),
-    getString(R.string.IntroEarlyAccessMessage),
-)
-}
 if (boostyOnly || cloudProfile)
 {
 backgroundProgress = 1f
@@ -1066,7 +1059,18 @@ override fun onPageCreated() = Unit
 private inner class IntroItem:SetupComposePage {
 @Composable
 override fun Content() {
-SetupIntroScreen(onNext = { scrollToNext() })
+SetupIntroScreen(
+    language = ru.ytkab0bp.slicebeam.utils.AppLanguage.current,
+    onLanguage = { ru.ytkab0bp.slicebeam.utils.AppLanguage.select(this@SetupActivity, it) },
+    onNext = {
+        // The notice waits until the language is chosen.
+        if (!addPrinter) setupMessageDialog = SetupMessageState(
+            getString(R.string.IntroEarlyAccess),
+            getString(R.string.IntroEarlyAccessMessage),
+        )
+        scrollToNext()
+    },
+)
 }
 
 override fun onPageCreated() = Unit

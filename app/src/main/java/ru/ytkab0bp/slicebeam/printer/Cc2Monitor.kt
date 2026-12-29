@@ -84,6 +84,7 @@ internal object Cc2Monitor {
         val info: Cc2FileInfo,
         val step: Step,
         val slots: List<Cc2StartPlan.Slot> = emptyList(),
+        val storage: Cc2Storage = Cc2Storage.LOCAL,
         val notice: Notice? = null,
     ) {
         enum class Step { CHECKING, READY, STARTING, FAILED }
@@ -157,6 +158,15 @@ internal object Cc2Monitor {
         return Target(host, printer.get("printhost_apikey"))
     }
 
+    /** What the file explorer needs to talk to the printer; null without a connection. */
+    class Access(val connection: Cc2Connection, val host: String, val code: String?)
+
+    fun access(): Access? {
+        val to = target ?: return null
+        val open = worker?.connection?.takeIf { !it.closed } ?: return null
+        return Access(open, to.host, to.code)
+    }
+
     fun openWindow() {
         policy.open()
         window = policy.window
@@ -223,11 +233,11 @@ internal object Cc2Monitor {
     }
 
     /** Called after an upload with "send and print". Nothing starts before the user confirms. */
-    fun offerStart(fileName: String, tools: IntArray, file: File) {
+    fun offerStart(fileName: String, tools: IntArray, file: File, storage: Cc2Storage = Cc2Storage.LOCAL) {
         val info = runCatching { Cc2FileInfo.read(file) }.getOrDefault(Cc2FileInfo(emptyList(), true))
         ViewUtils.postOnMainThread {
             refresh()
-            val request = StartRequest(fileName, tools.distinct().sorted(), info, StartRequest.Step.CHECKING)
+            val request = StartRequest(fileName, tools.distinct().sorted(), info, StartRequest.Step.CHECKING, storage = storage)
             start = request
             check(request)
         }
@@ -281,7 +291,7 @@ internal object Cc2Monitor {
         }
         val running = request.copy(step = StartRequest.Step.STARTING)
         start = running
-        val params = Cc2StartPlan.params(request.fileName, request.info.texturedPlate, leveling, request.slots)
+        val params = Cc2StartPlan.params(request.fileName, request.info.texturedPlate, leveling, request.slots, request.storage)
         background {
             val failure = try {
                 connection.request(1020, params, CONTROL_TIMEOUT_MS)
@@ -312,7 +322,7 @@ internal object Cc2Monitor {
         if (request?.step == StartRequest.Step.STARTING && next.phase.active && next.fileName == request.fileName) start = null
     }
 
-    private fun describe(error: Cc2Exception): Notice = when (error.reason) {
+    internal fun describe(error: Cc2Exception): Notice = when (error.reason) {
         Cc2Exception.Reason.UNREACHABLE -> Notice(R.string.PrinterUnreachable)
         Cc2Exception.Reason.ACCESS_CODE -> Notice(R.string.PrinterWrongCode)
         Cc2Exception.Reason.REGISTRATION -> Notice(R.string.PrinterRefusesClient)
