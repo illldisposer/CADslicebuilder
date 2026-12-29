@@ -5,7 +5,9 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.PersistableBundle
 import android.widget.Toast
@@ -429,19 +431,31 @@ private fun WatchSwitches() {
     BridgeSwitch { askIfNeeded() }
 }
 
-/** Shows the printer to Claude; the address is entered there once as a connector. */
+/** Shows the printer to Claude through the user's own small server. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BridgeSwitch(onEnabled: () -> Unit) {
     val context = LocalContext.current
     var confirmNew by rememberSaveable { mutableStateOf(false) }
+    var server by rememberSaveable(Cc2Bridge.server) { mutableStateOf(Cc2Bridge.server) }
+    var invalid by rememberSaveable { mutableStateOf(false) }
+    fun copy(text: String, secret: Boolean) {
+        val clip = ClipData.newPlainText("CADslicebuilder", text)
+        if (secret && Build.VERSION.SDK_INT >= 33) clip.description.extras =
+            PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+        (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+        Toast.makeText(context, R.string.PrinterBridgeCopied, Toast.LENGTH_SHORT).show()
+    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(stringResource(R.string.PrinterBridgeSwitch))
             if (Cc2Bridge.enabled) Text(
-                stringResource(when (Cc2Bridge.state) {
-                    Cc2Bridge.State.WAITING -> R.string.PrinterBridgeWaiting
-                    Cc2Bridge.State.OK -> R.string.PrinterBridgeOk
-                    Cc2Bridge.State.FAILED -> R.string.PrinterBridgeFailed
+                stringResource(when {
+                    Cc2Bridge.server.isEmpty() -> R.string.PrinterBridgeNoServer
+                    Cc2Bridge.state == Cc2Bridge.State.WAITING -> R.string.PrinterBridgeWaiting
+                    Cc2Bridge.state == Cc2Bridge.State.OK -> R.string.PrinterBridgeOk
+                    Cc2Bridge.state == Cc2Bridge.State.REFUSED -> R.string.PrinterBridgeRefused
+                    else -> R.string.PrinterBridgeFailed
                 }),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -453,14 +467,26 @@ private fun BridgeSwitch(onEnabled: () -> Unit) {
         stringResource(R.string.PrinterBridgeInfo),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = {
-            val clip = ClipData.newPlainText("CADslicebuilder", Cc2Bridge.address)
-            if (Build.VERSION.SDK_INT >= 33) clip.description.extras =
-                PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
-            (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
-            Toast.makeText(context, R.string.PrinterBridgeCopied, Toast.LENGTH_SHORT).show()
-        }) { Text(stringResource(R.string.PrinterBridgeCopy)) }
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Cc2Bridge.GUIDE))) }
+        }) { Text(stringResource(R.string.PrinterBridgeGuide)) }
+        OutlinedButton(onClick = { copy(Cc2Bridge.fingerprint, false) }) { Text(stringResource(R.string.PrinterBridgeId)) }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = server, onValueChange = { server = it; invalid = false }, modifier = Modifier.weight(1f),
+            label = { Text(stringResource(R.string.PrinterBridgeServer)) }, singleLine = true, isError = invalid,
+        )
+        TextButton(
+            enabled = server.isNotBlank() && server != Cc2Bridge.server,
+            onClick = { invalid = !Cc2Monitor.changeBridgeServer(server); if (!invalid) server = Cc2Bridge.server },
+        ) { Text(stringResource(android.R.string.ok)) }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(enabled = Cc2Bridge.address.isNotEmpty(), onClick = { copy(Cc2Bridge.address, true) }) {
+            Text(stringResource(R.string.PrinterBridgeCopy))
+        }
         TextButton(onClick = { confirmNew = true }) { Text(stringResource(R.string.PrinterBridgeNew)) }
     }
     if (confirmNew) AlertDialog(

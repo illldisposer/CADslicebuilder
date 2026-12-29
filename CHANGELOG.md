@@ -1,5 +1,9 @@
 # Changelog
 
+## CADslicebuilder 1.6.16-beta – 2026-12-29
+
+- **Verbindung zu Claude: jeder nutzt seinen eigenen Server.** In 1.6.15 lief sie für alle über einen gemeinsamen. Jetzt trägt man die Adresse seines Servers im Druckfenster ein (kostenloses Vercel-Konto, [Anleitung](claude-bruecke/LIESMICH.md)). Der Server lässt nur die Kennung seines Besitzers zu.
+
 ## CADslicebuilder 1.6.15-beta – 2026-12-29
 
 - **Neu: Claude darf den Drucker sehen.** Schalter im Druckfenster, ab Werk aus. Die App meldet Datei, Fortschritt, Schicht, Restzeit, Temperaturen und Fehlercodes an einen kleinen Server. Claude fragt ihn über einen eigenen Konnektor ab, kann ein Kamerabild holen und den Druck auf Wunsch pausieren oder abbrechen. Starten und Fortsetzen geht so nicht.

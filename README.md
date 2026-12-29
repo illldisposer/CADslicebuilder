@@ -8,7 +8,7 @@ Android-App zum Bearbeiten, Slicen und Drucken von 3D-Modellen – komplett auf 
 
 Fork von [OrkanSlicer](https://github.com/Exa201/OrkanSlicer) 0.8.409 · App-ID `com.illldisposer.cadslicebuilder`
 
-**Version:** 1.6.15-beta
+**Version:** 1.6.16-beta
 
 **Download:** [CADslicebuilder.apk](https://github.com/illldisposer/CADslicebuilder/releases/download/latest/CADslicebuilder.apk) (Android 7.0+, 64-bit ARM)
 
@@ -53,7 +53,7 @@ termux-setup-storage; curl -L --retry 5 -o ~/storage/downloads/CADslicebuilder.a
 - Direktversand an den Centauri Carbon 2 per WLAN (IP und Zugangscode im Druckerprofil, „LAN Only“ am Drucker)
 - Centauri Carbon 2: Druck aus der App starten, Druckfenster mit Kamerabild, Fortschritt, Temperaturen, Pause und Abbrechen
 - Centauri Carbon 2: Meldung aufs Handy bei Druckende, Pause oder Fehler, Zeitraffer-Video aus dem Kamerabild
-- Centauri Carbon 2: Claude kann den Drucker auf Wunsch sehen, pausieren und abbrechen (Schalter im Druckfenster, läuft über den Server in `claude-bruecke/`)
+- Centauri Carbon 2: Claude kann den Drucker auf Wunsch sehen, pausieren und abbrechen (Schalter im Druckfenster, jeder nutzt dafür einen eigenen kostenlosen Server, [Anleitung](claude-bruecke/LIESMICH.md))
 - Centauri Carbon 2: Datei-Explorer für internen Speicher, USB-Stick und Handy
 - Direktversand an **Bambu Lab** (z. B. P1S) im „LAN Only“-Modus: im Druckerprofil unter *Physical Printer* die IP als Host und den Zugriffscode als API-Key eintragen
 - Upload an weitere Drucker (z. B. Kobra 3 V2, Qidi Q2)

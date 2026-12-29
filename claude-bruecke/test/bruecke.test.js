@@ -1,10 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { store } from '../lib/store.js';
+import { createHash } from 'node:crypto';
+import { store as open } from '../lib/store.js';
 import { exchange } from '../lib/app.js';
 import { handle, describe } from '../lib/mcp.js';
 
 const KEY = 'a'.repeat(43);
+const hash = (k) => createHash('sha256').update(k).digest('hex');
+const LIST = `${hash(KEY)}, ${hash('b'.repeat(43)).toUpperCase()}`;
+const store = (key, cache) => open(key, cache, LIST);
 const memory = () => { const m = new Map(); return { get: async (k) => m.get(k), set: async (k, v) => { m.set(k, structuredClone(v)); } }; };
 const STATUS = { connected: true, phase: 'PRINTING', file: 'Ring.gcode', job: 'j1', progress: 40, layer: 10, layers: 25, remaining: 4000, nozzle: 270, nozzleTarget: 270, bed: 100, bedTarget: 100, chamber: 38, errors: [], camera: false };
 const rpc = (method, params) => ({ jsonrpc: '2.0', id: 1, method, params });
@@ -23,6 +27,12 @@ test('rejects bad keys and separates users', async () => {
   const m = memory();
   await exchange(store(KEY, m), { status: STATUS });
   assert.equal(await store('b'.repeat(43), m).get('status'), null);
+});
+
+test('only the owner may use the server', () => {
+  assert.equal(open('c'.repeat(43), memory(), LIST), false);
+  assert.equal(open(KEY, memory(), ''), false);
+  assert.ok(open(KEY, memory(), LIST));
 });
 
 test('protocol basics', async () => {

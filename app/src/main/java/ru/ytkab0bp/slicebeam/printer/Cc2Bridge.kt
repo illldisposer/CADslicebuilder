@@ -21,6 +21,17 @@ internal object Cc2BridgeRules {
 
     data class Command(val id: String, val action: Action?, val job: String, val file: String)
 
+    fun fingerprint(key: String): String = if (key.isEmpty()) "" else
+        java.security.MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    /** "name.vercel.app", with or without https:// and path, becomes the plain https address. */
+    fun server(text: String): String? {
+        val raw = text.trim()
+        val uri = runCatching { java.net.URI(if ("://" in raw) raw else "https://$raw") }.getOrNull() ?: return null
+        val host = uri.host?.lowercase(java.util.Locale.ROOT)?.takeIf { '.' in it } ?: return null
+        return if (uri.scheme.equals("https", true) && uri.userInfo == null && uri.port == -1) "https://$host" else null
+    }
+
     /** Never contains the printer's address or access code. */
     fun status(status: Cc2Status?, connected: Boolean): JsonObject = JsonObject().apply {
         addProperty("connected", connected)
@@ -70,19 +81,26 @@ internal object Cc2BridgeRules {
  */
 internal object Cc2Bridge {
     private const val TAG = "Cc2Bridge"
-    private const val BASE = "https://cadslicebuilder-bruecke.vercel.app"
+    const val GUIDE = "https://github.com/illldisposer/CADslicebuilder/blob/native/claude-bruecke/LIESMICH.md"
+    private const val PREF_SERVER = "cc2_bridge_server"
     private const val PREF_ON = "cc2_bridge"
     private const val PREF_KEY = "cc2_bridge_key"
     private const val ASK_MS = 5_000L
     private const val REPORT_MS = 20_000L
     private const val MAX_PICTURE = 1_300_000
 
-    enum class State { WAITING, OK, FAILED }
+    enum class State { WAITING, OK, FAILED, REFUSED }
 
     var enabled by mutableStateOf(false)
         private set
-    var address by mutableStateOf("")
+    /** Everybody uses a server of their own; empty until one is entered. */
+    var server by mutableStateOf("")
         private set
+    /** For Claude: server plus secret key. Empty without a server. */
+    val address get() = if (server.isEmpty() || secret.isEmpty()) "" else "$server/mcp/$secret"
+    /** Fingerprint of the key. Not secret; the server lets only this one in. */
+    val fingerprint get() = Cc2BridgeRules.fingerprint(secret)
+    private var secret by mutableStateOf("")
     var state by mutableStateOf(State.WAITING)
         private set
 
@@ -93,6 +111,7 @@ internal object Cc2Bridge {
     private var active = false
     private var thread: Thread? = null
     private var key = ""
+    private var base = ""
     private var latest: JsonObject? = null
     private var phase = ""
     private var urgent = false
@@ -101,12 +120,12 @@ internal object Cc2Bridge {
 
     fun load() {
         val prefs = Prefs.getPrefs() ?: return
-        useKey(prefs.getString(PREF_KEY, "").orEmpty())
-        enabled = prefs.getBoolean(PREF_ON, false) && address.isNotEmpty()
+        use(prefs.getString(PREF_SERVER, "").orEmpty(), prefs.getString(PREF_KEY, "").orEmpty())
+        enabled = prefs.getBoolean(PREF_ON, false) && secret.isNotEmpty()
     }
 
     fun change(on: Boolean) {
-        if (on && address.isEmpty()) newKey()
+        if (on && secret.isEmpty()) newKey()
         enabled = on
         state = State.WAITING
         Prefs.getPrefs()?.edit()?.putBoolean(PREF_ON, on)?.apply()
@@ -118,19 +137,29 @@ internal object Cc2Bridge {
         val next = Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
         Prefs.getPrefs()?.edit()?.putString(PREF_KEY, next)?.apply()
         state = State.WAITING
-        useKey(next)
+        use(server, next)
     }
 
-    private fun useKey(next: String) {
-        address = if (next.isEmpty()) "" else "$BASE/mcp/$next"
-        synchronized(lock) { key = next; urgent = true; lock.notifyAll() }
+    /** False when [text] is not a usable address. */
+    fun changeServer(text: String): Boolean {
+        val next = Cc2BridgeRules.server(text) ?: return false
+        Prefs.getPrefs()?.edit()?.putString(PREF_SERVER, next)?.apply()
+        state = State.WAITING
+        use(next, secret)
+        return true
+    }
+
+    private fun use(nextServer: String, nextKey: String) {
+        server = nextServer
+        secret = nextKey
+        synchronized(lock) { base = nextServer; key = nextKey; urgent = true; lock.notifyAll() }
     }
 
     /** Reports while [run] is true; a change that is still waiting is sent before it stops. */
     fun sync(run: Boolean) {
         synchronized(lock) {
-            active = run && enabled && key.isNotEmpty()
-            if (!enabled) urgent = false
+            active = run && enabled && key.isNotEmpty() && base.isNotEmpty()
+            if (!enabled || base.isEmpty()) urgent = false
             if (active && thread == null) thread = Thread(::loop, "Cc2Bridge").apply { isDaemon = true; start() }
             lock.notifyAll()
         }
@@ -158,9 +187,11 @@ internal object Cc2Bridge {
             var sent: Outgoing?
             var withStatus: Boolean
             var to: String
+            var at: String
             synchronized(lock) {
                 if (!active && (!urgent || failures > 2)) { thread = null; return }
                 to = key
+                at = base
                 withStatus = latest != null && (urgent || now() - reported >= REPORT_MS)
                 urgent = false
                 sent = result
@@ -174,7 +205,7 @@ internal object Cc2Bridge {
                 }
             }
             try {
-                val answer = send(to, body)
+                val answer = send(at, to, body)
                 failures = 0
                 if (withStatus) reported = now()
                 synchronized(lock) { if (result === sent) result = null }
@@ -184,7 +215,7 @@ internal object Cc2Bridge {
                 Log.w(TAG, "Bridge not reachable: $error")
                 failures++
                 if (withStatus) synchronized(lock) { urgent = true }
-                show(State.FAILED)
+                show(if (error is RefusedException) State.REFUSED else State.FAILED)
             }
             synchronized(lock) {
                 val pause = ASK_MS * minOf(1 + failures, 6)
@@ -219,8 +250,10 @@ internal object Cc2Bridge {
         synchronized(lock) { result = Outgoing(id, code, image); lock.notifyAll() }
     }
 
-    private fun send(key: String, body: JsonObject): JsonObject {
-        val connection = URL("$BASE/app").openConnection() as HttpURLConnection
+    private class RefusedException : IOException("server does not know this key")
+
+    private fun send(base: String, key: String, body: JsonObject): JsonObject {
+        val connection = URL("$base/app").openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
             connection.connectTimeout = 10_000
@@ -230,6 +263,7 @@ internal object Cc2Bridge {
             connection.setRequestProperty("Content-Type", "application/json")
             connection.setRequestProperty("Authorization", "Bearer $key")
             connection.outputStream.use { it.write(body.toString().toByteArray()) }
+            if (connection.responseCode == 403) throw RefusedException()
             if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
             return JsonParser.parseString(connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }).asJsonObject
         } finally {

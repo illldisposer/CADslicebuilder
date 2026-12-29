@@ -1,16 +1,16 @@
 {
-  "version": "1.6.15-beta",
+  "version": "1.6.16-beta",
   "bild": "",
   "title": {
-    "de": "Claude kann den Drucker sehen",
-    "en": "Claude can see the printer",
-    "ru": "Claude видит принтер",
-    "tr": "Claude yazıcıyı görebilir"
+    "de": "Verbindung zu Claude über deinen eigenen Server",
+    "en": "Claude link through your own server",
+    "ru": "Связь с Claude через свой сервер",
+    "tr": "Claude bağlantısı kendi sunucunuzla"
   },
   "text": {
-    "de": "• Neuer Schalter im Druckfenster: Claude darf den Drucker sehen (ab Werk aus)\n• Claude sagt dir dann, wie weit der Druck ist, und kann ihn auf dein Wort pausieren oder abbrechen\n• Einmal die Adresse kopieren und in Claude als eigenen Konnektor eintragen",
-    "en": "• New switch in the print window: let Claude see the printer (off by default)\n• Claude can then tell you how far the print is, and pause or cancel it when you ask\n• Copy the address once and add it to Claude as your own connector",
-    "ru": "• Новый переключатель в окне печати: показывать принтер Claude (по умолчанию выключен)\n• Claude скажет, как идёт печать, и по вашей просьбе поставит её на паузу или отменит\n• Один раз скопируйте адрес и добавьте его в Claude как свой коннектор",
-    "tr": "• Baskı penceresinde yeni anahtar: Claude yazıcıyı görebilsin (başlangıçta kapalı)\n• Claude baskının ne durumda olduğunu söyler, siz isteyince duraklatır veya iptal eder\n• Adresi bir kez kopyalayıp Claude'a kendi bağlayıcınız olarak ekleyin"
+    "de": "• Wer Claude den Drucker zeigen will, nutzt dafür jetzt seinen eigenen kostenlosen Server\n• Die Anleitung öffnest du im Druckfenster\n• Wer die Verbindung nicht nutzt, für den ändert sich nichts",
+    "en": "• To show Claude the printer you now use your own free server\n• Open the guide in the print window\n• Nothing changes if you do not use the link",
+    "ru": "• Чтобы показать принтер Claude, теперь нужен свой бесплатный сервер\n• Инструкция открывается в окне печати\n• Если вы не пользуетесь этой связью, ничего не меняется",
+    "tr": "• Yazıcıyı Claude'a göstermek için artık kendi ücretsiz sunucunuzu kullanırsınız\n• Kılavuz baskı penceresinden açılır\n• Bağlantıyı kullanmıyorsanız hiçbir şey değişmez"
   }
 }

@@ -157,6 +157,14 @@ internal object Cc2Monitor {
         updateService()
     }
 
+    fun changeBridgeServer(text: String): Boolean {
+        if (!Cc2Bridge.changeServer(text)) return false
+        Cc2Bridge.report(status, link == Link.Online)
+        syncBridge()
+        updateService()
+        return true
+    }
+
     private fun syncBridge() = Cc2Bridge.sync(configured && (foreground || watching))
 
     fun changeNotify(on: Boolean) {
@@ -173,7 +181,7 @@ internal object Cc2Monitor {
 
     private fun updateService() {
         val context = SliceBeam.INSTANCE ?: return
-        val wanted = (notify || timelapse || Cc2Bridge.enabled) && status?.phase?.active == true && configured
+        val wanted = (notify || timelapse || Cc2Bridge.enabled && Cc2Bridge.server.isNotEmpty()) && status?.phase?.active == true && configured
         if (wanted && !watching && foreground) {
             lastStatusAt = now()
             watching = Cc2PrintService.start(context)

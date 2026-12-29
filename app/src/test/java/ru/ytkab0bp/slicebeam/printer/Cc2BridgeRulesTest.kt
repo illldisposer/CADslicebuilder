@@ -24,6 +24,14 @@ class Cc2BridgeRulesTest {
         assertEquals("{\"connected\":false}", Cc2BridgeRules.status(null, false).toString())
     }
 
+    @Test fun readsServerAddress() {
+        assertEquals("https://meine.vercel.app", Cc2BridgeRules.server(" Meine.vercel.app/ "))
+        assertEquals("https://meine.vercel.app", Cc2BridgeRules.server("https://meine.vercel.app/mcp/abc"))
+        listOf("", "http://meine.vercel.app", "https://localhost", "https://a:b@x.de", "zwei worte.de").forEach { assertNull(it, Cc2BridgeRules.server(it)) }
+        // Must match the server: sha256 of the key in lower case hex.
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", Cc2BridgeRules.fingerprint("abc"))
+    }
+
     @Test fun knowsNoStartCommand() {
         assertNull(command("start").action)
         assertNull(command("resume").action)
