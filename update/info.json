@@ -1,16 +1,16 @@
 {
-  "version": "1.6.14-beta",
+  "version": "1.6.15-beta",
   "bild": "",
   "title": {
-    "de": "Meldung bei Druckende, Zeitraffer, Kamera",
-    "en": "Print messages, time-lapse, camera",
-    "ru": "Уведомления о печати, таймлапс, камера",
-    "tr": "Baskı bildirimi, hızlandırılmış video, kamera"
+    "de": "Claude kann den Drucker sehen",
+    "en": "Claude can see the printer",
+    "ru": "Claude видит принтер",
+    "tr": "Claude yazıcıyı görebilir"
   },
   "text": {
-    "de": "• Meldung aufs Handy, wenn der Druck fertig ist, pausiert oder einen Fehler meldet\n• Zeitraffer: ein Kamerabild je Schicht, am Ende ein Video in der Galerie\n• Kamera: Kommt kein Bild, steht jetzt der Grund da",
-    "en": "• Message on the phone when the print finishes, pauses or reports an error\n• Time-lapse: one camera picture per layer, a video in the gallery at the end\n• Camera: if there is no picture, the app now says why",
-    "ru": "• Уведомление, когда печать закончена, на паузе или с ошибкой\n• Таймлапс: снимок на каждый слой, в конце видео в галерее\n• Камера: если нет изображения, теперь указана причина",
-    "tr": "• Baskı bitince, duraklayınca veya hata verince telefona bildirim\n• Hızlandırılmış video: katman başına bir kare, sonunda galeride video\n• Kamera: görüntü yoksa artık nedeni yazıyor"
+    "de": "• Neuer Schalter im Druckfenster: Claude darf den Drucker sehen (ab Werk aus)\n• Claude sagt dir dann, wie weit der Druck ist, und kann ihn auf dein Wort pausieren oder abbrechen\n• Einmal die Adresse kopieren und in Claude als eigenen Konnektor eintragen",
+    "en": "• New switch in the print window: let Claude see the printer (off by default)\n• Claude can then tell you how far the print is, and pause or cancel it when you ask\n• Copy the address once and add it to Claude as your own connector",
+    "ru": "• Новый переключатель в окне печати: показывать принтер Claude (по умолчанию выключен)\n• Claude скажет, как идёт печать, и по вашей просьбе поставит её на паузу или отменит\n• Один раз скопируйте адрес и добавьте его в Claude как свой коннектор",
+    "tr": "• Baskı penceresinde yeni anahtar: Claude yazıcıyı görebilsin (başlangıçta kapalı)\n• Claude baskının ne durumda olduğunu söyler, siz isteyince duraklatır veya iptal eder\n• Adresi bir kez kopyalayıp Claude'a kendi bağlayıcınız olarak ekleyin"
   }
 }

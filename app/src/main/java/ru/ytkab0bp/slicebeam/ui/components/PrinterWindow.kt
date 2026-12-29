@@ -1,8 +1,14 @@
 package ru.ytkab0bp.slicebeam.ui.components
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.PersistableBundle
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -66,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import ru.ytkab0bp.slicebeam.R
+import ru.ytkab0bp.slicebeam.printer.Cc2Bridge
 import ru.ytkab0bp.slicebeam.printer.Cc2Camera
 import ru.ytkab0bp.slicebeam.printer.Cc2Explorer
 import ru.ytkab0bp.slicebeam.printer.Cc2Monitor
@@ -419,6 +426,49 @@ private fun WatchSwitches() {
         }
         Switch(checked = Cc2Monitor.timelapse, onCheckedChange = { Cc2Monitor.changeTimelapse(it); if (it) askIfNeeded() })
     }
+    BridgeSwitch { askIfNeeded() }
+}
+
+/** Shows the printer to Claude; the address is entered there once as a connector. */
+@Composable
+private fun BridgeSwitch(onEnabled: () -> Unit) {
+    val context = LocalContext.current
+    var confirmNew by rememberSaveable { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.PrinterBridgeSwitch))
+            if (Cc2Bridge.enabled) Text(
+                stringResource(when (Cc2Bridge.state) {
+                    Cc2Bridge.State.WAITING -> R.string.PrinterBridgeWaiting
+                    Cc2Bridge.State.OK -> R.string.PrinterBridgeOk
+                    Cc2Bridge.State.FAILED -> R.string.PrinterBridgeFailed
+                }),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = Cc2Bridge.enabled, onCheckedChange = { Cc2Monitor.changeBridge(it); if (it) onEnabled() })
+    }
+    if (!Cc2Bridge.enabled) return
+    Text(
+        stringResource(R.string.PrinterBridgeInfo),
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = {
+            val clip = ClipData.newPlainText("CADslicebuilder", Cc2Bridge.address)
+            if (Build.VERSION.SDK_INT >= 33) clip.description.extras =
+                PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+            (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+            Toast.makeText(context, R.string.PrinterBridgeCopied, Toast.LENGTH_SHORT).show()
+        }) { Text(stringResource(R.string.PrinterBridgeCopy)) }
+        TextButton(onClick = { confirmNew = true }) { Text(stringResource(R.string.PrinterBridgeNew)) }
+    }
+    if (confirmNew) AlertDialog(
+        onDismissRequest = { confirmNew = false },
+        text = { Text(stringResource(R.string.PrinterBridgeNewAsk)) },
+        confirmButton = { TextButton(onClick = { Cc2Bridge.newKey(); confirmNew = false }) { Text(stringResource(R.string.PrinterBridgeNew)) } },
+        dismissButton = { TextButton(onClick = { confirmNew = false }) { Text(stringResource(android.R.string.cancel)) } },
+    )
 }
 
 @Composable

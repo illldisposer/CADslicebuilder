@@ -139,13 +139,25 @@ internal object Cc2Monitor {
         foreground = true
         notify = Prefs.getPrefs()?.getBoolean(PREF_NOTIFY, true) ?: true
         timelapse = Prefs.getPrefs()?.getBoolean(PREF_TIMELAPSE, false) ?: false
+        Cc2Bridge.load()
         refresh()
+        syncBridge()
     }
 
     fun onPause() {
         foreground = false
         if (!watching) stopWorker()
+        syncBridge()
     }
+
+    fun changeBridge(on: Boolean) {
+        Cc2Bridge.change(on)
+        if (on) Cc2Bridge.report(status, link == Link.Online)
+        syncBridge()
+        updateService()
+    }
+
+    private fun syncBridge() = Cc2Bridge.sync(configured && (foreground || watching))
 
     fun changeNotify(on: Boolean) {
         notify = on
@@ -161,11 +173,12 @@ internal object Cc2Monitor {
 
     private fun updateService() {
         val context = SliceBeam.INSTANCE ?: return
-        val wanted = (notify || timelapse) && status?.phase?.active == true && configured
+        val wanted = (notify || timelapse || Cc2Bridge.enabled) && status?.phase?.active == true && configured
         if (wanted && !watching && foreground) {
             lastStatusAt = now()
             watching = Cc2PrintService.start(context)
             if (watching) checkLost()
+            syncBridge()
         } else if (!wanted && watching) stopService()
     }
 
@@ -178,6 +191,7 @@ internal object Cc2Monitor {
     fun onServiceEnded() {
         watching = false
         if (!foreground) stopWorker()
+        syncBridge()
     }
 
     /** Ends the watch when the printer stays away, for example because it was switched off. */
@@ -200,6 +214,7 @@ internal object Cc2Monitor {
     private fun follow(next: Cc2Status) {
         val context = SliceBeam.INSTANCE ?: return
         lastStatusAt = now()
+        Cc2Bridge.report(next, true)
         val event = watch.onStatus(next)
         if (timelapse) target?.let { Cc2Timelapse.onStatus(context, it.host, next) }
         if (event != null && notify) {
@@ -257,6 +272,7 @@ internal object Cc2Monitor {
         configured = next != null
         cameraHost = next?.host.orEmpty()
         if ((foreground || watching) && next != null && worker == null) worker = Worker(next).also { it.start() }
+        syncBridge()
     }
 
     private fun currentTarget(): Target? {
@@ -340,6 +356,35 @@ internal object Cc2Monitor {
                 if (error != null) watch.expected = false
                 if (error != null && worker === active) notice = describe(error)
             }
+        }
+    }
+
+    /** Pause or cancel asked for through Claude. Main thread; [done] gets "ok" or a reason, from any thread. */
+    fun remote(command: Cc2BridgeRules.Command, done: (String) -> Unit) {
+        val method = when (command.action) {
+            Cc2BridgeRules.Action.PAUSE -> 1021
+            Cc2BridgeRules.Action.CANCEL -> 1022
+            else -> return done("unknown")
+        }
+        Cc2BridgeRules.refuse(command, status)?.let { return done(it) }
+        if (busy) return done("busy")
+        val active = worker
+        val connection = active?.connection
+        if (connection == null || connection.closed || link != Link.Online) return done("no_connection")
+        busy = true
+        notice = null
+        background {
+            // No "expected" here: the phone should say so when the print stops from afar.
+            val code = try {
+                connection.request(method, JsonObject(), CONTROL_TIMEOUT_MS)
+                "ok"
+            } catch (failure: Cc2Exception) {
+                Log.w(TAG, "Remote command $method failed", failure)
+                if (failure.reason == Cc2Exception.Reason.REJECTED) "rejected:${failure.code}" else "no_answer"
+            }
+            active.pollNow()
+            ViewUtils.postOnMainThread { busy = false }
+            done(code)
         }
     }
 
@@ -531,7 +576,10 @@ internal object Cc2Monitor {
         }
 
         private fun offline(@StringRes message: Int) {
-            ViewUtils.postOnMainThread { if (worker === this) link = Link.Offline(message) }
+            ViewUtils.postOnMainThread { if (worker === this) {
+                link = Link.Offline(message)
+                Cc2Bridge.report(status, false)
+            } }
         }
 
         private fun now() = System.nanoTime() / 1_000_000

@@ -1849,6 +1849,15 @@
     <string name="PrinterTimelapseCount">%1$d Bilder, eins je Schicht. Das Video landet in der Galerie.</string>
     <string name="PrintChannelRunning">Laufender Druck</string>
     <string name="PrintChannelResult">Druck fertig oder gestoppt</string>
+    <string name="PrinterBridgeSwitch">Claude darf den Drucker sehen</string>
+    <string name="PrinterBridgeWaiting">Verbinde …</string>
+    <string name="PrinterBridgeOk">Claude sieht den Drucker</string>
+    <string name="PrinterBridgeFailed">Keine Verbindung zum Server</string>
+    <string name="PrinterBridgeInfo">Claude sieht Datei, Fortschritt und Temperaturen, kann ein Kamerabild holen und auf dein Wort pausieren oder abbrechen. Starten kann Claude nicht. Die Daten laufen über einen kleinen Server im Internet. In Claude: Einstellungen → Konnektoren → eigenen hinzufügen, Adresse einfügen. Halte die Adresse geheim.</string>
+    <string name="PrinterBridgeCopy">Adresse kopieren</string>
+    <string name="PrinterBridgeCopied">Adresse kopiert</string>
+    <string name="PrinterBridgeNew">Neue Adresse</string>
+    <string name="PrinterBridgeNewAsk">Die alte Adresse funktioniert dann nicht mehr. Du musst die neue in Claude eintragen.</string>
     <string name="PrintNotifyFinished">Druck fertig</string>
     <string name="PrintNotifyStopped">Druck abgebrochen</string>
     <string name="PrintNotifyPaused">Druck pausiert, schau nach dem Drucker</string>

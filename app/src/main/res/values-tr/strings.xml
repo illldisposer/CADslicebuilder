@@ -1858,6 +1858,15 @@
     <string name="PrinterTimelapseCount">%1$d kare, katman başına bir. Video galeriye kaydedilir.</string>
     <string name="PrintChannelRunning">Süren baskı</string>
     <string name="PrintChannelResult">Baskı bitti veya durdu</string>
+    <string name="PrinterBridgeSwitch">Claude yazıcıyı görebilsin</string>
+    <string name="PrinterBridgeWaiting">Bağlanıyor …</string>
+    <string name="PrinterBridgeOk">Claude yazıcıyı görüyor</string>
+    <string name="PrinterBridgeFailed">Sunucuya bağlantı yok</string>
+    <string name="PrinterBridgeInfo">Claude dosyayı, ilerlemeyi ve sıcaklıkları görür, kamera görüntüsü alabilir ve siz isteyince baskıyı duraklatabilir veya iptal edebilir. Baskı başlatamaz. Veriler internetteki küçük bir sunucudan geçer. Claude içinde: Ayarlar → Bağlayıcılar → kendi bağlayıcını ekle, adresi yapıştır. Adresi gizli tutun.</string>
+    <string name="PrinterBridgeCopy">Adresi kopyala</string>
+    <string name="PrinterBridgeCopied">Adres kopyalandı</string>
+    <string name="PrinterBridgeNew">Yeni adres</string>
+    <string name="PrinterBridgeNewAsk">Eski adres artık çalışmaz. Yenisini Claude içinde girmeniz gerekir.</string>
     <string name="PrintNotifyFinished">Baskı bitti</string>
     <string name="PrintNotifyStopped">Baskı iptal edildi</string>
     <string name="PrintNotifyPaused">Baskı duraklatıldı, yazıcıya bakın</string>

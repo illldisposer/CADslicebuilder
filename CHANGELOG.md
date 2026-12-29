@@ -1,5 +1,11 @@
 # Changelog
 
+## CADslicebuilder 1.6.15-beta – 2026-12-29
+
+- **Neu: Claude darf den Drucker sehen.** Schalter im Druckfenster, ab Werk aus. Die App meldet Datei, Fortschritt, Schicht, Restzeit, Temperaturen und Fehlercodes an einen kleinen Server. Claude fragt ihn über einen eigenen Konnektor ab, kann ein Kamerabild holen und den Druck auf Wunsch pausieren oder abbrechen. Starten und Fortsetzen geht so nicht.
+- Die Adresse für den Konnektor enthält einen geheimen Schlüssel und lässt sich jederzeit erneuern. IP und Zugangscode des Druckers verlassen das Handy nicht.
+- Funktioniert nur, solange das Handy im selben WLAN wie der Drucker ist und die App offen ist oder ein Druck läuft.
+
 ## CADslicebuilder 1.6.14-beta – 2026-12-29
 
 - **Neu: Meldung aufs Handy,** wenn der Druck fertig ist, abbricht, von selbst pausiert oder der Drucker einen Fehler meldet. Läuft auch, wenn die App im Hintergrund ist. Schalter im Druckfenster.

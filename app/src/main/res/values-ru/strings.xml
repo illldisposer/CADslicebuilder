@@ -1854,6 +1854,15 @@
     <string name="PrinterTimelapseCount">Снимков: %1$d, по одному на слой. Видео появится в галерее.</string>
     <string name="PrintChannelRunning">Текущая печать</string>
     <string name="PrintChannelResult">Печать завершена или остановлена</string>
+    <string name="PrinterBridgeSwitch">Показывать принтер Claude</string>
+    <string name="PrinterBridgeWaiting">Подключение …</string>
+    <string name="PrinterBridgeOk">Claude видит принтер</string>
+    <string name="PrinterBridgeFailed">Нет связи с сервером</string>
+    <string name="PrinterBridgeInfo">Claude видит файл, прогресс и температуры, может получить снимок с камеры и по вашей просьбе поставить печать на паузу или отменить её. Запустить печать Claude не может. Данные идут через небольшой сервер в интернете. В Claude: Настройки → Коннекторы → добавить свой, вставить адрес. Держите адрес в секрете.</string>
+    <string name="PrinterBridgeCopy">Копировать адрес</string>
+    <string name="PrinterBridgeCopied">Адрес скопирован</string>
+    <string name="PrinterBridgeNew">Новый адрес</string>
+    <string name="PrinterBridgeNewAsk">Старый адрес перестанет работать. Новый нужно будет ввести в Claude.</string>
     <string name="PrintNotifyFinished">Печать завершена</string>
     <string name="PrintNotifyStopped">Печать отменена</string>
     <string name="PrintNotifyPaused">Печать на паузе, проверьте принтер</string>
