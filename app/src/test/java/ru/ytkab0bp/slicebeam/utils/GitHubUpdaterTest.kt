@@ -31,4 +31,13 @@ class GitHubUpdaterTest {
         assertEquals(1, GitHubUpdater.compareVersions("1.6.10-beta", "1.6.9-beta"))
         assertEquals(0, GitHubUpdater.compareVersions("1.6.8-beta", "1.6.8-beta"))
     }
+
+    @Test
+    fun checksAgainWhileThePrintKeepsTheAppAlive() {
+        val minute = 60_000L
+        org.junit.Assert.assertTrue(GitHubUpdater.isDue(null, 0, false))
+        org.junit.Assert.assertFalse(GitHubUpdater.isDue(0, 9 * minute, false))
+        org.junit.Assert.assertTrue(GitHubUpdater.isDue(0, 10 * minute, false))
+        org.junit.Assert.assertTrue(GitHubUpdater.isDue(0, minute, true))
+    }
 }

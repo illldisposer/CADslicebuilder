@@ -254,7 +254,7 @@ val composeDialogHost = ComposeView(this).apply {
 )
 setContentView(v)
 // Look for a new release on GitHub; the window appears only when there is one.
-ru.ytkab0bp.slicebeam.utils.GitHubUpdater.checkAtAppStart(applicationContext)
+ru.ytkab0bp.slicebeam.utils.GitHubUpdater.checkQuietly(applicationContext, opened = savedInstanceState == null)
 onBackPressedDispatcher.addCallback(this, object:OnBackPressedCallback(true) {
 override fun handleOnBackPressed() {
 if (!handleAppBack()) finishAfterTransition()
@@ -2311,6 +2311,7 @@ super.onResume()
 delegate?.onResume()
 ru.ytkab0bp.slicebeam.ai.CadiLauncher.onResume(this)
 ru.ytkab0bp.slicebeam.printer.Cc2Monitor.onResume()
+ru.ytkab0bp.slicebeam.utils.GitHubUpdater.checkQuietly(applicationContext, opened = false)
 if (SliceBeam.CONFIG != null && ru.ytkab0bp.slicebeam.utils.ConverterStorage.markAndShouldPromptFirstLaunch())
 {
 try

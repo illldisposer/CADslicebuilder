@@ -1,5 +1,9 @@
 # Changelog
 
+## CADslicebuilder 1.6.17-beta – 2026-12-29
+
+- **Fix: Das Update-Fenster kommt wieder von selbst.** Während eines Drucks bleibt die App im Hintergrund wach, deshalb suchte sie beim erneuten Öffnen nicht mehr nach Updates. Jetzt sucht sie bei jedem Öffnen, und wenn sie nach mehr als 10 Minuten wieder in den Vordergrund kommt.
+
 ## CADslicebuilder 1.6.16-beta – 2026-12-29
 
 - **Verbindung zu Claude: jeder nutzt seinen eigenen Server.** In 1.6.15 lief sie für alle über einen gemeinsamen. Jetzt trägt man die Adresse seines Servers im Druckfenster ein (kostenloses Vercel-Konto, [Anleitung](claude-bruecke/LIESMICH.md)). Der Server lässt nur die Kennung seines Besitzers zu.

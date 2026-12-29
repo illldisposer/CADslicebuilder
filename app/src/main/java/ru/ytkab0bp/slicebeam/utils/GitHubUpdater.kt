@@ -80,16 +80,31 @@ object GitHubUpdater {
     private val checkInProgress = AtomicBoolean(false)
     private val pollInProgress = AtomicBoolean(false)
     private val buildInProgress = AtomicBoolean(false)
-    private var checkedThisStart = false
+    private const val AGAIN_MS = 10L * 60 * 1000
+    private const val RETRY_MS = 60_000L
+    // Main thread only.
+    private var lastAutoCheck: Long? = null
+    @Volatile private var lastCheckFailed = false
+    /** "Later" stays valid until the app is opened anew. */
+    private var laterFor: String? = null
     /** A partial update that did not fit is not offered again; the whole file is. */
     @Volatile private var partialFailedFor: String? = null
 
-    /** Once per app start, silent unless there is something new. */
-    fun checkAtAppStart(context: Context) {
-        if (checkedThisStart) return
-        checkedThisStart = true
+    /**
+     * Silent unless there is something new. [opened] is true when the user opened the app; the process may be
+     * much older than that, because a running print keeps it alive. Otherwise it only came back to the front.
+     */
+    fun checkQuietly(context: Context, opened: Boolean) {
+        if (opened) laterFor = null
+        if (state != State.Hidden) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (!opened && !isDue(lastAutoCheck, now, lastCheckFailed)) return
+        lastAutoCheck = now
         check(context.applicationContext, null)
     }
+
+    internal fun isDue(last: Long?, now: Long, failed: Boolean): Boolean =
+        last == null || now - last >= if (failed) RETRY_MS else AGAIN_MS
 
     /** Manual check from the About page. */
     fun check(activity: Activity, status: (String) -> Unit) {
@@ -99,6 +114,11 @@ object GitHubUpdater {
     }
 
     fun dismiss() {
+        when (val shown = state) {
+            is State.Available -> laterFor = shown.release.version
+            is State.Ready -> laterFor = shown.version
+            else -> Unit
+        }
         state = State.Hidden
     }
 
@@ -115,6 +135,7 @@ object GitHubUpdater {
                 } finally {
                     connection.disconnect()
                 }
+                lastCheckFailed = false
                 val found = parseRelease(json)
                 if (found == null || compareVersions(found.version, BuildConfig.VERSION_NAME) <= 0) {
                     forgetDownload(context)
@@ -125,7 +146,7 @@ object GitHubUpdater {
                 if (buildInProgress.get()) return@Thread
                 loadNews(found)
                 if (builtVersion(context) == found.version && isOurApk(context, found.version)) {
-                    main.post { state = State.Ready(found.version) }
+                    main.post { show(State.Ready(found.version), found.version, status == null) }
                     return@Thread
                 }
                 val stored = storedDownload(context)
@@ -142,14 +163,21 @@ object GitHubUpdater {
                         else -> State.Available(release)
                     }
                 }
-                main.post { state = next }
+                main.post { show(next, found.version, status == null) }
             } catch (e: Exception) {
                 Log.w(TAG, "Update check failed", e)
+                lastCheckFailed = true
                 post(status, context.getString(R.string.UpdateCheckFailed))
             } finally {
                 checkInProgress.set(false)
             }
         }, "cad-update-check").start()
+    }
+
+    /** A quiet check never replaces a window that is already open. */
+    private fun show(next: State, version: String, quiet: Boolean) {
+        if (quiet && (state != State.Hidden || laterFor == version)) return
+        state = next
     }
 
     internal fun download(context: Context, release: Release) {
