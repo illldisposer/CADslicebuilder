@@ -152,7 +152,7 @@ WorkspaceDestination.CAMERA -> menu = CameraMenu()
 WorkspaceDestination.EDIT -> menu = TransformMenu()
 WorkspaceDestination.TOOLS -> menu = OptionsMenu()
 WorkspaceDestination.SLICE -> menu = SliceMenu()
-WorkspaceDestination.CADI -> menu = ModelMenu()
+WorkspaceDestination.CADI, WorkspaceDestination.PRINTER -> menu = ModelMenu()
 }
 put(key, menu)
 }
@@ -1833,6 +1833,7 @@ if (TextUtils.isEmpty(process)) unavailable else process)
 fun refreshProfileStatus() {
 updateProfileStatus()
 updatePrinterWebViewAvailability()
+ru.ytkab0bp.slicebeam.printer.Cc2Monitor.refresh()
 }
 private fun restoreSession() {
 if (sessionRestored || getContext() == null) return
@@ -1896,6 +1897,10 @@ private fun onMenuNavigationSelected(bottomNavigation: Boolean, slot: Int) {
     if (slot !in WorkspaceDestination.values().indices || workspaceController.isNavigationTransitionInProgress) return
     if (slot == WorkspaceDestination.CADI.ordinal) {
         ru.ytkab0bp.slicebeam.ai.CadiLauncher.open(this)
+        return
+    }
+    if (slot == WorkspaceDestination.PRINTER.ordinal) {
+        ru.ytkab0bp.slicebeam.printer.Cc2Monitor.openWindow()
         return
     }
     if (slot == currentMenuSlot) {

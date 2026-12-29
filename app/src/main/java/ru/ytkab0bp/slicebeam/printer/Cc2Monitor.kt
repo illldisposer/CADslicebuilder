@@ -1,0 +1,419 @@
+package ru.ytkab0bp.slicebeam.printer
+
+import android.util.Log
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.google.gson.JsonObject
+import ru.ytkab0bp.slicebeam.R
+import ru.ytkab0bp.slicebeam.SliceBeam
+import ru.ytkab0bp.slicebeam.utils.ElegooCc2Uploader
+import ru.ytkab0bp.slicebeam.utils.Prefs
+import ru.ytkab0bp.slicebeam.utils.PrinterUploadUrl
+import ru.ytkab0bp.slicebeam.utils.ViewUtils
+import java.io.File
+import java.net.URI
+
+/** Decides when the print window opens by itself. Free of Android classes so it can be tested. */
+internal class Cc2WindowPolicy(private var minimizedJob: String, private val save: (String) -> Unit) {
+    enum class Window { HIDDEN, MINI, OPEN }
+
+    var window = Window.HIDDEN
+        private set
+    private var job = ""
+    private var active = false
+
+    fun onStatus(status: Cc2Status) {
+        val id = status.jobId.ifEmpty { status.fileName }
+        val wasActive = active
+        active = status.phase.active
+        if (!active) return
+        if (!wasActive) {
+            job = id
+            window = if (id.isNotEmpty() && id == minimizedJob) Window.MINI else Window.OPEN
+        } else if (id.isNotEmpty() && id != job) {
+            // The id often arrives a moment after the start; that is still the same print.
+            val sameStart = job.isEmpty() || job == status.fileName
+            job = id
+            if (!sameStart) window = Window.OPEN else if (window == Window.MINI) remember()
+        }
+    }
+
+    fun open() { window = Window.OPEN }
+
+    fun minimize() {
+        window = if (active) Window.MINI else Window.HIDDEN
+        if (active) remember()
+    }
+
+    fun hide() { window = Window.HIDDEN }
+
+    fun reset() {
+        window = Window.HIDDEN
+        job = ""
+        active = false
+    }
+
+    private fun remember() {
+        if (job.isEmpty()) return
+        minimizedJob = job
+        save(job)
+    }
+}
+
+/** Keeps the connection to the Centauri Carbon 2 while the app is open and holds the UI state. Main thread only. */
+internal object Cc2Monitor {
+    private const val TAG = "Cc2Monitor"
+    private const val PREF_MINIMIZED = "cc2_minimized_job"
+    /** Pause, resume and start are answered only after the printer has moved and heated. */
+    private const val CONTROL_TIMEOUT_MS = 90_000L
+    private val RETRY_MS = longArrayOf(5_000, 15_000, 30_000, 60_000)
+
+    sealed interface Link {
+        data object Connecting : Link
+        data object Online : Link
+        data class Offline(@StringRes val message: Int) : Link
+    }
+
+    data class Notice(@StringRes val message: Int, val detail: String = "")
+
+    data class StartRequest(
+        val fileName: String,
+        val tools: List<Int>,
+        val info: Cc2FileInfo,
+        val step: Step,
+        val slots: List<Cc2StartPlan.Slot> = emptyList(),
+        val notice: Notice? = null,
+    ) {
+        enum class Step { CHECKING, READY, STARTING, FAILED }
+    }
+
+    /** True while the selected printer is a Centauri Carbon 2 with an address. */
+    var configured by mutableStateOf(false)
+        private set
+    var link by mutableStateOf<Link>(Link.Connecting)
+        private set
+    var status by mutableStateOf<Cc2Status?>(null)
+        private set
+    var window by mutableStateOf(Cc2WindowPolicy.Window.HIDDEN)
+        private set
+    var start by mutableStateOf<StartRequest?>(null)
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var notice by mutableStateOf<Notice?>(null)
+        private set
+    /** False in the background, so the camera stream stops with the app. */
+    var foreground by mutableStateOf(false)
+        private set
+    var cameraHost by mutableStateOf("")
+        private set
+
+    private data class Target(val host: String, val code: String?)
+
+    private var target: Target? = null
+    private var worker: Worker? = null
+    private val policy by lazy {
+        Cc2WindowPolicy(Prefs.getPrefs()?.getString(PREF_MINIMIZED, "").orEmpty()) {
+            Prefs.getPrefs()?.edit()?.putString(PREF_MINIMIZED, it)?.apply()
+        }
+    }
+
+    fun onResume() {
+        foreground = true
+        refresh()
+    }
+
+    fun onPause() {
+        foreground = false
+        stopWorker()
+    }
+
+    /** Follows the selected printer profile. */
+    fun refresh() {
+        val next = currentTarget()
+        if (next != target) {
+            stopWorker()
+            target = next
+            status = null
+            start = null
+            notice = null
+            policy.reset()
+            window = policy.window
+            link = Link.Connecting
+        }
+        configured = next != null
+        cameraHost = next?.host.orEmpty()
+        if (foreground && next != null && worker == null) worker = Worker(next).also { it.start() }
+    }
+
+    private fun currentTarget(): Target? {
+        val config = SliceBeam.CONFIG ?: return null
+        val printer = config.findPrinter(config.presets?.get("printer")) ?: return null
+        if (!ElegooCc2Uploader.isCentauriCarbon2(printer.get("printer_model"))) return null
+        val base = PrinterUploadUrl.baseUrl(printer.get("print_host")) ?: return null
+        val host = runCatching { URI(base).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: return null
+        return Target(host, printer.get("printhost_apikey"))
+    }
+
+    fun openWindow() {
+        policy.open()
+        window = policy.window
+        if (link is Link.Offline) reconnect()
+    }
+
+    fun minimize() {
+        policy.minimize()
+        window = policy.window
+        notice = null
+    }
+
+    fun hide() {
+        policy.hide()
+        window = policy.window
+    }
+
+    fun reconnect() {
+        stopWorker()
+        link = Link.Connecting
+        refresh()
+    }
+
+    private fun stopWorker() {
+        worker?.end()
+        worker = null
+    }
+
+    fun pause() = command(1021, control = true)
+    fun resume() = command(1023, control = true)
+    fun cancelPrint() = command(1022, control = true)
+    fun setLight(on: Boolean) = command(1029, JsonObject().apply { addProperty("power", if (on) 1 else 0) })
+    fun setSpeed(mode: Int) = command(1031, JsonObject().apply { addProperty("mode", mode.coerceIn(0, 3)) })
+
+    fun setTemperature(nozzle: Boolean, value: Int) {
+        if (value !in Cc2TemperaturePolicy.allowed(nozzle, status?.phase?.active == true)) return
+        command(1028, JsonObject().apply { addProperty(if (nozzle) "extruder" else "heater_bed", value) })
+    }
+
+    private fun command(method: Int, params: JsonObject = JsonObject(), control: Boolean = false) {
+        if (busy) return
+        val active = worker
+        val connection = active?.connection
+        if (connection == null || connection.closed) {
+            notice = Notice(R.string.PrinterNotConnected)
+            return
+        }
+        busy = true
+        notice = null
+        background {
+            val error = try {
+                connection.request(method, params, if (control) CONTROL_TIMEOUT_MS else 15_000)
+                null
+            } catch (failure: Cc2Exception) {
+                Log.w(TAG, "Printer command $method failed", failure)
+                failure
+            }
+            active.pollNow()
+            ViewUtils.postOnMainThread {
+                busy = false
+                if (error != null && worker === active) notice = describe(error)
+            }
+        }
+    }
+
+    /** Called after an upload with "send and print". Nothing starts before the user confirms. */
+    fun offerStart(fileName: String, tools: IntArray, file: File) {
+        val info = runCatching { Cc2FileInfo.read(file) }.getOrDefault(Cc2FileInfo(emptyList(), true))
+        ViewUtils.postOnMainThread {
+            refresh()
+            val request = StartRequest(fileName, tools.distinct().sorted(), info, StartRequest.Step.CHECKING)
+            start = request
+            check(request)
+        }
+    }
+
+    private fun check(request: StartRequest) {
+        background {
+            val deadline = System.nanoTime() + 25_000_000_000L
+            var connection = worker?.connection
+            while ((connection == null || connection.closed) && System.nanoTime() < deadline) {
+                Thread.sleep(300)
+                connection = worker?.connection
+            }
+            var slots = emptyList<Cc2StartPlan.Slot>()
+            var failure: Notice? = null
+            if (connection == null || connection.closed) {
+                failure = (link as? Link.Offline)?.let { Notice(it.message) } ?: Notice(R.string.PrinterNotConnected)
+            } else try {
+                val trays = Cc2Tray.from(connection.request(2005))
+                if (trays.isNotEmpty()) slots = Cc2StartPlan.slots(request.tools, request.info.materials, trays)
+                else if (request.tools.any { it != 0 }) failure = Notice(R.string.PrinterStartNoTrays)
+            } catch (error: Cc2Exception) {
+                failure = describe(error)
+            }
+            ViewUtils.postOnMainThread {
+                if (start === request) start = request.copy(
+                    step = if (failure == null) StartRequest.Step.READY else StartRequest.Step.FAILED,
+                    slots = slots,
+                    notice = failure,
+                )
+            }
+        }
+    }
+
+    fun dismissStart() { start = null }
+
+    fun confirmStart(leveling: Boolean) {
+        val request = start?.takeIf { it.step == StartRequest.Step.READY } ?: return
+        val current = status
+        if (current == null || (current.phase != Cc2Phase.IDLE && current.phase != Cc2Phase.STOPPED &&
+                current.phase != Cc2Phase.FINISHED)
+        ) {
+            start = request.copy(step = StartRequest.Step.FAILED, notice = Notice(R.string.PrinterBusy))
+            return
+        }
+        val active = worker
+        val connection = active?.connection
+        if (connection == null) {
+            start = request.copy(step = StartRequest.Step.FAILED, notice = Notice(R.string.PrinterNotConnected))
+            return
+        }
+        val running = request.copy(step = StartRequest.Step.STARTING)
+        start = running
+        val params = Cc2StartPlan.params(request.fileName, request.info.texturedPlate, leveling, request.slots)
+        background {
+            val failure = try {
+                connection.request(1020, params, CONTROL_TIMEOUT_MS)
+                null
+            } catch (error: Cc2Exception) {
+                Log.w(TAG, "Print start failed", error)
+                // Without an answer the print may have started anyway, so it is never sent again.
+                if (error.reason == Cc2Exception.Reason.REJECTED) describe(error) else Notice(R.string.PrinterStartUnclear)
+            }
+            active.pollNow()
+            ViewUtils.postOnMainThread {
+                if (start !== running) return@postOnMainThread
+                if (failure == null) {
+                    start = null
+                    openWindow()
+                } else start = running.copy(step = StartRequest.Step.FAILED, notice = failure)
+            }
+        }
+    }
+
+    private fun onStatus(from: Worker, next: Cc2Status) {
+        if (worker !== from) return
+        status = next
+        link = Link.Online
+        policy.onStatus(next)
+        window = policy.window
+        val request = start
+        if (request?.step == StartRequest.Step.STARTING && next.phase.active && next.fileName == request.fileName) start = null
+    }
+
+    private fun describe(error: Cc2Exception): Notice = when (error.reason) {
+        Cc2Exception.Reason.UNREACHABLE -> Notice(R.string.PrinterUnreachable)
+        Cc2Exception.Reason.ACCESS_CODE -> Notice(R.string.PrinterWrongCode)
+        Cc2Exception.Reason.REGISTRATION -> Notice(R.string.PrinterRefusesClient)
+        Cc2Exception.Reason.NO_ANSWER, Cc2Exception.Reason.CLOSED -> Notice(R.string.PrinterNoAnswer)
+        Cc2Exception.Reason.REJECTED -> when (error.code) {
+            109 -> Notice(R.string.PrinterFilamentEmpty)
+            1000 -> Notice(R.string.PrinterWrongCode)
+            1009 -> Notice(R.string.PrinterBusy)
+            1010 -> Notice(R.string.PrinterNotPossibleNow)
+            1021 -> Notice(R.string.PrinterFileMissing)
+            1026 -> Notice(R.string.PrinterNeedsLeveling)
+            else -> Notice(R.string.PrinterRejected, error.code.toString())
+        }
+    }
+
+    private fun background(block: () -> Unit) {
+        Thread({
+            try {
+                block()
+            } catch (error: Exception) {
+                Log.e(TAG, "Printer task failed", error)
+                ViewUtils.postOnMainThread { busy = false }
+            }
+        }, "Cc2Command").apply { isDaemon = true }.start()
+    }
+
+    /** One connection attempt after the other until [end]. */
+    private class Worker(private val target: Target) : Thread("Cc2Worker") {
+        @Volatile var connection: Cc2Connection? = null
+            private set
+        @Volatile private var ended = false
+        @Volatile private var lastUpdate = 0L
+        private val lock = Any()
+        private var full: JsonObject? = null
+
+        init { isDaemon = true }
+
+        fun end() {
+            ended = true
+            interrupt()
+            // Closing a socket is network work and not allowed on the main thread.
+            val old = connection
+            if (old != null) Thread { old.close() }.start()
+        }
+
+        fun pollNow() { lastUpdate = 0L }
+
+        override fun run() {
+            var attempt = 0
+            while (!ended) {
+                val next = Cc2Connection(target.host, target.code)
+                try {
+                    next.connect(::onPush)
+                    connection = next
+                    if (ended) return
+                    poll(next)
+                    attempt = 0
+                    while (!ended && !next.closed) {
+                        sleep(1_000)
+                        if (now() - lastUpdate > POLL_AFTER_MS) poll(next)
+                    }
+                    if (!ended) offline(R.string.PrinterNoAnswer)
+                } catch (_: InterruptedException) {
+                    return
+                } catch (error: Cc2Exception) {
+                    if (!ended) offline(describe(error).message)
+                } catch (error: Exception) {
+                    Log.w(TAG, "Printer connection failed", error)
+                    if (!ended) offline(R.string.PrinterUnreachable)
+                } finally {
+                    connection = null
+                    next.close()
+                }
+                if (ended) return
+                try { sleep(RETRY_MS[minOf(attempt++, RETRY_MS.lastIndex)]) } catch (_: InterruptedException) { return }
+            }
+        }
+
+        private fun poll(connection: Cc2Connection) {
+            val result = connection.request(1002)
+            synchronized(lock) { full = result }
+            publish()
+        }
+
+        private fun onPush(patch: JsonObject) {
+            synchronized(lock) { mergeStatus(full ?: return, patch) }
+            publish()
+        }
+
+        private fun publish() {
+            val next = synchronized(lock) { Cc2Status.from(full ?: return) }
+            lastUpdate = now()
+            ViewUtils.postOnMainThread { onStatus(this, next) }
+        }
+
+        private fun offline(@StringRes message: Int) {
+            ViewUtils.postOnMainThread { if (worker === this) link = Link.Offline(message) }
+        }
+
+        private fun now() = System.nanoTime() / 1_000_000
+
+        private companion object { const val POLL_AFTER_MS = 10_000L }
+    }
+}

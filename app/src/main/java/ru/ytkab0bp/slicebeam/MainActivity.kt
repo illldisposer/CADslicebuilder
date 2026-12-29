@@ -240,7 +240,10 @@ val composeDialogHost = ComposeView(this).apply {
             }
         }
         if (changeLogDialog == null) {
-            ru.ytkab0bp.slicebeam.ui.BeamComposeTheme { ru.ytkab0bp.slicebeam.ui.components.UpdateDialog() }
+            ru.ytkab0bp.slicebeam.ui.BeamComposeTheme {
+                ru.ytkab0bp.slicebeam.ui.components.PrinterOverlay()
+                ru.ytkab0bp.slicebeam.ui.components.UpdateDialog()
+            }
         }
     }
 }
@@ -2306,6 +2309,7 @@ protected override fun onResume() {
 super.onResume()
 delegate?.onResume()
 ru.ytkab0bp.slicebeam.ai.CadiLauncher.onResume(this)
+ru.ytkab0bp.slicebeam.printer.Cc2Monitor.onResume()
 if (SliceBeam.CONFIG != null && ru.ytkab0bp.slicebeam.utils.ConverterStorage.markAndShouldPromptFirstLaunch())
 {
 try
@@ -2324,6 +2328,7 @@ protected override fun onPause() {
 super.onPause()
 delegate?.onPause()
 ru.ytkab0bp.slicebeam.ai.CadiLauncher.onPause()
+ru.ytkab0bp.slicebeam.printer.Cc2Monitor.onPause()
 }
 protected override fun onStop() {
 if (SliceBeam.CONFIG != null && !SliceBeam.savePendingProfileSettings()) {

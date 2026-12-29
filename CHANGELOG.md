@@ -1,5 +1,13 @@
 # Changelog
 
+## CADslicebuilder 1.6.11-beta – 2026-12-29
+
+- **Neu: Druckfenster für den Centauri Carbon 2.** Läuft ein Druck, öffnet es sich in der App von selbst: Livebild der Kamera (Tipp = Vollbild), Fortschritt, Schicht, Restzeit und die Temperaturen von Düse, Bett und Innenraum.
+- Düse und Bett lassen sich dort ändern, mit festen Grenzen. Dazu Pause, Weiter, Abbrechen (mit Nachfrage), Drucktempo und Licht.
+- „Klein machen“ lässt nur einen schwebenden Knopf mit Prozent und Restzeit stehen. Er lässt sich verschieben und öffnet das Fenster wieder. Neues Symbol „Drucker“ im Hauptmenü.
+- **„Senden und Drucken“ startet den Druck jetzt wirklich.** Vorher zeigt die App, welches Filament im benutzten Fach steckt, warnt bei falschem Material und fragt, ob die Druckplatte leer ist. Der Startbefehl geht genau einmal raus.
+- Voraussetzung: gleiches WLAN, am Drucker „LAN Only“ an, IP-Adresse und Zugangscode im Druckerprofil.
+
 ## CADslicebuilder 1.6.10-beta – 2026-12-29
 
 - **Fix: „Schnell slicen“ und „Manuell slicen“ waren vertauscht.** „Schnell slicen“ nimmt jetzt die aktuellen Einstellungen, „Manuell slicen“ fragt vorher Drucker, Filament, Qualität, Füllung, Stützen und Brim ab.

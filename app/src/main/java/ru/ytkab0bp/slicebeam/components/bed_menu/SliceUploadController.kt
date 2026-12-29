@@ -28,6 +28,7 @@ import ru.ytkab0bp.slicebeam.components.PrinterUploadProgressDialog
 import ru.ytkab0bp.slicebeam.config.ConfigObject
 import ru.ytkab0bp.slicebeam.events.NeedSnackbarEvent
 import ru.ytkab0bp.slicebeam.fragment.BedFragment
+import ru.ytkab0bp.slicebeam.printer.Cc2Monitor
 import ru.ytkab0bp.slicebeam.slic3r.Model
 import ru.ytkab0bp.slicebeam.utils.AnycubicGCodeProcessor
 import ru.ytkab0bp.slicebeam.utils.AnycubicAceRoutingPolicy
@@ -187,7 +188,7 @@ object SliceUploadController {
                     showPreparationFailure(fragment, describeFailure(failure, source))
                 } else if (preparedFile != null) {
                     progress.setProgress(0, fragment.getContext()!!.getString(R.string.UploadProgressPercent, 0))
-                    uploadPrepared(fragment, type, host, apiKey, uploadName, print, preparedFile, progress, qidiQ2, elegooCc2, bambu)
+                    uploadPrepared(fragment, type, host, apiKey, uploadName, print, preparedFile, progress, qidiQ2, elegooCc2, bambu, activeTools)
                 } else {
                     dismissSendProgress(fragment, progress)
                 }
@@ -263,6 +264,7 @@ object SliceUploadController {
         qidiQ2: Boolean,
         elegooCc2: Boolean = false,
         bambu: Boolean = false,
+        activeTools: IntArray = intArrayOf(0),
     ) {
         if (!UploadFileValidator.isReadyForUpload(uploadFile)) {
             dismissSendProgress(fragment, progress)
@@ -274,7 +276,7 @@ object SliceUploadController {
             return
         }
         if (elegooCc2) {
-            uploadElegooCc2(fragment, host, apiKey, name, print, uploadFile, progress)
+            uploadElegooCc2(fragment, host, apiKey, name, print, uploadFile, progress, activeTools)
             return
         }
         if (type == "moonraker" || type == "klipper") {
@@ -363,7 +365,7 @@ object SliceUploadController {
 
     /**
      * CADslicebuilder: the Centauri Carbon 2 takes files as chunked HTTP PUT on port 80 with its
-     * access code. Printing is started on the printer; a remote start is not sent from here.
+     * access code. "Send and print" then asks in [Cc2Monitor] before anything starts.
      */
     private fun uploadElegooCc2(
         fragment: BedFragment,
@@ -373,6 +375,7 @@ object SliceUploadController {
         print: Boolean,
         uploadFile: File,
         progress: PrinterUploadProgressDialog,
+        activeTools: IntArray,
     ) {
         val uploadUrl = PrinterUploadUrl.endpoint(host, "/upload")
         if (uploadUrl == null) {
@@ -384,13 +387,12 @@ object SliceUploadController {
                 val remoteName = ElegooCc2Uploader.upload(uploadUrl, accessCode, uploadFile, name) { sent, total ->
                     updateSendProgress(fragment, progress, sent, total)
                 }
+                if (print) Cc2Monitor.offerStart(remoteName, activeTools, uploadFile)
                 // The other upload paths finish on the main thread; keep the same contract here.
                 ViewUtils.postOnMainThread {
                     dismissSendProgress(fragment, progress)
-                    SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(
-                        if (print) SnackbarsLayout.Type.INFO else SnackbarsLayout.Type.DONE,
-                        if (print) R.string.ElegooCc2UploadedStartOnPrinter else R.string.ElegooCc2Uploaded,
-                        remoteName,
+                    if (!print) SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(
+                        SnackbarsLayout.Type.DONE, R.string.ElegooCc2Uploaded, remoteName,
                     ))
                 }
             } catch (error: Exception) {

@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.ai.CadiSwitch
+import ru.ytkab0bp.slicebeam.printer.Cc2Monitor
 
 /** Stable destinations for the model workspace and its adaptive navigation. */
 internal enum class WorkspaceDestination(
@@ -19,12 +20,16 @@ internal enum class WorkspaceDestination(
     SLICE(R.string.MenuSlice, R.drawable.magic_wand_outline_28),
     /** CADslicebuilder: opens Cadi instead of switching the workspace menu. */
     CADI(R.string.MenuCadi, R.drawable.brain_outline_28),
+    /** CADslicebuilder: opens the print window of a connected Centauri Carbon 2. */
+    PRINTER(R.string.MenuPrinter, R.drawable.printer_outline_28),
 
     ;
 
     companion object {
         /** Camera presets stay on the view cube; projection and gesture settings live under App. */
         val visibleNavigationDestinations: List<WorkspaceDestination>
-            get() = values().filterNot { it == CAMERA || (it == CADI && !CadiSwitch.enabled) }
+            get() = values().filterNot {
+                it == CAMERA || (it == CADI && !CadiSwitch.enabled) || (it == PRINTER && !Cc2Monitor.configured)
+            }
     }
 }
