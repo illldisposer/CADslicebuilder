@@ -1,16 +1,16 @@
 {
-  "version": "1.6.17-beta",
+  "version": "1.6.18-beta",
   "bild": "",
   "title": {
-    "de": "Updates kommen wieder von selbst",
-    "en": "Updates show up by themselves again",
-    "ru": "Обновления снова появляются сами",
-    "tr": "Güncellemeler yine kendiliğinden geliyor"
+    "de": "Schrauben erzeugen ohne Hänger",
+    "en": "Creating screws no longer freezes the app",
+    "ru": "Создание винтов без зависаний",
+    "tr": "Vida oluştururken donma yok"
   },
   "text": {
-    "de": "• Das Update-Fenster erscheint jetzt auch, wenn gerade ein Druck läuft\n• Die App sucht bei jedem Öffnen nach einer neuen Version",
-    "en": "• The update window now also appears while a print is running\n• The app looks for a new version every time you open it",
-    "ru": "• Окно обновления теперь появляется и во время печати\n• Приложение ищет новую версию при каждом открытии",
-    "tr": "• Güncelleme penceresi artık baskı sürerken de açılır\n• Uygulama her açılışta yeni sürüm arar"
+    "de": "• Die App hängt beim Erzeugen von Schrauben nicht mehr\n• Schraubengewinde sind jetzt sauber geschlossen, bitte ältere Schrauben neu erzeugen\n• Kleine Schrauben und Muttern laden schneller",
+    "en": "• The app no longer freezes when creating screws\n• Screw threads are now properly closed, please recreate older screws\n• Small screws and nuts load faster",
+    "ru": "• Приложение больше не зависает при создании винтов\n• Резьба винтов теперь правильно замкнута, старые винты лучше создать заново\n• Маленькие винты и гайки загружаются быстрее",
+    "tr": "• Vida oluştururken uygulama artık donmuyor\n• Vida dişleri artık düzgün kapalı, eski vidaları lütfen yeniden oluşturun\n• Küçük vidalar ve somunlar daha hızlı yükleniyor"
   }
 }

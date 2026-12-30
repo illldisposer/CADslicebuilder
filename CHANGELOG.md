@@ -1,5 +1,12 @@
 # Changelog
 
+## CADslicebuilder 1.6.18-beta – 2026-12-30
+
+- **Fix: Die App hängt beim Erzeugen von Schrauben nicht mehr.** Die fertige Datei wurde im Vordergrund Zahl für Zahl geprüft, bei einer M2-Schraube über 5 Sekunden lang, dann bot Android an, die App zu schließen. Die Prüfung läuft jetzt im Hintergrund und liest in großen Blöcken, für alle Maker-Werkzeuge mit dieser Prüfung.
+- **Fix: Schraubengewinde war umgestülpt.** Die Flächen des Gewindes zeigten nach innen, die des Kopfes nach außen. Jetzt ist die Schraube ein sauberer, geschlossener Körper.
+- Schrauben und Muttern bis M6 haben deutlich weniger Dreiecke, ohne sichtbaren Unterschied im Druck.
+- Reicht der Arbeitsspeicher beim Erzeugen einer Schraube nicht, kommt eine Meldung statt eines Absturzes.
+
 ## CADslicebuilder 1.6.17-beta – 2026-12-29
 
 - **Fix: Das Update-Fenster kommt wieder von selbst.** Während eines Drucks bleibt die App im Hintergrund wach, deshalb suchte sie beim erneuten Öffnen nicht mehr nach Updates. Jetzt sucht sie bei jedem Öffnen, und wenn sie nach mehr als 10 Minuten wieder in den Vordergrund kommt.

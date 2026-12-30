@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.fragment.BedFragment
 import ru.ytkab0bp.slicebeam.utils.ViewUtils
+import ru.ytkab0bp.slicebeam.utils.tr
 
 /** Shared accessible shell for Maker forms hosted by the active Compose workspace. */
 @Composable
@@ -47,6 +48,9 @@ internal fun GeneratorWorkspaceDialog(
         },
     )
 }
+
+internal fun outOfMemoryMessage(): String =
+    tr("Zu wenig freier Arbeitsspeicher. Schließe andere Apps und versuche es erneut.")
 
 /** Delivers generator failures through the same workspace-owned dialog route as its form. */
 internal fun showGeneratorFailure(activity: Activity, bed: BedFragment, message: String) {

@@ -734,6 +734,11 @@ internal object Texts {
             "Не удалось загрузить шрифт",
             "Yazı tipi yüklenemedi",
         )
+        into["Zu wenig freier Arbeitsspeicher. Schließe andere Apps und versuche es erneut."] = arrayOf(
+            "Not enough free memory. Close other apps and try again.",
+            "Недостаточно свободной памяти. Закройте другие приложения и попробуйте снова.",
+            "Yeterli boş bellek yok. Diğer uygulamaları kapatıp tekrar deneyin.",
+        )
         into["Schraubenlänge"] = arrayOf(
             "Screw length",
             "Длина винта",

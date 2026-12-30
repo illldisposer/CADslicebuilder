@@ -24,6 +24,9 @@ object FastenerStlWriter {
     // Bound axial tessellation so unusually fine, long threads cannot exhaust the phone heap.
     private const val MAX_AXIAL_STEPS = 900
 
+    /** Facets around the thread; a multiple of 12 keeps the hexagon corners. 48 is within 0.01 mm of round up to M6. */
+    private fun threadSides(diameter: Float): Int = if (diameter <= 6f) 48 else SIDES
+
     /** Writes a hex-head bolt with a true helical triangular external thread. */
     @JvmStatic
     @Throws(IOException::class)
@@ -35,6 +38,7 @@ object FastenerStlWriter {
         requireDimension(headAcrossFlats, diameter * 1.4f, diameter * 3.5f, tr("Schlüsselweite"))
         requireDimension(headHeight, diameter * .45f, diameter * 1.8f, tr("Kopfhöhe"))
         val mesh = Mesh()
+        val sides = threadSides(diameter)
         val minor = diameter - 1.08f * pitch
         if (minor <= 0f) throw IOException(tr("Gewindesteigung passt nicht zum Durchmesser."))
         val steps = axialSteps(length, pitch)
@@ -42,19 +46,19 @@ object FastenerStlWriter {
         // Pack ring vertices into primitive arrays. The previous per-vertex FloatArray
         // representation created tens of thousands of short-lived objects for a standard
         // M12 bolt, causing avoidable GC pressure on phones while keeping identical facets.
-        val rings = Array(steps + 1) { FloatArray(SIDES * 3) }
-        val cosines = DoubleArray(SIDES)
-        val sines = DoubleArray(SIDES)
-        for (a in 0 until SIDES) {
-            val angle = Math.PI * 2 * a / SIDES
+        val rings = Array(steps + 1) { FloatArray(sides * 3) }
+        val cosines = DoubleArray(sides)
+        val sines = DoubleArray(sides)
+        for (a in 0 until sides) {
+            val angle = Math.PI * 2 * a / sides
             cosines[a] = cos(angle)
             sines[a] = sin(angle)
         }
         for (z in 0..steps) {
             val axial = length * z / steps
             val ring = rings[z]
-            for (a in 0 until SIDES) {
-                val angle = Math.PI * 2 * a / SIDES
+            for (a in 0 until sides) {
+                val angle = Math.PI * 2 * a / sides
                 val phase = axial / pitch - angle / (Math.PI * 2)
                 val f = phase - floor(phase)
                 val ridge = if (f < .5) f * 2 else (1 - f) * 2
@@ -66,10 +70,11 @@ object FastenerStlWriter {
                 ring[offset + 2] = z0 + axial
             }
         }
-        for (z in 0 until steps) for (a in 0 until SIDES) {
-            val b = (a + 1) % SIDES
-            mesh.quad(rings[z], a * 3, rings[z + 1], a * 3,
-                rings[z + 1], b * 3, rings[z], b * 3)
+        for (z in 0 until steps) for (a in 0 until sides) {
+            val b = (a + 1) % sides
+            // Counter-clockwise seen from outside, matching the head and the end cap.
+            mesh.quad(rings[z], a * 3, rings[z], b * 3,
+                rings[z + 1], b * 3, rings[z + 1], a * 3)
         }
         val topRing = unpackRing(rings[steps])
         mesh.fan(topRing, floatArrayOf(0f, 0f, z0 + length), true)
@@ -225,18 +230,19 @@ object FastenerStlWriter {
     }
 
     private fun addHexHead(mesh: Mesh, flats: Float, height: Float, shankRing: Array<FloatArray>) {
-        val bottom = Array(SIDES) { FloatArray(3) }
-        val top = Array(SIDES) { FloatArray(3) }
-        for (i in 0 until SIDES) {
-            val angle = Math.PI * 2 * i / SIDES
+        val sides = shankRing.size
+        val bottom = Array(sides) { FloatArray(3) }
+        val top = Array(sides) { FloatArray(3) }
+        for (i in 0 until sides) {
+            val angle = Math.PI * 2 * i / sides
             val sector = angle % (Math.PI / 3) - Math.PI / 6
             val radius = (flats / 2) / cos(sector)
             bottom[i] = point(radius * cos(angle), radius * sin(angle), 0.0)
             top[i] = point(bottom[i][0].toDouble(), bottom[i][1].toDouble(), height.toDouble())
         }
         mesh.fan(bottom, floatArrayOf(0f, 0f, 0f), false)
-        for (i in 0 until SIDES) {
-            val next = (i + 1) % SIDES
+        for (i in 0 until sides) {
+            val next = (i + 1) % sides
             mesh.quad(bottom[i], bottom[next], top[next], top[i])
             // Join the head directly to the first shank ring, with no overlapping closed shells.
             mesh.quad(top[i], top[next], shankRing[next], shankRing[i])
@@ -272,14 +278,15 @@ object FastenerStlWriter {
     @Throws(IOException::class)
     private fun addHexThreadedTube(mesh: Mesh, flats: Float, diameter: Float, pitch: Float,
                                    clearance: Float, height: Float) {
+        val sides = threadSides(diameter)
         val minorRadius = (diameter - 1.08f * pitch) / 2f
         val steps = axialSteps(height, pitch)
-        val cap = Array(SIDES) { FloatArray(3) }
-        val capTop = Array(SIDES) { FloatArray(3) }
-        val innerBottom = Array(SIDES) { FloatArray(3) }
-        val innerTop = Array(SIDES) { FloatArray(3) }
-        for (i in 0 until SIDES) {
-            val angle = Math.PI * 2 * i / SIDES
+        val cap = Array(sides) { FloatArray(3) }
+        val capTop = Array(sides) { FloatArray(3) }
+        val innerBottom = Array(sides) { FloatArray(3) }
+        val innerTop = Array(sides) { FloatArray(3) }
+        for (i in 0 until sides) {
+            val angle = Math.PI * 2 * i / sides
             val sector = (angle + Math.PI / 6) % (Math.PI / 3) - Math.PI / 6
             val radius = (flats / 2) / cos(sector)
             cap[i] = point(radius * cos(angle), radius * sin(angle), 0.0)
@@ -289,23 +296,23 @@ object FastenerStlWriter {
             radial = threadRadius(height, angle, diameter, pitch, minorRadius, clearance)
             innerTop[i] = point(radial * cos(angle), radial * sin(angle), height.toDouble())
         }
-        for (i in 0 until SIDES) {
-            val next = (i + 1) % SIDES
+        for (i in 0 until sides) {
+            val next = (i + 1) % sides
             mesh.quad(cap[i], cap[next], capTop[next], capTop[i])
             mesh.quad(cap[i], innerBottom[i], innerBottom[next], cap[next])
             mesh.quad(capTop[i], capTop[next], innerTop[next], innerTop[i])
         }
-        val rings = Array(steps + 1) { Array(SIDES) { FloatArray(3) } }
+        val rings = Array(steps + 1) { Array(sides) { FloatArray(3) } }
         for (z in 0..steps) {
             val axial = height * z / steps
-            for (a in 0 until SIDES) {
-                val angle = Math.PI * 2 * a / SIDES
+            for (a in 0 until sides) {
+                val angle = Math.PI * 2 * a / sides
                 val radial = threadRadius(axial, angle, diameter, pitch, minorRadius, clearance)
                 rings[z][a] = point(radial * cos(angle), radial * sin(angle), axial.toDouble())
             }
         }
-        for (z in 0 until steps) for (a in 0 until SIDES) {
-            val next = (a + 1) % SIDES
+        for (z in 0 until steps) for (a in 0 until sides) {
+            val next = (a + 1) % sides
             // This is the inside boundary; its normal points into the threaded bore.
             mesh.quad(rings[z][a], rings[z + 1][a], rings[z + 1][next], rings[z][next])
         }
@@ -322,7 +329,9 @@ object FastenerStlWriter {
 
     @Throws(IOException::class)
     private fun axialSteps(length: Float, pitch: Float): Int {
-        val requested = ceil(length / pitch * 12.0)
+        // Fine threads need fewer layers per turn; the nozzle cannot resolve more.
+        val stepsPerTurn = if (pitch <= .5f) 8.0 else 12.0
+        val requested = ceil(length / pitch * stepsPerTurn)
         if (!requested.isFinite() || requested > MAX_AXIAL_STEPS) {
             throw IOException(tr("Das Gewinde wäre für die mobile Erzeugung zu fein. Verkürze das Teil oder wähle eine größere Gewindesteigung."))
         }
@@ -351,7 +360,7 @@ object FastenerStlWriter {
 
     private fun point(x: Double, y: Double, z: Double) = floatArrayOf(x.toFloat(), y.toFloat(), z.toFloat())
 
-    private fun unpackRing(ring: FloatArray): Array<FloatArray> = Array(SIDES) { index ->
+    private fun unpackRing(ring: FloatArray): Array<FloatArray> = Array(ring.size / 3) { index ->
         val offset = index * 3
         floatArrayOf(ring[offset], ring[offset + 1], ring[offset + 2])
     }

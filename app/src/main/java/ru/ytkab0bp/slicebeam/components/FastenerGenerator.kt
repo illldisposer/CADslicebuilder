@@ -118,6 +118,10 @@ object FastenerGenerator {
                 progress.fail()
                 if (output.exists()) output.delete()
                 showGeneratorFailure(activity, bed, error.message ?: error.toString())
+            } catch (_: OutOfMemoryError) {
+                progress.fail()
+                if (output.exists()) output.delete()
+                showGeneratorFailure(activity, bed, outOfMemoryMessage())
             }
         }
     }
@@ -140,6 +144,10 @@ object FastenerGenerator {
                 progress.fail()
                 if (output.exists()) output.delete()
                 showGeneratorFailure(activity, bed, error.message ?: error.toString())
+            } catch (_: OutOfMemoryError) {
+                progress.fail()
+                if (output.exists()) output.delete()
+                showGeneratorFailure(activity, bed, outOfMemoryMessage())
             }
         }
     }

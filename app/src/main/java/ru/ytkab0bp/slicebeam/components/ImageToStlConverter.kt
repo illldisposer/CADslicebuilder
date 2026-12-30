@@ -27,7 +27,6 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.io.RandomAccessFile
 import java.lang.ref.WeakReference
 import java.nio.charset.StandardCharsets
 import java.util.ArrayDeque
@@ -39,6 +38,7 @@ import ru.ytkab0bp.slicebeam.launchAppActivityResult
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.components.BeamAlertDialogBuilder
 import ru.ytkab0bp.slicebeam.fragment.BedFragment
+import ru.ytkab0bp.slicebeam.utils.GeneratedStlCheck
 import ru.ytkab0bp.slicebeam.utils.IOUtils
 import ru.ytkab0bp.slicebeam.utils.ConverterStorage
 import ru.ytkab0bp.slicebeam.utils.LithophaneStlWriter
@@ -1000,15 +1000,30 @@ reliefLabel.setText(if (mode == 2 || mode == 3 || mode == 4 || mode == 5) R.stri
 }
 @JvmStatic
 fun saveGeneratedStl(activity:Activity, output:File, bed:BedFragment) {
-try
-{
-validateGeneratedOutput(output, "stl")
-showGeneratedOutput(activity, output, "stl", bed)
+checkThenShow(activity, output, "stl", bed) { validateGeneratedOutput(output, "stl") }
 }
-catch (error:Exception) {
-if (output.exists()) output.delete()
-showError(activity, error)
-}
+/** Checks the file in the background; on the main thread a dense model triggered Android's "not responding" dialog. */
+private fun checkThenShow(activity:Activity, output:File, extension:String, bed:BedFragment, check:() -> Unit) {
+    IOUtils.IO_POOL.execute {
+        try {
+            check()
+            ViewUtils.postOnMainThread {
+                if (activity.isFinishing || activity.isDestroyed) return@postOnMainThread
+                try {
+                    showGeneratedOutput(activity, output, extension, bed)
+                } catch (error:Exception) {
+                    output.delete()
+                    showError(activity, error)
+                }
+            }
+        } catch (error:Exception) {
+            output.delete()
+            showError(activity, error)
+        } catch (_:OutOfMemoryError) {
+            output.delete()
+            showError(activity, IOException(outOfMemoryMessage()))
+        }
+    }
 }
 private fun showGeneratedPair(activity:Activity, model:File, accessory:File, bed:BedFragment) {
 if (bed.canShowWorkspaceComposeDialog()) {
@@ -1098,8 +1113,7 @@ handler.postDelayed({ requestSave(activity, model, "stl", bed) }, 1200L)
 /** Shares the generated-file save/load flow with native generators that produce other formats. */
  @JvmStatic
  fun saveGeneratedFile(activity:Activity, output:File, extension:String, bed:BedFragment) {
-try
-{
+checkThenShow(activity, output, extension, bed) {
 if ("3mf".equals(extension))
 {
 java.util.zip.ZipFile(output).use({ zip-> if (zip.getEntry("[Content_Types].xml") == null || zip.getEntry("3D/3dmodel.model") == null)
@@ -1114,11 +1128,6 @@ else if (output == null || !output.isFile() || output.length() == 0L)
 {
 throw IOException(tr("Die erzeugte Datei ist leer oder fehlt."))
 }
-showGeneratedOutput(activity, output, extension, bed)
-}
-catch (error:Exception) {
-if (output != null && output.exists()) output.delete()
-showError(activity, error)
 }
 }
 internal fun showGeneratedOutput(activity:Activity, output:File, extension:String, bed:BedFragment) {
@@ -1214,39 +1223,7 @@ if (file == null || !file.isFile() || file.length() < 16)
     throw IOException(tr("Die erzeugte Datei ist leer oder unvollständig."))
 if ("stl".equals(extension))
 {
-RandomAccessFile(file, "r").use({ input->
-if (input.length() < 84) throw IOException(tr("Die STL-Datei enthält keine gültigen Dreiecke."))
-input.seek(80)
-val facets = Integer.reverseBytes(input.readInt()).toLong() and 0xffffffffL
-if (facets < 4 || facets > (input.length() - 84) / 50 || 84L + facets * 50L != input.length())
-    throw IOException(tr("Die STL-Datei ist beschädigt oder enthält kein vollständiges Modell."))
-var minX = Float.POSITIVE_INFINITY
-var minY = Float.POSITIVE_INFINITY
-var minZ = Float.POSITIVE_INFINITY
-var maxX = Float.NEGATIVE_INFINITY
-var maxY = Float.NEGATIVE_INFINITY
-var maxZ = Float.NEGATIVE_INFINITY
-for (i in 0 until facets)
-{
-input.skipBytes(12)
-for (v in 0..2)
-{
-val x = readLittleFloat(input)
-val y = readLittleFloat(input)
-val z = readLittleFloat(input)
-if (!java.lang.Float.isFinite(x) || !java.lang.Float.isFinite(y) || !java.lang.Float.isFinite(z))
-    throw IOException(tr("Die STL-Geometrie enthält ungültige Koordinaten."))
-minX = Math.min(minX, x)
-maxX = Math.max(maxX, x)
-minY = Math.min(minY, y)
-maxY = Math.max(maxY, y)
-minZ = Math.min(minZ, z)
-maxZ = Math.max(maxZ, z)
-}
-input.skipBytes(2)
-}
-if (maxX - minX < 0.1f || maxY - minY < 0.1f || maxZ - minZ < 0.1f)
-throw IOException(tr("Das Modell hat keine sinnvollen Abmessungen.")) })
+GeneratedStlCheck.validate(file)
 }
 else if ("svg".equals(extension))
 {
@@ -1276,10 +1253,6 @@ BitmapFactory.decodeFile(file.getAbsolutePath(), bounds)
 if (bounds.outWidth < 2 || bounds.outHeight < 2)
     throw IOException(tr("Die erzeugte Bilddatei ist ungültig oder leer."))
 }
-}
-@Throws(IOException::class)
-private fun readLittleFloat(input:RandomAccessFile):Float {
-return java.lang.Float.intBitsToFloat(Integer.reverseBytes(input.readInt()))
 }
 internal fun requestSave(activity:Activity, output:File, extension:String, bed:BedFragment) {
 pendingOutput = output
