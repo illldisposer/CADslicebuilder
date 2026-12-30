@@ -1798,6 +1798,15 @@
     <string name="FilesNoUsb">Yazıcıda USB bellek bulunamadı.</string>
     <string name="UpdateNewsHeading">Yenilikler</string>
     <string name="UpdatePicture">Güncelleme görseli</string>
+    <string name="UpdateNoticeTitle">CADslicebuilder %1$s çıktı</string>
+    <string name="UpdateNoticeTap">Yenilikleri görmek için dokunun.</string>
+    <string name="UpdateNoticeChannel">Yeni sürümler</string>
+    <string name="UpdateNoticeSwitch">Yeni sürümleri bildir</string>
+    <string name="UpdateNoticeDescription">Uygulama kapalıyken bile günde yaklaşık iki kez denetler.</string>
+    <string name="UpdateNoticeAskTitle">Yeni sürümler bildirilsin mi?</string>
+    <string name="UpdateNoticeAskMessage">CADslicebuilder yeni bir sürüm çıktığında size bildirim gönderebilir. Reklam yok. Bunu istediğiniz zaman değiştirebilirsiniz: Uygulama → Arayüz.</string>
+    <string name="UpdateNoticeAskYes">Evet</string>
+    <string name="UpdateNoticeAskNo">Hayır, teşekkürler</string>
     <string name="FilesLayers">katman</string>
     <string name="AppName">CADslicebuilder</string>
     <string name="NavigationPreviewCompact">3D</string>

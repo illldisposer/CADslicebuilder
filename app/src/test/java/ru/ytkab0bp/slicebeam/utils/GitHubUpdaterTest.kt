@@ -33,6 +33,14 @@ class GitHubUpdaterTest {
     }
 
     @Test
+    fun announcesEachNewerVersionOnce() {
+        org.junit.Assert.assertTrue(UpdateNotice.isNews("1.6.20-beta", "1.6.19-beta", null))
+        org.junit.Assert.assertTrue(UpdateNotice.isNews("1.6.21-beta", "1.6.19-beta", "1.6.20-beta"))
+        org.junit.Assert.assertFalse(UpdateNotice.isNews("1.6.20-beta", "1.6.19-beta", "1.6.20-beta"))
+        org.junit.Assert.assertFalse(UpdateNotice.isNews("1.6.19-beta", "1.6.19-beta", null))
+    }
+
+    @Test
     fun checksAgainWhileThePrintKeepsTheAppAlive() {
         val minute = 60_000L
         org.junit.Assert.assertTrue(GitHubUpdater.isDue(null, 0, false))

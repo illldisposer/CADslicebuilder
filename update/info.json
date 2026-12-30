@@ -1,16 +1,16 @@
 {
-  "version": "1.6.18-beta",
+  "version": "1.6.19-beta",
   "bild": "",
   "title": {
-    "de": "Schrauben erzeugen ohne Hänger",
-    "en": "Creating screws no longer freezes the app",
-    "ru": "Создание винтов без зависаний",
-    "tr": "Vida oluştururken donma yok"
+    "de": "Meldung, wenn es etwas Neues gibt",
+    "en": "A message when there is something new",
+    "ru": "Уведомление о новых версиях",
+    "tr": "Yenilik olduğunda bildirim"
   },
   "text": {
-    "de": "• Die App hängt beim Erzeugen von Schrauben nicht mehr\n• Schraubengewinde sind jetzt sauber geschlossen, bitte ältere Schrauben neu erzeugen\n• Kleine Schrauben und Muttern laden schneller",
-    "en": "• The app no longer freezes when creating screws\n• Screw threads are now properly closed, please recreate older screws\n• Small screws and nuts load faster",
-    "ru": "• Приложение больше не зависает при создании винтов\n• Резьба винтов теперь правильно замкнута, старые винты лучше создать заново\n• Маленькие винты и гайки загружаются быстрее",
-    "tr": "• Vida oluştururken uygulama artık donmuyor\n• Vida dişleri artık düzgün kapalı, eski vidaları lütfen yeniden oluşturun\n• Küçük vidalar ve somunlar daha hızlı yükleniyor"
+    "de": "• Dein Handy meldet sich, wenn eine neue Version da ist, auch bei geschlossener App\n• Die App fragt dich beim ersten Start danach (ab Android 13)\n• Ein- und ausschalten unter App → Benutzeroberfläche",
+    "en": "• Your phone tells you when a new version is out, even when the app is closed\n• The app asks you about it on the first start (Android 13 and later)\n• Turn it on or off in the interface section of the app settings",
+    "ru": "• Телефон сообщит о новой версии, даже если приложение закрыто\n• Приложение спросит об этом при первом запуске (Android 13 и новее)\n• Включить или выключить можно в настройках приложения, в разделе интерфейса",
+    "tr": "• Yeni sürüm çıktığında, uygulama kapalı olsa bile telefonunuz haber verir\n• Uygulama ilk açılışta size sorar (Android 13 ve üzeri)\n• Uygulama ayarlarının arayüz bölümünden açıp kapatabilirsiniz"
   }
 }

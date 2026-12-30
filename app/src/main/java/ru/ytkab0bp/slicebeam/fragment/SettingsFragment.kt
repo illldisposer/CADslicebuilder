@@ -78,6 +78,7 @@ import ru.ytkab0bp.slicebeam.ui.settings.SettingsMenuLayoutPolicy
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceMessageDialog
 import ru.ytkab0bp.slicebeam.utils.ConverterStorage
 import ru.ytkab0bp.slicebeam.utils.Prefs
+import ru.ytkab0bp.slicebeam.utils.UpdateNotice
 
 /** App settings rendered in Compose, separate from the profile editing screens. */
 class SettingsFragment : Fragment() {
@@ -145,6 +146,10 @@ class SettingsFragment : Fragment() {
                             onReset = ::confirmReset,
                             cadiState = ctx.getString(if (CadiSwitch.enabled) R.string.SettingsCadiOn else R.string.SettingsCadiOff),
                             onCadi = { CadiSwitch.set(!CadiSwitch.enabled) },
+                            updateNoticeState = ctx.getString(if (UpdateNotice.isActive(ctx)) R.string.SettingsCadiOn else R.string.SettingsCadiOff),
+                            onUpdateNotice = {
+                                (getContext() as? Activity)?.let { UpdateNotice.change(it, !UpdateNotice.isActive(it)) }
+                            },
                         )
                         activeChoiceDialog?.let { dialog ->
                             SettingsChoiceDialog(dialog) { activeChoiceDialog = null }
@@ -510,6 +515,8 @@ internal fun SettingsContent(
     onReset: () -> Unit,
     cadiState: String = "",
     onCadi: () -> Unit = {},
+    updateNoticeState: String = "",
+    onUpdateNotice: () -> Unit = {},
 ) {
     val configuration = LocalConfiguration.current
     val compactLayout = SettingsMenuLayoutPolicy.usesCompactLayout(
@@ -620,6 +627,13 @@ internal fun SettingsContent(
                         R.string.SettingsLanguage,
                         value = language,
                         onClick = onLanguage,
+                        compactLayout = compactLayout,
+                    )
+                    SettingsRow(
+                        R.string.UpdateNoticeSwitch,
+                        description = stringResource(R.string.UpdateNoticeDescription),
+                        value = updateNoticeState,
+                        onClick = onUpdateNotice,
                         compactLayout = compactLayout,
                     )
                     SettingsRow(

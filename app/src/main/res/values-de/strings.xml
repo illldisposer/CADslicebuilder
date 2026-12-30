@@ -1838,6 +1838,15 @@
     <string name="FilesNoUsb">Kein USB-Stick am Drucker gefunden.</string>
     <string name="UpdateNewsHeading">Was ist neu</string>
     <string name="UpdatePicture">Bild zum Update</string>
+    <string name="UpdateNoticeTitle">CADslicebuilder %1$s ist da</string>
+    <string name="UpdateNoticeTap">Antippen und sehen, was neu ist.</string>
+    <string name="UpdateNoticeChannel">Neue Versionen</string>
+    <string name="UpdateNoticeSwitch">Meldung bei neuen Versionen</string>
+    <string name="UpdateNoticeDescription">Sucht etwa zweimal am Tag, auch wenn die App geschlossen ist.</string>
+    <string name="UpdateNoticeAskTitle">Bei neuen Versionen Bescheid geben?</string>
+    <string name="UpdateNoticeAskMessage">CADslicebuilder kann dir eine Meldung schicken, wenn eine neue Version da ist. Keine Werbung. Ändern kannst du das jederzeit unter App → Benutzeroberfläche.</string>
+    <string name="UpdateNoticeAskYes">Ja, gern</string>
+    <string name="UpdateNoticeAskNo">Nein, danke</string>
     <string name="FilesLayers">Schichten</string>
     <string name="EmbossInvalidParameters">Gib einen Text (höchstens 256 Zeichen), eine positive Schriftgröße und eine positive Tiefe ein.</string>
     <string name="PrinterCameraMissing">Der Drucker meldet: keine Kamera erkannt.</string>

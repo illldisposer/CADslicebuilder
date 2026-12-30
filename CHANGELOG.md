@@ -1,5 +1,10 @@
 # Changelog
 
+## CADslicebuilder 1.6.19-beta – 2026-12-30
+
+- **Neu: Meldung aufs Handy, wenn eine neue Version da ist.** Die App sucht etwa zweimal am Tag bei GitHub, auch wenn sie geschlossen ist, ohne Push-Dienst und ohne eigenen Server. Jede Version wird nur einmal gemeldet, Antippen öffnet das Update-Fenster. Ab Android 13 fragt die App einmal um Erlaubnis. Schalter: App → Benutzeroberfläche → Meldung bei neuen Versionen. Stromsparfunktionen mancher Handys können die Meldung verzögern.
+- Beendet Android die App im Hintergrund, um Speicher freizumachen, zeigt sie beim nächsten Start keinen Absturzbericht mehr.
+
 ## CADslicebuilder 1.6.18-beta – 2026-12-30
 
 - **Fix: Die App hängt beim Erzeugen von Schrauben nicht mehr.** Die fertige Datei wurde im Vordergrund Zahl für Zahl geprüft, bei einer M2-Schraube über 5 Sekunden lang, dann bot Android an, die App zu schließen. Die Prüfung läuft jetzt im Hintergrund und liest in großen Blöcken, für alle Maker-Werkzeuge mit dieser Prüfung.

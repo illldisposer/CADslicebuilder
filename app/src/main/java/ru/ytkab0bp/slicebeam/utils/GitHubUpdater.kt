@@ -129,20 +129,15 @@ object GitHubUpdater {
         }
         Thread({
             try {
-                val connection = open(LATEST_RELEASE)
-                val json = try {
-                    connection.inputStream.bufferedReader().use { it.readText() }
-                } finally {
-                    connection.disconnect()
-                }
+                val found = fetchLatest()
                 lastCheckFailed = false
-                val found = parseRelease(json)
                 if (found == null || compareVersions(found.version, BuildConfig.VERSION_NAME) <= 0) {
                     forgetDownload(context)
                     post(status, context.getString(R.string.UpdateNone, BuildConfig.VERSION_NAME))
                     return@Thread
                 }
                 post(status, context.getString(R.string.UpdateFound, found.version))
+                UpdateNotice.seen(context, found.version)
                 if (buildInProgress.get()) return@Thread
                 loadNews(found)
                 if (builtVersion(context) == found.version && isOurApk(context, found.version)) {
@@ -173,6 +168,19 @@ object GitHubUpdater {
             }
         }, "cad-update-check").start()
     }
+
+    /** Blocking; also used by the background check. */
+    internal fun fetchLatest(): Release? {
+        val connection = open(LATEST_RELEASE)
+        return parseRelease(try {
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
+        })
+    }
+
+    internal fun fetchNews(release: Release): UpdateNews? =
+        release.infoUrl?.let { UpdateNews.parse(String(small(it, MAX_INFO_BYTES), Charsets.UTF_8), release.version) }
 
     /** A quiet check never replaces a window that is already open. */
     private fun show(next: State, version: String, quiet: Boolean) {
@@ -210,7 +218,7 @@ object GitHubUpdater {
     private fun loadNews(release: Release) {
         if (news?.version == release.version) return
         val loaded = try {
-            release.infoUrl?.let { UpdateNews.parse(String(small(it, MAX_INFO_BYTES), Charsets.UTF_8), release.version) }
+            fetchNews(release)
         } catch (e: Exception) {
             Log.w(TAG, "No release text", e)
             null

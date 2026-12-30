@@ -153,6 +153,10 @@ private fun recordNativeExitReason() {
         val info = am.getHistoricalProcessExitReasons(packageName, 0, 1).firstOrNull() ?: return
         if (info.timestamp <= prefs.getLong("last_exit_seen", 0L)) return
         prefs.edit().putLong("last_exit_seen", info.timestamp).apply()
+        // Android clears processes nobody is looking at all the time, for example after the background update check.
+        if (info.reason == android.app.ApplicationExitInfo.REASON_LOW_MEMORY &&
+            info.importance > android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+        ) return
         val reason = when (info.reason) {
             android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> tr("Absturz der Slicer-Engine (nativ)")
             android.app.ApplicationExitInfo.REASON_LOW_MEMORY -> "Vom System beendet: zu wenig Arbeitsspeicher"
@@ -244,6 +248,7 @@ val composeDialogHost = ComposeView(this).apply {
             ru.ytkab0bp.slicebeam.ui.BeamComposeTheme {
                 ru.ytkab0bp.slicebeam.ui.components.PrinterOverlay()
                 ru.ytkab0bp.slicebeam.ui.components.UpdateDialog()
+                ru.ytkab0bp.slicebeam.ui.components.UpdateNoticeQuestion(this@MainActivity)
             }
         }
     }
@@ -291,6 +296,8 @@ changeLogDialog = ChangeLogDialog(this)
 }
 protected override fun onNewIntent(@NonNull intent:Intent) {
 super.onNewIntent(intent)
+if (intent.getBooleanExtra(ru.ytkab0bp.slicebeam.utils.UpdateNotice.EXTRA_OPEN, false))
+    ru.ytkab0bp.slicebeam.utils.GitHubUpdater.checkQuietly(applicationContext, opened = true)
 handleExternalModelOpen(intent)
 setIntent(null)
 }
@@ -2312,6 +2319,7 @@ delegate?.onResume()
 ru.ytkab0bp.slicebeam.ai.CadiLauncher.onResume(this)
 ru.ytkab0bp.slicebeam.printer.Cc2Monitor.onResume()
 ru.ytkab0bp.slicebeam.utils.GitHubUpdater.checkQuietly(applicationContext, opened = false)
+ru.ytkab0bp.slicebeam.utils.UpdateNotice.onResume(this)
 if (SliceBeam.CONFIG != null && ru.ytkab0bp.slicebeam.utils.ConverterStorage.markAndShouldPromptFirstLaunch())
 {
 try

@@ -13,6 +13,7 @@ Modelle bearbeiten, mit der nativen **OrcaSlicer-Engine** direkt auf dem Gerät 
 - Oberfläche in Deutsch, Englisch, Russisch und Türkisch
 - Druckfenster für den Centauri Carbon 2: Druckstart, Livebild, Temperaturen, Pause
 - Datei-Explorer für Drucker (Centauri Carbon 2) und Handy
+- Meldung aufs Handy, wenn eine neue Version da ist (abschaltbar)
 - Extra: **Cadi**, die KI in der App (standardmäßig aus, einschalten unter App → Benutzeroberfläche): ändert Modelle nach Beschreibung, färbt Schichten und Seiten, erkennt das Teil, baut eigene Modelle (auf Wunsch mit der Blender-App, [Add-on](https://raw.githubusercontent.com/illldisposer/CADslicebuilder/native/blender/cadi_blender.py)), recherchiert Maße
 
 **Installation**

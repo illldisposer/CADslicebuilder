@@ -1736,6 +1736,15 @@
     <string name="FilesNoUsb">No USB stick found on the printer.</string>
     <string name="UpdateNewsHeading">What is new</string>
     <string name="UpdatePicture">Picture for this update</string>
+    <string name="UpdateNoticeTitle">CADslicebuilder %1$s is here</string>
+    <string name="UpdateNoticeTap">Tap to see what is new.</string>
+    <string name="UpdateNoticeChannel">New versions</string>
+    <string name="UpdateNoticeSwitch">Message for new versions</string>
+    <string name="UpdateNoticeDescription">Checks about twice a day, even when the app is closed.</string>
+    <string name="UpdateNoticeAskTitle">Hear about new versions?</string>
+    <string name="UpdateNoticeAskMessage">CADslicebuilder can send you a message when a new version is out. No advertising. You can change this any time under App → Interface.</string>
+    <string name="UpdateNoticeAskYes">Yes, please</string>
+    <string name="UpdateNoticeAskNo">No, thanks</string>
     <string name="FilesLayers">layers</string>
     <string name="PrinterCameraMissing">The printer reports: no camera detected.</string>
     <string name="PrinterCameraRefused">The camera service in the printer is not running. This is a known bug in the printer firmware. Turn the printer off and on again after the print.</string>

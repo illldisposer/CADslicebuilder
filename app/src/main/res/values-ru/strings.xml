@@ -1817,6 +1817,15 @@
     <string name="FilesNoUsb">USB-накопитель в принтере не найден.</string>
     <string name="UpdateNewsHeading">Что нового</string>
     <string name="UpdatePicture">Картинка к обновлению</string>
+    <string name="UpdateNoticeTitle">Вышла версия CADslicebuilder %1$s</string>
+    <string name="UpdateNoticeTap">Нажмите, чтобы узнать, что нового.</string>
+    <string name="UpdateNoticeChannel">Новые версии</string>
+    <string name="UpdateNoticeSwitch">Уведомлять о новых версиях</string>
+    <string name="UpdateNoticeDescription">Проверка примерно дважды в день, даже если приложение закрыто.</string>
+    <string name="UpdateNoticeAskTitle">Сообщать о новых версиях?</string>
+    <string name="UpdateNoticeAskMessage">CADslicebuilder может прислать уведомление, когда выйдет новая версия. Без рекламы. Это можно изменить в любое время: Приложение → Интерфейс.</string>
+    <string name="UpdateNoticeAskYes">Да</string>
+    <string name="UpdateNoticeAskNo">Нет, спасибо</string>
     <string name="FilesLayers">сл.</string>
     <string name="AppName">CADslicebuilder</string>
     <string name="NavigationPreviewCompact">3D</string>

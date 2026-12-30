@@ -1,5 +1,6 @@
 package ru.ytkab0bp.slicebeam.ui.components
 
+import android.app.Activity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,7 @@ import ru.ytkab0bp.slicebeam.utils.AppLanguage
 import ru.ytkab0bp.slicebeam.utils.GitHubUpdater
 import ru.ytkab0bp.slicebeam.utils.GitHubUpdater.State
 import ru.ytkab0bp.slicebeam.utils.UpdateNews
+import ru.ytkab0bp.slicebeam.utils.UpdateNotice
 
 /** „New version available“ with download, progress and install in one window. */
 @Composable
@@ -65,6 +67,27 @@ internal fun UpdateDialog() {
             dismiss = stringResource(android.R.string.ok),
         )
     }
+}
+
+/** Asks once whether new versions may be announced; Android's own question follows after a yes. */
+@Composable
+internal fun UpdateNoticeQuestion(activity: Activity) {
+    if (GitHubUpdater.state != State.Hidden || !UpdateNotice.shouldAsk(activity)) return
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text(stringResource(R.string.UpdateNoticeAskTitle)) },
+        text = { Text(stringResource(R.string.UpdateNoticeAskMessage)) },
+        confirmButton = {
+            TextButton(onClick = { UpdateNotice.answer(activity, true) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.UpdateNoticeAskYes))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { UpdateNotice.answer(activity, false) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.UpdateNoticeAskNo))
+            }
+        },
+    )
 }
 
 @Composable
