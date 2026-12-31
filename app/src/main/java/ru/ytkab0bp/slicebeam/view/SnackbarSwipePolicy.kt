@@ -8,21 +8,23 @@ internal data class SnackbarSwipeRelease(val targetX: Float, val dismiss: Boolea
 internal object SnackbarSwipePolicy {
     const val DISMISS_FLING_THRESHOLD_PX_PER_SECOND = 1500f
 
+    /** A slow swipe counts as well once the card has left this share of its width. */
+    const val DISMISS_DISTANCE_FRACTION = 0.3f
+
     fun release(
-        lifetimeMs: Int,
+        dismissible: Boolean,
+        offsetX: Float,
         velocityX: Float,
         viewWidth: Int,
         marginPx: Int,
     ): SnackbarSwipeRelease {
-        val dismiss = lifetimeMs > 0 &&
-            velocityX.isFinite() &&
-            abs(velocityX) >= DISMISS_FLING_THRESHOLD_PX_PER_SECOND &&
-            viewWidth > 0
+        val flung = velocityX.isFinite() && abs(velocityX) >= DISMISS_FLING_THRESHOLD_PX_PER_SECOND
+        val dismiss = dismissible && viewWidth > 0 && (flung || abs(offsetX) >= viewWidth * DISMISS_DISTANCE_FRACTION)
         if (!dismiss) return SnackbarSwipeRelease(targetX = 0f, dismiss = false)
 
         val distance = (viewWidth + marginPx.coerceAtLeast(0)).toFloat()
         return SnackbarSwipeRelease(
-            targetX = if (velocityX > 0f) distance else -distance,
+            targetX = if ((if (flung) velocityX else offsetX) > 0f) distance else -distance,
             dismiss = true,
         )
     }

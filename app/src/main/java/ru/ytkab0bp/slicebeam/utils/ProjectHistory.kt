@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import ru.ytkab0bp.slicebeam.SliceBeam
-import ru.ytkab0bp.slicebeam.events.NeedSnackbarEvent
 import ru.ytkab0bp.slicebeam.fragment.BedFragment
 import java.io.File
 import java.text.SimpleDateFormat
@@ -45,7 +44,6 @@ object ProjectHistory {
     @JvmStatic fun hold() { holds.incrementAndGet() }
     @JvmStatic fun release() { if (holds.decrementAndGet() < 0) holds.set(0) }
     private fun busy() = holds.get() > 0
-    private var offeredOnStart = false
 
     fun dir(context: Context): File = File(context.filesDir, "projects").apply { mkdirs() }
 
@@ -88,25 +86,6 @@ object ProjectHistory {
                 if (!temp.renameTo(target)) temp.delete()
                 list(context).drop(KEEP).forEach { it.delete() }
             }.onFailure { android.util.Log.w("ProjectHistory", "Autosave failed", it) }
-        }
-    }
-
-    /** Once per app start: offer to reopen the last project when the plate is empty. */
-    fun offerLastOnStart(bed: BedFragment) {
-        if (offeredOnStart) return
-        offeredOnStart = true
-        val context = bed.getContext() ?: return
-        val last = list(context).firstOrNull() ?: return
-        val glView = bed.glView ?: return
-        glView.queueEvent {
-            val empty = (glView.renderer.model?.objectsCount ?: 0) == 0
-            if (!empty) return@queueEvent
-            ViewUtils.postOnMainThread {
-                val event = NeedSnackbarEvent(tr("Letztes Projekt: ") + displayName(last))
-                event.buttonTitle = tr("Öffnen")
-                event.buttonClick = android.view.View.OnClickListener { bed.loadModel(last, true) }
-                SliceBeam.EVENT_BUS.fireEvent(event)
-            }
         }
     }
 

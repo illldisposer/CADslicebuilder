@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ru.ytkab0bp.slicebeam.config.ProfileNameValidator
 import ru.ytkab0bp.slicebeam.R
+import ru.ytkab0bp.slicebeam.utils.tr
 
 /** Adaptive Compose controls and dialogs for applying or discarding profile edits. */
 @Composable
@@ -43,6 +44,7 @@ fun ComposeProfileSettingsFooter(
     currentTitle: () -> String,
     pendingSummary: () -> String,
     onApply: (String) -> Unit,
+    onSaveAs: (String) -> Unit,
     onReset: () -> Unit,
 ) {
     var showSaveDialog by rememberSaveable { mutableStateOf(false) }
@@ -97,6 +99,10 @@ fun ComposeProfileSettingsFooter(
                 showSaveDialog = false
                 onApply(name)
             },
+            onSaveAs = { name ->
+                showSaveDialog = false
+                onSaveAs(name)
+            },
         )
     }
     if (showResetDialog) {
@@ -125,6 +131,7 @@ private fun ProfileSaveDialog(
     changeSummary: String,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
+    onSaveAs: (String) -> Unit,
 ) {
     var title by rememberSaveable(initialTitle) { mutableStateOf(initialTitle) }
     val isValid = ProfileNameValidator.isValid(title)
@@ -160,11 +167,15 @@ private fun ProfileSaveDialog(
                         { Text(stringResource(R.string.SettingsProfileNameInvalid)) }
                     },
                 )
+                // Another name can mean two things, so both are offered instead of guessing.
+                if (title.trim() != initialTitle) TextButton(enabled = isValid, onClick = { onSaveAs(title) }) {
+                    Text(tr("Als neues Profil speichern"))
+                }
             }
         },
         confirmButton = {
             TextButton(enabled = isValid, onClick = { onSave(title) }) {
-                Text(stringResource(android.R.string.ok))
+                Text(if (title.trim() != initialTitle) tr("Umbenennen und speichern") else stringResource(R.string.SettingsSave))
             }
         },
         dismissButton = {

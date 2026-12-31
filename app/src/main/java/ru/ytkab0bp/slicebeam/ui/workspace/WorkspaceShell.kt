@@ -1,5 +1,17 @@
 package ru.ytkab0bp.slicebeam.ui.workspace
 
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import ru.ytkab0bp.slicebeam.utils.Prefs
+import ru.ytkab0bp.slicebeam.utils.tr
 import android.view.View
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -67,7 +79,6 @@ internal fun WorkspaceShell(
     onMenuTransitionSettled: () -> Unit,
     projectSettingsContent: @Composable () -> Unit,
     profileStatusContent: @Composable () -> Unit,
-    filamentButtonContent: @Composable () -> Unit,
     platePickerContent: @Composable () -> Unit,
     viewCubeContent: @Composable () -> Unit,
     printerWebButtonContent: @Composable () -> Unit,
@@ -89,6 +100,17 @@ internal fun WorkspaceShell(
         LocalBeamLayoutFontScale.current,
         navigationItemCount,
     )
+    var barOpen by remember { mutableStateOf(Prefs.isWorkspaceBarOpen()) }
+    fun showBar(open: Boolean) {
+        barOpen = open
+        Prefs.setWorkspaceBarOpen(open)
+    }
+    // After slicing or loading the app itself changes the menu; its buttons must not stay hidden then.
+    var lastMenuSlot by remember { mutableIntStateOf(activeMenuSlot) }
+    LaunchedEffect(activeMenuSlot) {
+        if (lastMenuSlot != activeMenuSlot) showBar(true)
+        lastMenuSlot = activeMenuSlot
+    }
     val background = MaterialTheme.colorScheme.background
     val compactLabels = AdaptiveNavigationPolicy.usesCompactWorkspaceLabels(
         LocalConfiguration.current.screenWidthDp,
@@ -144,13 +166,6 @@ internal fun WorkspaceShell(
                 modifier = Modifier.weight(headerActionWeight).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(OrkanUiTokens.compactGap),
             ) {
-                // Active tools own their relevant controls and may render their own
-                // filament selector (color paint does). Suppress the global shortcut
-                // for docked and modal hosts, so both presentations cannot expose two
-                // competing filament rows during tool activation or dismissal.
-                if (modePanelContent == null) {
-                    WorkspaceActionControl(filamentButtonContent)
-                }
                 WorkspaceActionControl(platePickerContent, allowVerticalGrowth = true)
                 WorkspaceActionControl(viewCubeContent)
                 WorkspaceActionControl(printerWebButtonContent)
@@ -177,7 +192,7 @@ internal fun WorkspaceShell(
                         // Once a GL-bound mode owns the interaction, keep the workspace
                         // action grid out of the canvas hit area. It returns with the mode
                         // panel when the tool closes.
-                        if (toolPanelExpanded && modePanelContent == null) {
+                        if (barOpen && toolPanelExpanded && modePanelContent == null) {
                             val overlayHeightDp = WorkspaceShellLayoutPolicy.portraitMenuOverlayHeightDp(
                                 viewportHeightDp = availableHeightDp,
                                 preferredHeightDp = toolPanelHeightDp,
@@ -205,7 +220,8 @@ internal fun WorkspaceShell(
                     }
                 }
             }
-            AdaptiveWorkspaceNavigation(
+            WorkspaceBarHandle(barOpen) { showBar(!barOpen) }
+            if (barOpen) AdaptiveWorkspaceNavigation(
                 modifier = Modifier.fillMaxWidth().height(navigationHeightDp.dp).testTag("workspace-navigation"),
                 items = navigationItems,
                 selectedSlot = selectedNavigationSlot,
@@ -306,12 +322,33 @@ internal fun WorkspaceShell(
       WorkspaceSnackbarHost(
           controller = snackbarController,
           portrait = portrait,
-          toolPanelExpanded = toolPanelExpanded,
+          toolPanelExpanded = barOpen && toolPanelExpanded,
           toolPanelHeightDp = toolPanelHeightDp,
-          navigationHeightDp = navigationHeightDp,
+          navigationHeightDp = WORKSPACE_BAR_HANDLE_DP + if (barOpen) navigationHeightDp else 0,
           startInsetDp = if (portrait) 8 else
               AdaptiveNavigationPolicy.navigationRailWidthDp(LocalBeamLayoutFontScale.current) + menuWidthDp + 8,
       )
+    }
+}
+
+private const val WORKSPACE_BAR_HANDLE_DP = 24
+
+/** Folds the menu bar away, so the model gets the whole screen. */
+@Composable
+private fun WorkspaceBarHandle(open: Boolean, onToggle: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().height(WORKSPACE_BAR_HANDLE_DP.dp)
+            .background(MaterialTheme.colorScheme.surface)
+            .clickable(role = Role.Button, onClick = onToggle)
+            .testTag("workspace-bar-handle"),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(ru.ytkab0bp.slicebeam.R.drawable.dropdown_24),
+            contentDescription = if (open) tr("Menüleiste einklappen") else tr("Menüleiste ausklappen"),
+            modifier = Modifier.size(24.dp).rotate(if (open) 0f else 180f),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -185,7 +185,7 @@ open class SliceBeam : Application() {
             if (TemporaryProjectSettings.active && printer == null && (process != null || filament != null)) {
                 if (process != null && projectProcess == null || filament != null && projectFilament == null) return false
                 projectProcess?.let { TemporaryProjectSettings.useProfile(ConfigObject.PROFILE_LIST_PRINT, it) }
-                projectFilament?.let { TemporaryProjectSettings.useProfile(ConfigObject.PROFILE_LIST_FILAMENT, it) }
+                projectFilament?.let(::useProjectFilament)
                 return true
             }
             val previousPrinter = presets["printer"]
@@ -224,7 +224,7 @@ open class SliceBeam : Application() {
                 }
             }
             projectProcess?.let { TemporaryProjectSettings.useProfile(ConfigObject.PROFILE_LIST_PRINT, it) }
-            projectFilament?.let { TemporaryProjectSettings.useProfile(ConfigObject.PROFILE_LIST_FILAMENT, it) }
+            projectFilament?.let(::useProjectFilament)
 
             // Keep each printer's last process and filament choice. Otherwise returning to a
             // previously used printer picks the first compatible preset and silently replaces
@@ -298,7 +298,9 @@ open class SliceBeam : Application() {
                 val profile = when (profileType) {
                     ConfigObject.PROFILE_LIST_PRINTER -> config.findPrinter(presets[presetKey])
                     ConfigObject.PROFILE_LIST_PRINT -> config.findPrint(presets[presetKey])
-                    ConfigObject.PROFILE_LIST_FILAMENT -> config.findFilament(presets[presetKey])
+                    // Not presets["filament"]: with a 3MF open that is another profile than the edited one.
+                    ConfigObject.PROFILE_LIST_FILAMENT -> config.findFilament(
+                        ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles.currentTitle(config))
                     else -> null
                 } ?: run {
                     Log.e("Config", "Cannot persist pending profile edits: active profile '$presetKey' is missing")
@@ -323,6 +325,14 @@ open class SliceBeam : Application() {
                 Log.e("Config", "Failed to persist pending profile edits", error)
                 return false
             }
+        }
+
+        /** With a 3MF open the profile belongs to the selected slot of the project, never to the saved palette. */
+        private fun useProjectFilament(profile: ConfigObject) {
+            if (TemporaryProjectSettings.usesOwnFilamentProfiles) {
+                val slots = ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles
+                slots.bindSelected(profile.title.orEmpty(), slots.materialOf(profile))
+            } else TemporaryProjectSettings.useProfile(ConfigObject.PROFILE_LIST_FILAMENT, profile)
         }
 
         private fun synchronizeCompatibleSelection(): Boolean {
@@ -412,14 +422,15 @@ open class SliceBeam : Application() {
             singleObject.values.putAll(printer.values)
 
             current.findPrint(current.presets!!["print"])?.let { singleObject.values.putAll(it.values) }
-            current.findFilament(current.presets!!["filament"])?.let { singleObject.values.putAll(it.values) }
+            val filamentTitle = ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles.currentTitle(current)
+            current.findFilament(filamentTitle)?.let { singleObject.values.putAll(it.values) }
 
             // Apply unsaved profile edits last so a slice uses the currently visible setting values.
             ProfileSettingsRepository.applyPendingTo(singleObject)
 
             if (!TemporaryProjectSettings.importsFilamentSettings) {
                 ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles.applyTo(
-                    singleObject, current, current.presets!!["filament"], activeFilamentCount, usedTools,
+                    singleObject, current, filamentTitle, activeFilamentCount, usedTools,
                 )
             }
 
@@ -453,12 +464,6 @@ open class SliceBeam : Application() {
             }
             TemporaryProjectSettings.applyTo(singleObject, activeFilamentCount)
             applyAssignedAceColors(singleObject, printer, activeFilamentCount)
-            if (TemporaryProjectSettings.active && TemporaryProjectSettings.prefersOwnFilamentTemperatures) {
-                ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles.applyOwnFilamentSettingsTo(
-                    singleObject, current,
-                    if (activeFilamentCount > 0) activeFilamentCount else Prefs.getFilamentSlots().size,
-                )
-            }
             ru.ytkab0bp.slicebeam.config.SliceTemperatureNormalizer.fillMissingBedSurfaceTemperatures(singleObject)
             return singleObject
         }
@@ -507,16 +512,23 @@ open class SliceBeam : Application() {
             genConfigTo(getCurrentConfigFile(), model, includePreviewThumbnail)
         }
 
+        /** [overrides] apply to this slice only, on top of all stored profiles. */
+        @Throws(IOException::class)
+        fun genSliceConfig(model: Model, includePreviewThumbnail: Boolean, overrides: Map<String, String>) =
+            genConfigTo(getCurrentConfigFile(), model, includePreviewThumbnail, overrides)
+
         /** Writes the engine config to [outputFile] (e.g. for the project autosave). */
         @JvmStatic
         @JvmOverloads
         @Throws(IOException::class)
-        fun genConfigTo(outputFile: File, model: Model? = null, includePreviewThumbnail: Boolean = false) {
+        fun genConfigTo(outputFile: File, model: Model? = null, includePreviewThumbnail: Boolean = false,
+                        overrides: Map<String, String> = emptyMap()) {
             val config = if (model == null) {
                 buildCurrentConfigObject()
             } else {
                 buildCurrentConfigObject(model.requiredFilamentCount, model.usedTools)
             }
+            overrides.forEach(config::put)
             if (includePreviewThumbnail) {
                 config.put("thumbnails", "320x320/PNG")
                 config.put("thumbnails_format", "PNG")

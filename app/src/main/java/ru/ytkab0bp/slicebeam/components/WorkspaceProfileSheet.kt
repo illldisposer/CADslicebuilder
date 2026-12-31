@@ -46,16 +46,12 @@ class WorkspaceProfileSheet(private val context: Context, private val onProfiles
     private val config = SliceBeam.requireConfig()
     private val presets = requireNotNull(config.presets)
     private val printers = config.printerConfigs.filter { it.title != null }
-    private val filaments = config.filamentConfigs.filter { it.title != null }
     private val processes = config.printConfigs.filter { it.title != null }
     private val printerNames = printers.mapNotNull { it.title }
-    private val filamentNames = filaments.mapNotNull { it.title }
     private val processNames = processes.mapNotNull { it.title }
     private val selectedPrinter = mutableIntStateOf(WorkspaceProfileSelectionLogic.selectedIndex(printerNames, presets["printer"]))
-    private val selectedFilament = mutableIntStateOf(WorkspaceProfileSelectionLogic.selectedIndex(filamentNames, presets["filament"]))
     private val selectedProcess = mutableIntStateOf(WorkspaceProfileSelectionLogic.selectedIndex(processNames, presets["print"]))
     private var settingsSummary by mutableStateOf(createSettingsSummary(context))
-    private var filamentChosen = false
     private var processChosen = false
 
     @Composable
@@ -68,13 +64,10 @@ class WorkspaceProfileSheet(private val context: Context, private val onProfiles
                 WorkspaceProfileSheetContent(
                     summary = settingsSummary,
                     printerNames = printerNames,
-                    filamentNames = filamentNames,
                     processNames = processNames,
                     selectedPrinter = selectedPrinter.intValue,
-                    selectedFilament = selectedFilament.intValue,
                     selectedProcess = selectedProcess.intValue,
                     onPrinterSelected = ::selectPrinter,
-                    onFilamentSelected = { selectedFilament.intValue = it; filamentChosen = true },
                     onProcessSelected = { selectedProcess.intValue = it; processChosen = true },
                     onApply = { applySelection(onDismiss) },
                 )
@@ -86,17 +79,14 @@ class WorkspaceProfileSheet(private val context: Context, private val onProfiles
         val chosen = WorkspaceProfileSelectionLogic.resolve(
             printerNames,
             selectedPrinter.intValue,
-            filamentNames,
-            selectedFilament.intValue,
             processNames,
             selectedProcess.intValue,
         )
         val temporary = TemporaryProjectSettings.active
         val printer = chosen.printer.takeIf { !temporary || it != presets["printer"] }
-        val filament = chosen.filament.takeIf { !temporary || filamentChosen }
         val process = chosen.process.takeIf { !temporary || processChosen }
-        if ((printer != null || filament != null || process != null) &&
-            !SliceBeam.applyProfileSelection(printer, filament, process)) {
+        if ((printer != null || process != null) &&
+            !SliceBeam.applyProfileSelection(printer = printer, process = process)) {
             Toast.makeText(context, R.string.ConfigSaveFailed, Toast.LENGTH_LONG).show()
             return
         }
@@ -119,9 +109,7 @@ class WorkspaceProfileSheet(private val context: Context, private val onProfiles
         }
 
         selectedPrinter.intValue = index
-        selectedFilament.intValue = WorkspaceProfileSelectionLogic.selectedIndex(filamentNames, presets["filament"])
         selectedProcess.intValue = WorkspaceProfileSelectionLogic.selectedIndex(processNames, presets["print"])
-        filamentChosen = false
         processChosen = false
         settingsSummary = createSettingsSummary(context)
         onProfilesChanged?.run()
@@ -155,13 +143,10 @@ class WorkspaceProfileSheet(private val context: Context, private val onProfiles
 private fun WorkspaceProfileSheetContent(
     summary: String,
     printerNames: List<String>,
-    filamentNames: List<String>,
     processNames: List<String>,
     selectedPrinter: Int,
-    selectedFilament: Int,
     selectedProcess: Int,
     onPrinterSelected: (Int) -> Unit,
-    onFilamentSelected: (Int) -> Unit,
     onProcessSelected: (Int) -> Unit,
     onApply: () -> Unit,
 ) {
@@ -221,12 +206,6 @@ private fun WorkspaceProfileSheetContent(
                 onSelected = onPrinterSelected,
             )
             SliceChoiceField(
-                label = stringResource(R.string.WorkspaceProfileFilament),
-                selectedIndex = selectedFilament,
-                options = filamentNames,
-                onSelected = onFilamentSelected,
-            )
-            SliceChoiceField(
                 label = stringResource(R.string.WorkspaceProfileProcess),
                 selectedIndex = selectedProcess,
                 options = processNames,
@@ -249,7 +228,6 @@ private fun WorkspaceProfileSheetContent(
 
 internal data class WorkspaceProfileSelection(
     val printer: String?,
-    val filament: String?,
     val process: String?,
 )
 
@@ -260,11 +238,9 @@ internal object WorkspaceProfileSelectionLogic {
 
     fun resolve(
         printerOptions: List<String>, printerIndex: Int,
-        filamentOptions: List<String>, filamentIndex: Int,
         processOptions: List<String>, processIndex: Int,
     ): WorkspaceProfileSelection = WorkspaceProfileSelection(
         printerOptions.getOrNull(printerIndex),
-        filamentOptions.getOrNull(filamentIndex),
         processOptions.getOrNull(processIndex),
     )
 

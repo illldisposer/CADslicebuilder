@@ -405,8 +405,6 @@ private fun BedMenuActionTile(
     val fontScale = LocalDensity.current.fontScale
     val compactLabel = when (action.titleRes) {
         R.string.MenuCameraIsometric -> if (fontScale >= 1.3f) R.string.MenuCameraIsometricCompact else action.titleRes
-        R.string.MenuFileImportProfiles -> if (fontScale >= 1.3f) R.string.MenuFileImportProfilesCompact else action.titleRes
-        R.string.MenuFileExportProfiles -> if (fontScale >= 1.3f) R.string.MenuFileExportProfilesCompact else action.titleRes
         R.string.ModelUndo -> R.string.EditUndoShort
         R.string.ModelRedo -> R.string.EditRedoShort
         R.string.MenuArrangeAllObjects -> R.string.EditArrangeAllShort

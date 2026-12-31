@@ -356,7 +356,7 @@ open class ConfigObject : ProfileListItem {
     override fun isSelected(): Boolean =
         when (profileListType) {
             PROFILE_LIST_PRINT -> title!!.equals(SliceBeam.requireConfig().presets!!["print"])
-            PROFILE_LIST_FILAMENT -> title!!.equals(SliceBeam.requireConfig().presets!!["filament"])
+            PROFILE_LIST_FILAMENT -> title!! == SlotFilamentProfiles.currentTitle(SliceBeam.requireConfig())
             PROFILE_LIST_PRINTER -> title!!.equals(SliceBeam.requireConfig().presets!!["printer"])
             else -> false
         }

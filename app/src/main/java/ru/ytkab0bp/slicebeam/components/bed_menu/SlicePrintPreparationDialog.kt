@@ -36,10 +36,13 @@ import androidx.compose.ui.unit.sp
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.SliceBeam
 import ru.ytkab0bp.slicebeam.components.AcePhysicalSlotsBar
+import ru.ytkab0bp.slicebeam.config.BuildPlate
+import ru.ytkab0bp.slicebeam.config.BuildPlates
 import ru.ytkab0bp.slicebeam.config.ConfigObject
 import ru.ytkab0bp.slicebeam.fragment.BedFragment
 import ru.ytkab0bp.slicebeam.utils.MmuFilamentSync
 import ru.ytkab0bp.slicebeam.utils.AnycubicAceRoutingPolicy
+import ru.ytkab0bp.slicebeam.utils.tr
 
 internal sealed interface PrintPreparationWarning {
     data class UnavailableTool(val tool: Int, val gate: Int) : PrintPreparationWarning
@@ -135,8 +138,21 @@ object SlicePrintPreparationDialog {
             sendAction.send(targetType, targetHost, targetApiKey, targetPrinter, shouldPrint)
         }
 
+        val plates = runCatching { BuildPlates.all(gcodeToolCount, activeTools) }.getOrDefault(emptyList())
+        val currentPlate = runCatching { BuildPlates.current() }.getOrDefault("")
         fragment.showWorkspaceComposeDialog { dismiss ->
             PrintPreparationDialog(
+                plates = plates,
+                currentPlate = currentPlate,
+                onPlateChanged = { plate ->
+                    if (!BuildPlates.select(plate)) {
+                        Toast.makeText(context, R.string.ConfigSaveFailed, Toast.LENGTH_LONG).show()
+                    } else {
+                        dismiss()
+                        Toast.makeText(context, tr("Neue Druckplatte, es wird neu gesliced …"), Toast.LENGTH_LONG).show()
+                        fragment.resliceForPlate { reopenAfterReslice(printer) }
+                    }
+                },
                 jobName = jobName,
                 initialPrinter = printer,
                 availablePrinters = availablePrinters,
@@ -214,6 +230,9 @@ object SlicePrintPreparationDialog {
 
 @Composable
 private fun PrintPreparationDialog(
+    plates: List<BuildPlate>,
+    currentPlate: String,
+    onPlateChanged: (String) -> Unit,
     jobName: String,
     initialPrinter: ConfigObject,
     availablePrinters: List<ConfigObject>,
@@ -249,6 +268,9 @@ private fun PrintPreparationDialog(
         title = { Text(stringResource(R.string.PrintPrepareTitle), modifier = Modifier.testTag("slice-preparation-title")) },
         text = {
             PrintPreparationContent(
+                plates = plates,
+                currentPlate = currentPlate,
+                onPlateChanged = onPlateChanged,
                 jobName = jobName,
                 printer = printer,
                 availablePrinters = availablePrinters,
@@ -381,6 +403,9 @@ internal fun PrintPreparationWarningDialog(
 
 @Composable
 private fun PrintPreparationContent(
+    plates: List<BuildPlate>,
+    currentPlate: String,
+    onPlateChanged: (String) -> Unit,
     jobName: String,
     printer: ConfigObject,
     availablePrinters: List<ConfigObject>,
@@ -395,9 +420,6 @@ private fun PrintPreparationContent(
     val secondary = MaterialTheme.colorScheme.onSurfaceVariant
     val primary = MaterialTheme.colorScheme.onSurface
     val rowShape = RoundedCornerShape(12.dp)
-    val plate = printer.get("curr_bed_type")
-        ?.takeIf(String::isNotEmpty)
-        ?: stringResource(R.string.PrintPrepareDefaultPlate)
 
     Column(
         modifier = Modifier
@@ -425,7 +447,7 @@ private fun PrintPreparationContent(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    stringResource(R.string.PrintPrepareSummary, printer.title.orEmpty(), plate),
+                    printer.title.orEmpty(),
                     color = primary,
                     fontSize = 15.sp,
                     maxLines = 2,
@@ -444,6 +466,20 @@ private fun PrintPreparationContent(
                 )
             }
             Text("▾", color = secondary, fontSize = 20.sp)
+        }
+        // Another printer brings its own plate after slicing again.
+        if (!resliceRequired && plates.isNotEmpty()) {
+            val selected = plates.indexOfFirst { it.value.equals(currentPlate, ignoreCase = true) }
+            SliceChoiceField(
+                label = tr("Eingelegte Druckplatte"),
+                selectedIndex = selected,
+                options = plates.map { tr("{0} · Bett {1} °C", it.label, it.bed) },
+                onSelected = { index -> if (index != selected) onPlateChanged(plates[index].value) },
+            )
+            if (plates.getOrNull(selected)?.cold == true) Text(
+                tr("Für diese Platte steht im Filament 0 °C. Das Bett bleibt kalt."),
+                color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp),
+            )
         }
         if (!resliceRequired && SlicePrintPreparationDialog.isAnycubicKobra(printer)) {
             AcePhysicalSlotsBar(MmuFilamentSync.physicalGates(printer.title.orEmpty()))

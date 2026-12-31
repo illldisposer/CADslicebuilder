@@ -41,6 +41,8 @@ data class WorkspaceNavigationItem(
     @DrawableRes val icon: Int,
     val accessibilityLabel: String,
     val compactLabel: String? = null,
+    /** Colors of the filament slots, shown as dots on the icon. */
+    val dots: List<Int> = emptyList(),
 )
 
 /** Compact destinations keep their labels and full touch areas in both window shapes. */
@@ -181,6 +183,14 @@ private fun Destination(
                     modifier = Modifier.fillMaxSize(),
                     tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (item.dots.isNotEmpty()) Row(
+                    Modifier.align(Alignment.BottomCenter).offset(y = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    item.dots.take(4).forEach { color ->
+                        ru.ytkab0bp.slicebeam.ui.settings.FilamentColorDot(color, 5)
+                    }
+                }
                 if (selected && showPanelToggleIndicator) {
                     Icon(
                         painter = painterResource(R.drawable.dropdown_24),

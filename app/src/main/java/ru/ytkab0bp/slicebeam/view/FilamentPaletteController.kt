@@ -46,14 +46,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.core.graphics.ColorUtils
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.ui.OrkanUiTokens
-import ru.ytkab0bp.slicebeam.components.FilamentSlotSheet
 import ru.ytkab0bp.slicebeam.components.AcePhysicalSlotsBar
 import ru.ytkab0bp.slicebeam.SliceBeam
-import ru.ytkab0bp.slicebeam.utils.FilamentSlot
 import ru.ytkab0bp.slicebeam.utils.MmuFilamentSync
-import ru.ytkab0bp.slicebeam.config.TemporaryProjectSettings
-import ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles
+import ru.ytkab0bp.slicebeam.config.FilamentSlots
 import ru.ytkab0bp.slicebeam.utils.Prefs
+import ru.ytkab0bp.slicebeam.utils.tr
 
 /** Slot-count rules shared by the Compose palette and its regression tests. */
 internal object FilamentPalettePolicy {
@@ -70,48 +68,14 @@ internal object FilamentPalettePolicy {
         canDeleteSlot(slotCount) && index in 0 until slotCount
 }
 
-internal data class PaletteSlotSnapshot(val color: Int, val type: String?)
-
-/** Compose palette controller for printer tools T0–T15 and persistent filament slots. */
-class FilamentPaletteController(private val onPaletteChanged: () -> Unit = {}) {
-    private var slots: MutableList<FilamentSlot> = Prefs.getFilamentSlots()
+/** The list of filament slots; editing one opens the filament screen with all its values. */
+class FilamentPaletteController(
+    private val onEditSlot: (Int) -> Unit,
+    private val onPaletteChanged: () -> Unit = {},
+) {
     private var paletteRevision by mutableIntStateOf(0)
-    private var activeSlotEditor by mutableStateOf<FilamentSlotSheet?>(null)
-
-    @Composable
-    fun Content(modifier: Modifier = Modifier) {
-        val snapshots = remember(paletteRevision) {
-            slots.map { PaletteSlotSnapshot(it.color, it.type) }
-        }
-        val printerTitle = SliceBeam.CONFIG?.presets?.get("printer").orEmpty()
-        val syncedGates = remember(paletteRevision, printerTitle) {
-            if (Prefs.isMmuSyncedPrinter(printerTitle))
-                MmuFilamentSync.getSelectedGates(printerTitle, snapshots.size) else null
-        }
-        val physicalGates = remember(paletteRevision, printerTitle) {
-            MmuFilamentSync.physicalGates(printerTitle)
-        }
-        Column(modifier = modifier) {
-            if (physicalGates.isNotEmpty()) {
-                AcePhysicalSlotsBar(physicalGates, Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
-                Text(stringResource(R.string.AceModelColorsTitle),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-            }
-            FilamentPaletteContent(
-                slots = snapshots,
-                selectedGates = syncedGates,
-                onSlotClick = { index -> showSlotEditor(index) },
-                onAddClick = { showNewSlotEditor() },
-            )
-        }
-        activeSlotEditor?.let { editor ->
-            editor.Content { activeSlotEditor = null }
-        }
-    }
 
     fun reload() {
-        slots = Prefs.getFilamentSlots()
         paletteRevision++
     }
 
@@ -126,8 +90,8 @@ class FilamentPaletteController(private val onPaletteChanged: () -> Unit = {}) {
     ) {
         val context = LocalContext.current
         val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-        val snapshots = remember(paletteRevision) { slots.map { PaletteSlotSnapshot(it.color, it.type) } }
-        val materialCount = snapshots.count { !it.type.isNullOrBlank() }
+        val snapshots = remember(paletteRevision, FilamentSlots.revision) { FilamentSlots.infos() }
+        val materialCount = snapshots.count { !it.empty }
         val printerTitle = SliceBeam.CONFIG?.presets?.get("printer").orEmpty()
         val printer = SliceBeam.CONFIG?.findPrinter(printerTitle)
         var isSyncing by remember(printerTitle) { mutableStateOf(false) }
@@ -179,8 +143,7 @@ class FilamentPaletteController(private val onPaletteChanged: () -> Unit = {}) {
                         onSyncFilaments?.invoke(MmuFilamentSync.Callback { updated, error ->
                             isSyncing = false
                             if (error == null) {
-                                reload()
-                                onPaletteChanged()
+                                changed()
                                 syncMessage = context.getString(R.string.MmuSyncSuccess, updated)
                             } else {
                                 syncMessage = error
@@ -220,8 +183,7 @@ class FilamentPaletteController(private val onPaletteChanged: () -> Unit = {}) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 itemsIndexed(snapshots) { index, slot ->
-                    val material = slot.type?.takeIf(String::isNotBlank)
-                        ?: context.getString(R.string.AcePhysicalSlotEmpty)
+                    val material = if (slot.empty) context.getString(R.string.AcePhysicalSlotEmpty) else slot.title
                     val description = context.getString(R.string.FilamentPaletteSlotDescription, index, material)
                     Row(
                         modifier = Modifier
@@ -233,7 +195,7 @@ class FilamentPaletteController(private val onPaletteChanged: () -> Unit = {}) {
                                 role = Role.Button
                                 contentDescription = description
                             }
-                            .clickable(role = Role.Button) { showSlotEditor(index) }
+                            .clickable(role = Role.Button) { onEditSlot(index) }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -253,6 +215,9 @@ class FilamentPaletteController(private val onPaletteChanged: () -> Unit = {}) {
                             Text(material, color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.titleSmall, maxLines = 1,
                                 overflow = TextOverflow.Ellipsis)
+                            if (!slot.empty) Text(tr("Düse {0} °C · Bett {1} °C", slot.nozzle, slot.bed),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall)
                             selectedGates?.getOrNull(index)?.let { gate ->
                                 Text(stringResource(R.string.AcePaletteAssignment, gate + 1),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -267,7 +232,7 @@ class FilamentPaletteController(private val onPaletteChanged: () -> Unit = {}) {
                 if (FilamentPalettePolicy.canAddSlot(snapshots.size)) {
                     item(key = "add-filament") {
                         TextButton(
-                            onClick = { showNewSlotEditor() },
+                            onClick = { FilamentSlots.add()?.let { changed(); onEditSlot(it) } },
                 modifier = Modifier.fillMaxWidth().heightIn(min = OrkanUiTokens.touchTarget),
                         ) { Text(stringResource(R.string.FilamentPaletteAdd)) }
                     }
@@ -280,197 +245,10 @@ class FilamentPaletteController(private val onPaletteChanged: () -> Unit = {}) {
                 ) { Text(stringResource(R.string.WorkspaceFilamentAssignModel)) }
             }
         }
-        activeSlotEditor?.let { editor ->
-            editor.Content { activeSlotEditor = null }
-        }
     }
 
-    private fun showSlotEditor(index: Int) {
-        val slot = slots.getOrNull(index) ?: return
-        val editor = FilamentSlotSheet(
-            slot,
-            FilamentPalettePolicy.canDeleteSlot(slots.size),
-            object : FilamentSlotSheet.Listener {
-                override fun onChanged(slot: FilamentSlot) {
-                    persistAndReload()
-                }
-
-                override fun onDelete() {
-                    if (!FilamentPalettePolicy.canDeleteAt(index, slots.size)) return
-                    MmuFilamentSync.removeSelectedGate(index, slots.size)
-                    if (TemporaryProjectSettings.active) TemporaryProjectSettings.removeFilament(index)
-                    else SlotFilamentProfiles.removeSlot(index)
-                    slots.removeAt(index)
-                    persistAndReload()
-                }
-            },
-        )
-        activeSlotEditor = editor
-    }
-
-    private fun showNewSlotEditor() {
-        if (!FilamentPalettePolicy.canAddSlot(slots.size)) return
-        val slot = FilamentSlot(0xFF1AC5A2.toInt(), "PLA")
-        val editor = FilamentSlotSheet(
-            slot,
-            false,
-            object : FilamentSlotSheet.Listener {
-                private var added = false
-
-                override fun onChanged(slot: FilamentSlot) {
-                    if (!added) {
-                        slots.add(slot)
-                        added = true
-                    }
-                    persistAndReload()
-                }
-
-                override fun onDelete() = Unit
-            },
-        )
-        activeSlotEditor = editor
-    }
-
-    private fun persistAndReload() {
-        Prefs.setFilamentSlots(slots)
-        if (!TemporaryProjectSettings.active) SlotFilamentProfiles.followSlotMaterials()
-        slots = Prefs.getFilamentSlots()
-        paletteRevision++
+    private fun changed() {
+        reload()
         onPaletteChanged()
-    }
-}
-
-@Composable
-internal fun FilamentPaletteContent(
-    slots: List<PaletteSlotSnapshot>,
-    selectedGates: IntArray?,
-    modifier: Modifier = Modifier,
-    onSlotClick: (Int) -> Unit,
-    onAddClick: () -> Unit,
-) {
-    LazyRow(
-        modifier = modifier
-            // During adaptive navigation rotation the legacy profile host can briefly measure
-            // weighted children with an unbounded width. Bound the viewport before applying
-            // horizontal scrolling so Compose never measures this scroller at infinity.
-            .widthIn(max = 1200.dp)
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        itemsIndexed(slots, key = { index, _ -> "filament-$index" }) { index, slot ->
-            FilamentPaletteSlot(
-                index = index,
-                slot = slot,
-                physicalGate = selectedGates?.getOrNull(index),
-                onClick = { onSlotClick(index) },
-            )
-        }
-        if (FilamentPalettePolicy.canAddSlot(slots.size)) {
-            item(key = "add-filament") {
-            FilamentPaletteAddButton(onClick = onAddClick)
-            }
-        }
-    }
-}
-
-@Composable
-private fun FilamentPaletteSlot(
-    index: Int,
-    slot: PaletteSlotSnapshot,
-    physicalGate: Int?,
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(10.dp)
-    val needsOutline = ColorUtils.calculateLuminance(slot.color) > 0.85
-    val accessibilityLabel = stringResource(
-        R.string.FilamentPaletteSlotDescription,
-        index,
-        slot.type.orEmpty(),
-    )
-    Column(
-        modifier = Modifier
-            .semantics(mergeDescendants = true) {
-                role = Role.Button
-                contentDescription = accessibilityLabel
-            }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(shape)
-                .background(Color(slot.color))
-                .then(
-                    if (needsOutline) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, shape)
-                    else Modifier
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            val textColor = if (ColorUtils.calculateLuminance(slot.color) > 0.5) Color.Black else Color.White
-            Text(
-                text = stringResource(R.string.FilamentToolLabel, index),
-                color = textColor,
-                style = MaterialTheme.typography.labelLarge,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-            )
-        }
-        Text(
-            text = slot.type?.takeIf { it.isNotBlank() } ?: " ",
-            modifier = Modifier.padding(top = 2.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.labelMedium,
-            fontSize = 13.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (physicalGate != null) Text(
-            text = stringResource(R.string.AcePaletteAssignment, physicalGate + 1),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 11.sp,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun FilamentPaletteAddButton(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(10.dp)
-    val accessibilityLabel = stringResource(R.string.FilamentPaletteAdd)
-    Column(
-        modifier = Modifier
-            .semantics(mergeDescendants = true) {
-                role = Role.Button
-                contentDescription = accessibilityLabel
-            }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(shape)
-                .border(2.dp, MaterialTheme.colorScheme.outline, shape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "+",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.headlineSmall,
-            )
-        }
-        Text(
-            text = " ",
-            modifier = Modifier.padding(top = 2.dp),
-            style = MaterialTheme.typography.labelMedium,
-            fontSize = 13.sp,
-        )
     }
 }

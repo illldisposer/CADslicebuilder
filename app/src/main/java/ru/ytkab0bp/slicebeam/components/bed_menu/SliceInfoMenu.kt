@@ -212,7 +212,7 @@ private class SliceInfoWorkspaceController(private val bed: BedFragment, private
         }
 
         val config = SliceBeam.requireConfig()
-        val filament = config.findFilament(config.presets?.get("filament"))
+        val filament = config.findFilament(ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles.currentTitle(config))
         val costPerKg = filament?.get("filament_cost")
             ?.takeIf { it.isNotBlank() }
             ?.split(",")

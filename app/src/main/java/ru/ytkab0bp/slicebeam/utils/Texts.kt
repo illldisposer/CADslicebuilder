@@ -14,7 +14,7 @@ internal fun tr(german: String, vararg args: Any?): String {
 /** Order of the translations: English, Russian, Turkish. */
 internal object Texts {
     val table: Map<String, Array<String>> by lazy {
-        HashMap<String, Array<String>>().apply { part0(this); part1(this); part2(this); part3(this); part4(this) }
+        HashMap<String, Array<String>>().apply { part0(this); part1(this); part2(this); part3(this); part4(this); part5(this) }
     }
 
     private fun part0(into: HashMap<String, Array<String>>) {
@@ -1202,16 +1202,6 @@ internal object Texts {
             "По этому адресу принтер недоступен. Проверьте IP-адрес в профиле и включён ли «LAN Only».",
             "Yazıcıya bu adresten ulaşılamıyor. Profildeki IP adresini ve “LAN Only” modunu kontrol edin.",
         )
-        into["Letztes Projekt: "] = arrayOf(
-            "Last project: ",
-            "Последний проект: ",
-            "Son proje: ",
-        )
-        into["Öffnen"] = arrayOf(
-            "Open",
-            "Открыть",
-            "Aç",
-        )
         into["Letzte Projekte"] = arrayOf(
             "Recent projects",
             "Недавние проекты",
@@ -1314,6 +1304,364 @@ internal object Texts {
             "Print start rejected: {0}",
             "Запуск печати отклонён: {0}",
             "Baskı başlatma reddedildi: {0}",
+        )
+    }
+
+    private fun part5(into: HashMap<String, Array<String>>) {
+        into["Aktiver Drucker"] = arrayOf(
+            "Active printer",
+            "Активный принтер",
+            "Etkin yazıcı",
+        )
+        into["Aktives Druckprofil"] = arrayOf(
+            "Active print profile",
+            "Активный профиль печати",
+            "Etkin baskı profili",
+        )
+        into["Akzentfarbe"] = arrayOf(
+            "Accent color",
+            "Цвет акцента",
+            "Vurgu rengi",
+        )
+        into["Alle Einstellungen exportieren"] = arrayOf(
+            "Export all settings",
+            "Экспортировать все настройки",
+            "Tüm ayarları dışa aktar",
+        )
+        into["Als neues Profil speichern"] = arrayOf(
+            "Save as new profile",
+            "Сохранить как новый профиль",
+            "Yeni profil olarak kaydet",
+        )
+        into["Brim {0} mm"] = arrayOf(
+            "brim {0} mm",
+            "кайма {0} мм",
+            "kenarlık {0} mm",
+        )
+        into["Das Modell hat mehrere Farben. Die Slots ordnest du im nächsten Schritt zu."] = arrayOf(
+            "The model has several colors. You assign the slots in the next step.",
+            "В модели несколько цветов. Слоты назначаются на следующем шаге.",
+            "Modelde birden çok renk var. Yuvaları sonraki adımda atarsınız.",
+        )
+        into["Das hat nicht geklappt. Deine Einstellungen sind unverändert."] = arrayOf(
+            "That did not work. Your settings are unchanged.",
+            "Не получилось. Настройки не изменены.",
+            "Olmadı. Ayarlarınız değişmedi.",
+        )
+        into["Das ist keine gültige Zahl."] = arrayOf(
+            "This is not a valid number.",
+            "Это недопустимое число.",
+            "Bu geçerli bir sayı değil.",
+        )
+        into["Der Drucker meldet kein eingelegtes Filament."] = arrayOf(
+            "The printer reports no loaded filament.",
+            "Принтер не сообщает о загруженном филаменте.",
+            "Yazıcı takılı filament bildirmiyor.",
+        )
+        into["Der Stand vor dem Import ist wieder da."] = arrayOf(
+            "Everything is back to how it was before the import.",
+            "Восстановлено состояние до импорта.",
+            "İçe aktarmadan önceki durum geri geldi.",
+        )
+        into["Der Wert liegt außerhalb des erlaubten Bereichs."] = arrayOf(
+            "The value is outside the allowed range.",
+            "Значение вне допустимого диапазона.",
+            "Değer izin verilen aralığın dışında.",
+        )
+        into["Design"] = arrayOf(
+            "Theme",
+            "Оформление",
+            "Tema",
+        )
+        into["Die Datei enthält keine Änderungen."] = arrayOf(
+            "The file contains no changes.",
+            "В файле нет изменений.",
+            "Dosyada değişiklik yok.",
+        )
+        into["Die Datei konnte nicht gelesen werden."] = arrayOf(
+            "The file could not be read.",
+            "Не удалось прочитать файл.",
+            "Dosya okunamadı.",
+        )
+        into["Diese Einstellung kennt die App nicht."] = arrayOf(
+            "The app does not know this setting.",
+            "Приложение не знает эту настройку.",
+            "Uygulama bu ayarı tanımıyor.",
+        )
+        into["Diese Einstellungen übernehmen?"] = arrayOf(
+            "Apply these settings?",
+            "Применить эти настройки?",
+            "Bu ayarlar uygulansın mı?",
+        )
+        into["Diesen Abschnitt kennt die App nicht."] = arrayOf(
+            "The app does not know this section.",
+            "Приложение не знает этот раздел.",
+            "Uygulama bu bölümü tanımıyor.",
+        )
+        into["Diesen Wert gibt es hier nicht."] = arrayOf(
+            "This value does not exist here.",
+            "Такого значения здесь нет.",
+            "Burada böyle bir değer yok.",
+        )
+        into["Dieses Profil gibt es in der App nicht."] = arrayOf(
+            "The app does not have this profile.",
+            "В приложении нет этого профиля.",
+            "Uygulamada bu profil yok.",
+        )
+        into["Düse {0} °C · Bett {1} °C"] = arrayOf(
+            "Nozzle {0} °C · Bed {1} °C",
+            "Сопло {0} °C · Стол {1} °C",
+            "Nozul {0} °C · Tabla {1} °C",
+        )
+        into["Ein Wert fehlt oder ist keine gültige Zahl."] = arrayOf(
+            "A value is missing or not a valid number.",
+            "Значение отсутствует или не является числом.",
+            "Bir değer eksik veya geçerli bir sayı değil.",
+        )
+        into["Eine Textdatei mit allen Werten, ohne Zugangscode"] = arrayOf(
+            "One text file with all values, without the access code",
+            "Текстовый файл со всеми значениями, без кода доступа",
+            "Tüm değerleri içeren metin dosyası, erişim kodu olmadan",
+        )
+        into["Eingelegte Druckplatte"] = arrayOf(
+            "Build plate in the printer",
+            "Установленная пластина",
+            "Yazıcıdaki baskı plakası",
+        )
+        into["Einstellungen gespeichert."] = arrayOf(
+            "Settings saved.",
+            "Настройки сохранены.",
+            "Ayarlar kaydedildi.",
+        )
+        into["Einstellungen importieren"] = arrayOf(
+            "Import settings",
+            "Импортировать настройки",
+            "Ayarları içe aktar",
+        )
+        into["Einstellungen sichern"] = arrayOf(
+            "Back up settings",
+            "Резервная копия настроек",
+            "Ayarları yedekle",
+        )
+        into["Einzelne Profile exportieren (.ini)"] = arrayOf(
+            "Export single profiles (.ini)",
+            "Экспорт отдельных профилей (.ini)",
+            "Tek profilleri dışa aktar (.ini)",
+        )
+        into["Enthält auch den Zugangscode, wenn du einen Drucker auswählst"] = arrayOf(
+            "Includes the access code if you pick a printer",
+            "Содержит код доступа, если выбран принтер",
+            "Yazıcı seçerseniz erişim kodunu da içerir",
+        )
+        into["Filamentplätze"] = arrayOf(
+            "Filament slots",
+            "Слоты филамента",
+            "Filament yuvaları",
+        )
+        into["Füllung {0} %"] = arrayOf(
+            "infill {0} %",
+            "заполнение {0} %",
+            "dolgu {0} %",
+        )
+        into["Für diese Platte steht im Filament 0 °C. Das Bett bleibt kalt."] = arrayOf(
+            "The filament has 0 °C for this plate. The bed stays cold.",
+            "Для этой пластины в филаменте указано 0 °C. Стол останется холодным.",
+            "Filamentte bu plaka için 0 °C yazıyor. Tabla soğuk kalır.",
+        )
+        into["Für {0} merken (gilt dann auch für „Schnell slicen“)"] = arrayOf(
+            "Remember for {0} (also used by “Quick slice”)",
+            "Запомнить для {0} (и для «Быстрой нарезки»)",
+            "{0} için hatırla (“Hızlı dilimleme” de kullanır)",
+        )
+        into["Größe gleichmäßig ändern"] = arrayOf(
+            "Scale evenly",
+            "Равномерное масштабирование",
+            "Orantılı ölçekle",
+        )
+        into["Größe in mm statt Prozent"] = arrayOf(
+            "Size in mm instead of percent",
+            "Размер в мм вместо процентов",
+            "Yüzde yerine mm olarak boyut",
+        )
+        into["Kamera ohne Perspektive"] = arrayOf(
+            "Camera without perspective",
+            "Камера без перспективы",
+            "Perspektifsiz kamera",
+        )
+        into["Kamerasteuerung"] = arrayOf(
+            "Camera control",
+            "Управление камерой",
+            "Kamera denetimi",
+        )
+        into["Leistungsmodus"] = arrayOf(
+            "Performance mode",
+            "Режим производительности",
+            "Performans modu",
+        )
+        into["Letzten Import rückgängig machen"] = arrayOf(
+            "Undo the last import",
+            "Отменить последний импорт",
+            "Son içe aktarmayı geri al",
+        )
+        into["Meldung, wenn der Druck fertig ist"] = arrayOf(
+            "Message when the print is finished",
+            "Уведомление о завершении печати",
+            "Baskı bitince bildirim",
+        )
+        into["Menüleiste ausgeklappt"] = arrayOf(
+            "Menu bar unfolded",
+            "Панель меню развёрнута",
+            "Menü çubuğu açık",
+        )
+        into["Menüleiste ausklappen"] = arrayOf(
+            "Unfold the menu bar",
+            "Развернуть панель меню",
+            "Menü çubuğunu aç",
+        )
+        into["Menüleiste einklappen"] = arrayOf(
+            "Fold the menu bar",
+            "Свернуть панель меню",
+            "Menü çubuğunu kapat",
+        )
+        into["Möglich ist: {0}"] = arrayOf(
+            "Possible: {0}",
+            "Возможно: {0}",
+            "Olası: {0}",
+        )
+        into["Neue Druckplatte, es wird neu gesliced …"] = arrayOf(
+            "New build plate, slicing again …",
+            "Новая пластина, нарезка заново …",
+            "Yeni plaka, yeniden dilimleniyor …",
+        )
+        into["Neues Profil"] = arrayOf(
+            "New profile",
+            "Новый профиль",
+            "Yeni profil",
+        )
+        into["Schnell slicen mit {0}"] = arrayOf(
+            "Quick slice with {0}",
+            "Быстрая нарезка с {0}",
+            "{0} ile hızlı dilimleme",
+        )
+        into["Speichern fehlgeschlagen: {0}"] = arrayOf(
+            "Saving failed: {0}",
+            "Не удалось сохранить: {0}",
+            "Kaydedilemedi: {0}",
+        )
+        into["Sprache"] = arrayOf(
+            "Language",
+            "Язык",
+            "Dil",
+        )
+        into["Standard"] = arrayOf(
+            "default",
+            "по умолчанию",
+            "varsayılan",
+        )
+        into["Textgröße in Prozent"] = arrayOf(
+            "Text size in percent",
+            "Размер текста в процентах",
+            "Yüzde olarak yazı boyutu",
+        )
+        into["Umbenennen und speichern"] = arrayOf(
+            "Rename and save",
+            "Переименовать и сохранить",
+            "Yeniden adlandır ve kaydet",
+        )
+        into["Werte aus dem Reiter „Druck“"] = arrayOf(
+            "Values from the print tab",
+            "Значения из вкладки печати",
+            "Baskı sekmesindeki değerler",
+        )
+        into["Werte rechts vom = ändern, dann in der App einlesen: App > Einstellungen sichern > Importieren."] = arrayOf(
+            "Change the values to the right of the = and read the file in the app: App > Back up settings > Import.",
+            "Измените значения справа от = и загрузите файл: Приложение > Резервная копия настроек > Импорт.",
+            "= işaretinin sağındaki değerleri değiştirin, sonra uygulamada açın: Uygulama > Ayarları yedekle > İçe aktar.",
+        )
+        into["Wieder Werte aus dem Reiter „Druck“ nehmen"] = arrayOf(
+            "Use the values from the print tab again",
+            "Снова брать значения из вкладки печати",
+            "Yine baskı sekmesindeki değerleri kullan",
+        )
+        into["Zeigt vorher, was sich ändert. Nimmt auch .ini-Profile."] = arrayOf(
+            "Shows first what will change. Also takes .ini profiles.",
+            "Сначала показывает изменения. Принимает и профили .ini.",
+            "Önce neyin değişeceğini gösterir. .ini profillerini de alır.",
+        )
+        into["Zeile {0} der Datei ist nicht lesbar."] = arrayOf(
+            "Line {0} of the file cannot be read.",
+            "Строку {0} файла не удалось прочитать.",
+            "Dosyanın {0}. satırı okunamıyor.",
+        )
+        into["Zeilen mit # sind nur Erklärung. Zugangscode und Schlüssel stehen absichtlich nicht in dieser Datei."] = arrayOf(
+            "Lines with # only explain. The access code and keys are left out of this file on purpose.",
+            "Строки с # — только пояснения. Код доступа и ключи намеренно не включены в файл.",
+            "# ile başlayan satırlar yalnızca açıklamadır. Erişim kodu ve anahtarlar bilerek dosyada yoktur.",
+        )
+        into["Zeitraffer aufnehmen"] = arrayOf(
+            "Record a time-lapse",
+            "Записывать таймлапс",
+            "Hızlandırılmış video kaydet",
+        )
+        into["eigener Wert"] = arrayOf(
+            "own value",
+            "своё значение",
+            "kendi değeriniz",
+        )
+        into["geändert"] = arrayOf(
+            "changed",
+            "изменено",
+            "değiştirildi",
+        )
+        into["geändert, Standard: {0}"] = arrayOf(
+            "changed, default: {0}",
+            "изменено, по умолчанию: {0}",
+            "değiştirildi, varsayılan: {0}",
+        )
+        into["mit Stützen"] = arrayOf(
+            "with supports",
+            "с поддержками",
+            "destekli",
+        )
+        into["möglich: {0}"] = arrayOf(
+            "possible: {0}",
+            "возможно: {0}",
+            "olası: {0}",
+        )
+        into["ohne Brim"] = arrayOf(
+            "no brim",
+            "без каймы",
+            "kenarlıksız",
+        )
+        into["ohne Stützen"] = arrayOf(
+            "no supports",
+            "без поддержек",
+            "desteksiz",
+        )
+        into["{0} · Bett {1} °C"] = arrayOf(
+            "{0} · Bed {1} °C",
+            "{0} · Стол {1} °C",
+            "{0} · Tabla {1} °C",
+        )
+        into["{0} Änderungen übernommen."] = arrayOf(
+            "{0} changes applied.",
+            "Применено изменений: {0}.",
+            "{0} değişiklik uygulandı.",
+        )
+        into["{0} übernehmen"] = arrayOf(
+            "Apply {0}",
+            "Применить: {0}",
+            "{0} uygula",
+        )
+        into["Material | Farbe | Filamentprofil"] = arrayOf(
+            "Material | color | filament profile",
+            "Материал | цвет | профиль филамента",
+            "Malzeme | renk | filament profili",
+        )
+        into["Aufbau: Material | #RRGGBB | vorhandenes Filamentprofil"] = arrayOf(
+            "Format: material | #RRGGBB | existing filament profile",
+            "Формат: материал | #RRGGBB | существующий профиль филамента",
+            "Biçim: malzeme | #RRGGBB | var olan filament profili",
         )
     }
 }

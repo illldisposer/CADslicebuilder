@@ -69,7 +69,9 @@ object AiKnowledge {
         }
         runCatching {
             for (c in OrcaPrinterSettingsCatalog.leadingCategories() + OrcaPrinterSettingsCatalog.trailingCategories())
-                for (s in c.sections) for (k in s.keys) out += SettingPlace(k, "Drucker", c.title, s.title)
+                for (s in c.sections) for (k in s.keys)
+                    out += if (k == "curr_bed_type") SettingPlace(k, "Slicen", "Senden an Drucker", "Druckplatte")
+                    else SettingPlace(k, "Drucker", c.title, s.title)
             for (s in OrcaPrinterSettingsCatalog.extruderSections()) for (k in s.keys)
                 out += SettingPlace(k, "Drucker", "Extruder 1", s.title)
         }

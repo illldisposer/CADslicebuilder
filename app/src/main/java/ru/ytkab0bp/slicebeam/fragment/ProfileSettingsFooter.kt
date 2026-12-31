@@ -26,6 +26,7 @@ object ProfileSettingsFooter {
         private val currentTitle: Supplier<String>,
         private val pendingSummary: Supplier<String>,
         private val onApply: Consumer<String>,
+        private val onSaveAs: Consumer<String>,
         private val onReset: Runnable,
     ) {
         private var profileType = -1
@@ -49,6 +50,7 @@ object ProfileSettingsFooter {
                 currentTitle = { currentTitle.get().orEmpty() },
                 pendingSummary = { pendingSummary.get().orEmpty() },
                 onApply = { title -> onApply.accept(title) },
+                onSaveAs = { title -> onSaveAs.accept(title) },
                 onReset = { onReset.run() },
             )
         }
@@ -58,12 +60,14 @@ object ProfileSettingsFooter {
         currentTitle: Supplier<String>,
         pendingSummary: Supplier<String>,
         onApply: Consumer<String>,
+        onSaveAs: Consumer<String>,
         onReset: Runnable,
     ): Controller = Controller(
         mutableStateOf(false),
         currentTitle,
         pendingSummary,
         onApply,
+        onSaveAs,
         onReset,
     )
 }

@@ -56,6 +56,7 @@ object OrcaPrinterSettingsBuilder {
         section: OrcaSettingsSection,
         extruderIndex: Int,
     ) {
+        if (section.keys == listOf("curr_bed_type") && fragment.choosesPlateWhenSending) return
         items.add(ProfileOptionElement(ProfileSubHeader(localized(section.title))))
         section.keys.forEach { key ->
             val option = definition.options[key]

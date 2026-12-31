@@ -45,7 +45,7 @@ object AiAppActions {
         val presets = config.presets ?: return null
         return when (p) {
             AiCommand.Profile.PRINT -> config.findPrint(presets["print"])
-            AiCommand.Profile.FILAMENT -> config.findFilament(presets["filament"]?.split(';')?.firstOrNull())
+            AiCommand.Profile.FILAMENT -> config.findFilament(ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles.currentTitle(config)?.split(';')?.firstOrNull())
             AiCommand.Profile.PRINTER -> config.findPrinter(presets["printer"])
         }
     }
@@ -200,6 +200,7 @@ object AiAppActions {
                 val new = FilamentSlot(command.rgb, command.material ?: slots.getOrNull(command.slot - 1)?.type ?: "PLA")
                 if (command.slot > slots.size) slots += new else slots[command.slot - 1] = new
                 Prefs.setFilamentSlots(slots)
+                ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles.followSlotMaterials()
                 null
             }
         }

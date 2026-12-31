@@ -46,7 +46,6 @@ import ru.ytkab0bp.slicebeam.ui.BeamComposeTheme
 import ru.ytkab0bp.slicebeam.ui.settings.ComposeProfileSettingsStatus
 import ru.ytkab0bp.slicebeam.ui.settings.ProfileSettingsViewModel
 import ru.ytkab0bp.slicebeam.ui.navigation.AdaptiveNavigationPolicy
-import ru.ytkab0bp.slicebeam.view.FilamentPaletteController
 import ru.ytkab0bp.slicebeam.view.ProfileDropdownContent
 import ru.ytkab0bp.slicebeam.view.ProfileDropdownMenuModel
 import ru.ytkab0bp.slicebeam.view.ProfileDropdownMenuPolicy
@@ -64,7 +63,6 @@ abstract class ProfileListFragment : Fragment() {
     }
 
     protected var recyclerView: ProfileSettingsComposeList? = null
-    protected var filamentPaletteController: FilamentPaletteController? = null
 
     private var profileSettingsViewModel: ProfileSettingsViewModel? = null
     private var profileFooter: ProfileSettingsFooter.Controller? = null
@@ -92,6 +90,10 @@ abstract class ProfileListFragment : Fragment() {
     @Composable
     protected open fun BelowFilamentPaletteContent(modifier: Modifier = Modifier) = Unit
 
+    /** The filament screen chooses its slot here, above the profile. */
+    @Composable
+    protected open fun SlotHeaderContent() = Unit
+
     /** Optional route summary/actions shown at a stable position above profile settings. */
     @Composable
     protected open fun ProfileHeaderContent(modifier: Modifier = Modifier) = Unit
@@ -102,11 +104,7 @@ abstract class ProfileListFragment : Fragment() {
     /** Profile screens may show Orca categories as the same closed accordion list as SliceBeam. */
     protected open fun useAccordionCategories(): Boolean = false
 
-    /** The print screen overrides this to show its multi-color filament palette bar. */
-    protected open fun showFilamentPalette(): Boolean = false
-
-    /** Quick controls can remain visible when their related palette is available elsewhere. */
-    protected open fun showBelowFilamentPaletteContent(): Boolean = showFilamentPalette()
+    protected open fun showBelowFilamentPaletteContent(): Boolean = false
 
     override fun onCreateView(ctx: Context): View {
         refreshProfileDropdownTitle()
@@ -123,9 +121,6 @@ abstract class ProfileListFragment : Fragment() {
             )
         }
 
-        if (showFilamentPalette()) {
-            filamentPaletteController = FilamentPaletteController()
-        }
         profileFilterController = ProfileSettingsFilterController(
             getProfileListType(),
             useTabs(),
@@ -224,6 +219,7 @@ abstract class ProfileListFragment : Fragment() {
                 refreshPendingActions()
                 onUpdateConfigItems()
             },
+            Consumer { title -> saveAsNewProfile(title.trim()) },
             Runnable {
                 onResetConfig()
                 if (profileType != -1) ProfileSettingsRepository.clearDraft(profileType)
@@ -247,13 +243,9 @@ abstract class ProfileListFragment : Fragment() {
                     )
                     Column(modifier = Modifier.fillMaxSize()) {
                         if (TemporaryProjectSettings.active && getProfileListType() >= 0) {
-                            TemporaryProjectSettingsBar(showFilamentSelector = getProfileListType() == ConfigObject.PROFILE_LIST_FILAMENT)
+                            TemporaryProjectSettingsBar()
                         }
-                        if (!TemporaryProjectSettings.active && getProfileListType() == ConfigObject.PROFILE_LIST_FILAMENT) {
-                            ru.ytkab0bp.slicebeam.ui.settings.OwnFilamentSlotBar(dropdownTitle) { slot ->
-                                (this@ProfileListFragment as? FilamentConfigFragment)?.selectOwnFilamentSlot(slot)
-                            }
-                        }
+                        SlotHeaderContent()
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(
                                 start = 12.dp,
@@ -299,28 +291,10 @@ abstract class ProfileListFragment : Fragment() {
                         ProfileHeaderContent(
                             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                         )
-                        if (showFilamentPalette() && !isPortrait) {
-                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                filamentPaletteController?.Content(
-                                    modifier = Modifier.weight(1f).heightIn(min = 64.dp).padding(bottom = 2.dp),
-                                )
-                                if (showBelowFilamentPaletteContent()) {
-                                    BelowFilamentPaletteContent(
-                                        modifier = Modifier.width(290.dp).padding(end = 12.dp, bottom = 4.dp),
-                                    )
-                                }
-                            }
-                        } else {
-                            if (showFilamentPalette()) {
-                                filamentPaletteController?.Content(
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(bottom = 2.dp),
-                                )
-                            }
-                            if (showBelowFilamentPaletteContent()) {
-                                BelowFilamentPaletteContent(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp),
-                                )
-                            }
+                        if (showBelowFilamentPaletteContent()) {
+                            BelowFilamentPaletteContent(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp),
+                            )
                         }
                         if (useTabs()) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -365,7 +339,6 @@ abstract class ProfileListFragment : Fragment() {
             onResetConfig()
             refreshProfileDropdownTitle()
         }
-        filamentPaletteController?.reload()
         refreshPendingActions()
         onUpdateConfigItems()
     }
@@ -537,11 +510,35 @@ abstract class ProfileListFragment : Fragment() {
         )
     }
 
+    /** Keeps the shown profile as it was and stores the edited values under a new name. */
+    private fun saveAsNewProfile(title: String) {
+        val type = getProfileListType()
+        if (type == -1 || TemporaryProjectSettings.owns(type)) return
+        val problem = when {
+            !ProfileNameValidator.isValid(title) -> R.string.SettingsProfileNameInvalid
+            ProfileNameValidator.conflictsWithExisting(title, getItems(false).map { it.title }, null) ->
+                R.string.SettingsProfileNameDuplicate
+            else -> null
+        }
+        if (problem != null) {
+            getContext()?.let { Toast.makeText(it, problem, Toast.LENGTH_LONG).show() }
+            return
+        }
+        cloneCurrentProfile(title)
+        val copy = getCurrentConfig()?.takeIf { it.title == title } ?: return
+        ProfileSettingsRepository.applyPendingFor(type, copy)
+        if (onApplyConfig(title)) ProfileSettingsRepository.clearDraft(type)
+        refreshWorkspaceProfileStatus()
+        refreshPendingActions()
+        onUpdateConfigItems()
+    }
+
     private fun selectedProfileTitle(): String? {
         val presetKey = when (getProfileListType()) {
             ConfigObject.PROFILE_LIST_PRINTER -> "printer"
             ConfigObject.PROFILE_LIST_PRINT -> "print"
-            ConfigObject.PROFILE_LIST_FILAMENT -> "filament"
+            ConfigObject.PROFILE_LIST_FILAMENT -> return SliceBeam.CONFIG?.let(
+                ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles::currentTitle)
             else -> return null
         }
         return SliceBeam.CONFIG?.presets?.get(presetKey)
@@ -575,7 +572,8 @@ abstract class ProfileListFragment : Fragment() {
         workspace.refreshProfileStatus()
     }
 
-    protected abstract fun cloneCurrentProfile()
+    /** Copies the shown profile, under [title] or as "… (copy)", and makes the copy active. */
+    protected abstract fun cloneCurrentProfile(title: String? = null)
     protected abstract fun deleteCurrentProfile()
     protected abstract fun onApplyConfig(title: String): Boolean
     protected abstract fun onResetConfig()

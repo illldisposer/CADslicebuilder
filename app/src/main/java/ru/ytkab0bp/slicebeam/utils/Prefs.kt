@@ -78,6 +78,7 @@ open class Prefs {
             requirePrefs().edit()
                 .putString("filament_palette", PrefsValueCodec.serializeFilamentSlots(slots))
                 .apply()
+            ru.ytkab0bp.slicebeam.config.FilamentSlots.changed()
         }
 
         @JvmStatic
@@ -195,6 +196,14 @@ open class Prefs {
             requirePrefs().edit()
                 .putFloat("ui_text_scale", scale.coerceIn(0.9f, 1.5f))
                 .apply()
+        }
+
+        @JvmStatic
+        fun isWorkspaceBarOpen(): Boolean = mPrefs?.getBoolean("workspace_bar_open", true) ?: true
+
+        @JvmStatic
+        fun setWorkspaceBarOpen(open: Boolean) {
+            mPrefs?.edit()?.putBoolean("workspace_bar_open", open)?.apply()
         }
 
         private var cachedThemeMode: ThemeMode? = null

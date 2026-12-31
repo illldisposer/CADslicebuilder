@@ -104,7 +104,9 @@ internal fun WorkspaceSnackbarHost(
                                 },
                                 onDragEnd = { velocity ->
                                     val release = SnackbarSwipePolicy.release(
-                                        lifetimeMs = snackbar.lifetime,
+                                        // Running work keeps its message; everything else may go, also with a button.
+                                        dismissible = snackbar.type != ru.ytkab0bp.slicebeam.view.SnackbarsLayout.Type.LOADING,
+                                        offsetX = offset.value,
                                         velocityX = velocity,
                                         viewWidth = widthPx,
                                         marginPx = with(density) { 8.dp.roundToPx() },

@@ -1,19 +1,23 @@
 package ru.ytkab0bp.slicebeam.components.bed_menu
 
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,100 +29,70 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.SliceBeam
-import ru.ytkab0bp.slicebeam.config.ConfigObject
-import ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles
+import ru.ytkab0bp.slicebeam.components.PreSliceFilamentDialog
+import ru.ytkab0bp.slicebeam.config.FilamentSliceDefaults
+import ru.ytkab0bp.slicebeam.config.FilamentSlotInfo
+import ru.ytkab0bp.slicebeam.config.FilamentSlots
+import ru.ytkab0bp.slicebeam.config.SliceValues
 import ru.ytkab0bp.slicebeam.config.TemporaryProjectSettings
 import ru.ytkab0bp.slicebeam.fragment.BedFragment
+import ru.ytkab0bp.slicebeam.ui.settings.FilamentColorDot
+import ru.ytkab0bp.slicebeam.utils.tr
 import java.math.BigDecimal
 
-/** Quick slicing with larger, scrollable fields and validated profile values. */
+/** Asks for filament, quality, infill, supports and brim right before slicing. */
 object QuickSliceDialog {
     @JvmStatic
     fun show(fragment: BedFragment, anchor: android.view.View) {
         val context = anchor.context
         val config = SliceBeam.requireConfig()
         val presets = config.presets ?: return
+        val model = fragment.glView?.renderer?.model ?: return
         val printerNames = config.printerConfigs.map { it.title.orEmpty() }
-        val projectFilaments = TemporaryProjectSettings.slots()
-        val filamentNames = if (projectFilaments != null) emptyList()
-            else config.filamentConfigs.map { it.title.orEmpty() }
-        val projectFilamentSummary = projectFilaments?.mapIndexed { index, slot ->
-            "${index + 1}: ${slot.type.orEmpty()} #${"%06X".format(slot.color and 0xFFFFFF)}"
-        }?.joinToString(" · ")
-        val modelSlot = if (projectFilaments != null) null
-            else fragment.glView?.renderer?.model?.usedTools?.singleOrNull()
-        val modelFilament = modelSlot?.let { SlotFilamentProfiles.profileForSlot(config, it, presets["filament"])?.title }
-            ?: presets["filament"]
-        val qualityOptions = context.resources.getStringArray(R.array.QuickSliceQualities).toList()
-        val currentPrint = SliceBeam.buildCurrentConfigObject()
-        val originalLayerHeight = currentPrint?.get("layer_height") ?: "0.20"
+        val infos = FilamentSlots.infos()
+        val tools = model.usedTools.distinct().sorted()
+        // A model with several colors keeps them; its slots are assigned in the next step.
+        val multiColor = tools.size > 1
+        val filaments = infos.filter { if (multiColor) it.index in tools else !it.empty }
         val options = QuickSliceDialogOptions(
             printerNames = printerNames,
-            filamentNames = filamentNames,
-            projectFilamentSummary = projectFilamentSummary,
-            qualityOptions = qualityOptions,
+            filaments = filaments,
+            multiColor = multiColor,
+            qualityOptions = context.resources.getStringArray(R.array.QuickSliceQualities).toList(),
             selectedPrinter = printerNames.indexOf(presets["printer"]).coerceAtLeast(0),
-            selectedFilament = filamentNames.indexOf(modelFilament).coerceAtLeast(0),
-            selectedQuality = QuickSliceProfileValues.qualityIndexFor(originalLayerHeight)
-                .coerceAtMost((qualityOptions.size - 1).coerceAtLeast(0)),
-            layerHeight = originalLayerHeight,
-            infill = currentPrint?.get("fill_density")?.replace("%", "") ?: "15",
-            supports = currentPrint?.get("support_material") == "1",
-            // Brim is only on when the type is not "no_brim" AND the width is positive; otherwise
-            // a profile set to "Kein Brim" with a leftover width was switched back to outer_only.
-            brim = currentPrint?.get("brim_type") != "no_brim" &&
-                (currentPrint?.get("brim_width")?.toDoubleOrNull() ?: 0.0) > 0.0,
-            brimWidth = currentPrint?.get("brim_width")?.takeIf { (it.toDoubleOrNull() ?: 0.0) > 0.0 }
-                ?: QuickSliceProfileValues.DEFAULT_BRIM_WIDTH,
+            selectedFilament = filaments.indexOfFirst { it.index == (tools.firstOrNull() ?: 0) }.coerceAtLeast(0),
+            printValues = SliceValues.fromPrintProfile(),
+            storedValues = FilamentSliceDefaults.all(),
+            canRemember = !TemporaryProjectSettings.importsFilamentSettings,
         )
         fragment.showWorkspaceComposeDialog { dismiss ->
             QuickSliceDialogContent(
                 options = options,
                 onDismiss = dismiss,
-                onStart = onStart@{ selectedPrinter, selectedFilament, settings ->
-                    val selectedPrinterName = printerNames.getOrNull(selectedPrinter)
-                    val selectedFilamentName = filamentNames.getOrNull(selectedFilament)
-                    val temporary = TemporaryProjectSettings.active
-                    val printer = selectedPrinterName.takeIf { !temporary || it != presets["printer"] }
-                    val filament = selectedFilamentName.takeIf { !temporary || it != presets["filament"] }
-                    if (modelSlot != null) SlotFilamentProfiles.select(modelSlot)
-                    if ((printer != null || filament != null) && !SliceBeam.applyProfileSelection(printer, filament)) {
+                onStart = onStart@{ result ->
+                    val printer = printerNames.getOrNull(result.printer)
+                    if (printer != presets["printer"] && !SliceBeam.applyProfileSelection(printer = printer)) {
                         Toast.makeText(context, R.string.ConfigSaveFailed, Toast.LENGTH_LONG).show()
                         return@onStart
                     }
-                    when (QuickSliceProfileTransaction.apply(
-                        config,
-                        QuickSliceProfileTransaction.Values(
-                            layerHeight = settings.layerHeight,
-                            infillPercent = settings.infillPercent,
-                            supports = settings.supports,
-                            brim = settings.brim,
-                            brimWidth = settings.brimWidth,
-                        ),
-                        SliceBeam::saveConfig,
-                    )) {
-                        QuickSliceProfileTransaction.Result.SAVED -> Unit
-                        QuickSliceProfileTransaction.Result.PRINT_PROFILE_MISSING -> {
-                            Toast.makeText(context, R.string.QuickSliceProfileMissing, Toast.LENGTH_LONG).show()
-                            return@onStart
-                        }
-                        QuickSliceProfileTransaction.Result.SAVE_FAILED -> {
-                            fragment.refreshProfileStatus()
-                            Toast.makeText(context, R.string.ConfigSaveFailed, Toast.LENGTH_LONG).show()
-                            return@onStart
-                        }
-                    }
+                    val filament = filaments.getOrNull(result.filament)
+                    if (result.remember && filament != null) FilamentSliceDefaults.set(filament.title, result.values)
                     fragment.refreshProfileStatus()
                     dismiss()
-                    fragment.startSlicing()
-                }
+                    // An ACE unit still needs its physical slot, which the next dialog asks for.
+                    val usesGates = config.findPrinter(presets["printer"])?.let(PreSliceFilamentDialog::supportsPhysicalSlots) == true
+                    if (multiColor || filament == null || usesGates) fragment.startSlicing(result.values)
+                    else fragment.startSlicingWithSlot(filament.index, result.values)
+                },
             )
         }
     }
@@ -126,87 +100,94 @@ object QuickSliceDialog {
 
 internal data class QuickSliceDialogOptions(
     val printerNames: List<String>,
-    val filamentNames: List<String>,
-    val projectFilamentSummary: String?,
+    val filaments: List<FilamentSlotInfo>,
+    val multiColor: Boolean,
     val qualityOptions: List<String>,
     val selectedPrinter: Int,
     val selectedFilament: Int,
-    val selectedQuality: Int,
-    val layerHeight: String,
-    val infill: String,
-    val supports: Boolean,
-    val brim: Boolean,
-    val brimWidth: String = QuickSliceProfileValues.DEFAULT_BRIM_WIDTH,
+    val printValues: SliceValues,
+    val storedValues: Map<String, SliceValues> = emptyMap(),
+    val canRemember: Boolean = true,
 )
+
+internal data class QuickSliceResult(val printer: Int, val filament: Int, val values: SliceValues, val remember: Boolean)
+
+/** Entered values with their error marks, shared by "Manuell slicen" and the filament screen. */
+internal class SliceValuesState(initial: SliceValues) {
+    var quality by mutableIntStateOf(0)
+    var layerHeight by mutableStateOf("")
+    var infill by mutableStateOf("")
+    var supports by mutableStateOf(false)
+    var brim by mutableStateOf(false)
+    var brimWidth by mutableStateOf("")
+    var errors by mutableStateOf(QuickSliceProfileResolution(null, false, false, false))
+
+    init { load(initial) }
+
+    fun load(values: SliceValues) {
+        quality = QuickSliceProfileValues.qualityIndexFor(values.layerHeight)
+        layerHeight = values.layerHeight
+        infill = values.infillPercent
+        supports = values.supports
+        brim = values.brim
+        brimWidth = values.brimWidth
+        errors = QuickSliceProfileResolution(null, false, false, false)
+    }
+
+    /** Null while a field is wrong; the field then shows why. */
+    fun resolve(): SliceValues? =
+        QuickSliceProfileValues.resolve(quality, layerHeight, infill, supports, brim, brimWidth).also { errors = it }.settings
+}
 
 @Composable
 internal fun QuickSliceDialogContent(
     options: QuickSliceDialogOptions,
     onDismiss: () -> Unit,
-    onStart: (selectedPrinter: Int, selectedFilament: Int, settings: QuickSliceProfileSettings) -> Unit,
+    onStart: (QuickSliceResult) -> Unit,
 ) {
-    var selectedPrinter by remember(options) { mutableIntStateOf(options.selectedPrinter) }
-    var selectedFilament by remember(options) { mutableIntStateOf(options.selectedFilament) }
-    var selectedQuality by remember(options) { mutableIntStateOf(options.selectedQuality) }
-    var layerHeight by remember(options) { mutableStateOf(options.layerHeight) }
-    var infill by remember(options) { mutableStateOf(options.infill) }
-    var supports by remember(options) { mutableStateOf(options.supports) }
-    var brim by remember(options) { mutableStateOf(options.brim) }
-    var brimWidth by remember(options) { mutableStateOf(options.brimWidth) }
-    var invalidLayerHeight by remember(options) { mutableStateOf(false) }
-    var invalidInfill by remember(options) { mutableStateOf(false) }
-    var invalidBrimWidth by remember(options) { mutableStateOf(false) }
+    fun valuesOf(index: Int) = options.storedValues[options.filaments.getOrNull(index)?.title] ?: options.printValues
+    var printer by remember(options) { mutableIntStateOf(options.selectedPrinter) }
+    var filament by remember(options) { mutableIntStateOf(options.selectedFilament) }
+    var rememberValues by remember(options) { mutableStateOf(options.canRemember) }
+    val values = remember(options) { SliceValuesState(valuesOf(options.selectedFilament)) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.ManualSliceTitle)) },
         text = {
-            QuickSliceContent(
-                printerNames = options.printerNames,
-                filamentNames = options.filamentNames,
-                projectFilamentSummary = options.projectFilamentSummary,
-                qualityOptions = options.qualityOptions,
-                selectedPrinter = selectedPrinter,
-                selectedFilament = selectedFilament,
-                selectedQuality = selectedQuality,
-                onPrinterSelected = { selectedPrinter = it },
-                onFilamentSelected = { selectedFilament = it },
-                onQualitySelected = {
-                    // The field always shows the height that is sliced, so a preset fills it in visibly.
-                    selectedQuality = it
-                    layerHeight = QuickSliceProfileValues.layerHeightFor(it)
-                    invalidLayerHeight = false
-                },
-                layerHeight = layerHeight,
-                onLayerHeightChanged = { layerHeight = it; invalidLayerHeight = false },
-                infill = infill,
-                onInfillChanged = { infill = it; invalidInfill = false },
-                supports = supports,
-                onSupportsChanged = { supports = it },
-                brim = brim,
-                onBrimChanged = { brim = it; invalidBrimWidth = false },
-                brimWidth = brimWidth,
-                onBrimWidthChanged = { brimWidth = it; invalidBrimWidth = false },
-                invalidLayerHeight = invalidLayerHeight,
-                invalidInfill = invalidInfill,
-                invalidBrimWidth = invalidBrimWidth,
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.76f)
+                    .verticalScroll(rememberScrollState()).padding(horizontal = 4.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (options.printerNames.size > 1) SliceChoiceField(
+                    stringResource(R.string.QuickSlicePrinter), printer, options.printerNames, { printer = it },
+                )
+                if (options.filaments.isNotEmpty()) Text(stringResource(R.string.QuickSliceFilament),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                options.filaments.forEachIndexed { index, info ->
+                    FilamentChoiceRow(info, selected = !options.multiColor && index == filament,
+                        onSelect = if (options.multiColor) null else ({
+                            filament = index
+                            values.load(valuesOf(index))
+                        }))
+                }
+                if (options.multiColor) Text(tr("Das Modell hat mehrere Farben. Die Slots ordnest du im nächsten Schritt zu."),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                SliceValueFields(values, options.qualityOptions)
+                if (options.canRemember) options.filaments.getOrNull(filament)?.let { info ->
+                    QuickSliceToggle(tr("Für {0} merken (gilt dann auch für „Schnell slicen“)", info.title),
+                        rememberValues) { rememberValues = it }
+                }
+            }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    val result = QuickSliceProfileValues.resolve(
-                        qualityIndex = selectedQuality,
-                        enteredLayerHeight = layerHeight,
-                        enteredInfill = infill,
-                        supports = supports,
-                        brim = brim,
-                        enteredBrimWidth = brimWidth,
-                    )
-                    invalidLayerHeight = result.invalidLayerHeight
-                    invalidInfill = result.invalidInfill
-                    invalidBrimWidth = result.invalidBrimWidth
-                    result.settings?.let { onStart(selectedPrinter, selectedFilament, it) }
+                    values.resolve()?.let {
+                        onStart(QuickSliceResult(printer, filament, it, options.canRemember && rememberValues))
+                    }
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) { Text(stringResource(R.string.QuickSliceStart)) }
@@ -220,84 +201,115 @@ internal fun QuickSliceDialogContent(
 }
 
 @Composable
-private fun QuickSliceContent(
-    printerNames: List<String>,
-    filamentNames: List<String>,
-    projectFilamentSummary: String?,
-    qualityOptions: List<String>,
-    selectedPrinter: Int,
-    selectedFilament: Int,
-    selectedQuality: Int,
-    onPrinterSelected: (Int) -> Unit,
-    onFilamentSelected: (Int) -> Unit,
-    onQualitySelected: (Int) -> Unit,
-    layerHeight: String,
-    onLayerHeightChanged: (String) -> Unit,
-    infill: String,
-    onInfillChanged: (String) -> Unit,
-    supports: Boolean,
-    onSupportsChanged: (Boolean) -> Unit,
-    brim: Boolean,
-    onBrimChanged: (Boolean) -> Unit,
-    brimWidth: String,
-    onBrimWidthChanged: (String) -> Unit,
-    invalidLayerHeight: Boolean,
-    invalidInfill: Boolean,
-    invalidBrimWidth: Boolean,
-) {
-    val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.76f
-    Column(
-        modifier = Modifier.fillMaxWidth().heightIn(max = maxHeight).verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+private fun FilamentChoiceRow(info: FilamentSlotInfo, selected: Boolean, onSelect: (() -> Unit)?) {
+    Row(
+        modifier = Modifier.fillMaxWidth()
+            .then(if (onSelect != null) Modifier.clickable(role = Role.RadioButton, onClick = onSelect) else Modifier)
+            .heightIn(min = 48.dp).testTag("quick-slice-filament-${info.index}"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(stringResource(if (projectFilamentSummary == null) R.string.QuickSliceHelp
-            else R.string.QuickSliceProjectHelp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-        if (printerNames.isNotEmpty()) SliceChoiceField(
-            stringResource(R.string.QuickSlicePrinter), selectedPrinter, printerNames, onPrinterSelected,
-        )
-        if (filamentNames.isNotEmpty()) SliceChoiceField(
-            stringResource(R.string.QuickSliceFilament), selectedFilament, filamentNames, onFilamentSelected,
-        )
-        if (projectFilamentSummary != null) Text(
-            stringResource(R.string.QuickSliceProjectFilaments, projectFilamentSummary),
-            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp,
-        )
-        SliceChoiceField(stringResource(R.string.QuickSliceQuality), selectedQuality, qualityOptions, onQualitySelected)
-        OutlinedTextField(
-            value = layerHeight,
-            onValueChange = onLayerHeightChanged,
-            modifier = Modifier.fillMaxWidth().testTag("quick-slice-layer-height"),
-            label = { Text(stringResource(R.string.QuickSliceLayerHeight)) },
-            supportingText = if (invalidLayerHeight) ({ Text(stringResource(R.string.QuickSliceInvalidLayerHeight)) }) else null,
-            isError = invalidLayerHeight,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        )
-        OutlinedTextField(
-            value = infill,
-            onValueChange = onInfillChanged,
-            modifier = Modifier.fillMaxWidth().testTag("quick-slice-infill"),
-            label = { Text(stringResource(R.string.QuickSliceInfill)) },
-            supportingText = if (invalidInfill) ({ Text(stringResource(R.string.QuickSliceInvalidInfill)) }) else null,
-            isError = invalidInfill,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        )
-        QuickSliceToggle(stringResource(R.string.QuickSliceSupport), supports, onSupportsChanged)
-        QuickSliceToggle(stringResource(R.string.QuickSliceBrim), brim, onBrimChanged)
-        if (brim) OutlinedTextField(
-            value = brimWidth,
-            onValueChange = onBrimWidthChanged,
-            modifier = Modifier.fillMaxWidth().testTag("quick-slice-brim-width"),
-            label = { Text(stringResource(R.string.QuickSliceBrimWidth)) },
-            supportingText = if (invalidBrimWidth) ({ Text(stringResource(R.string.QuickSliceInvalidBrimWidth)) }) else null,
-            isError = invalidBrimWidth,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        )
+        if (onSelect != null) RadioButton(selected = selected, onClick = null)
+        FilamentColorDot(info.color, 24)
+        Column(Modifier.weight(1f)) {
+            Text("T${info.index} · ${info.title}", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
+            Text(tr("Düse {0} °C · Bett {1} °C", info.nozzle, info.bed),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        }
     }
+}
+
+@Composable
+private fun SliceNumberField(value: String, label: Int, error: Int?, tag: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        modifier = Modifier.fillMaxWidth().testTag(tag),
+        label = { Text(stringResource(label)) },
+        supportingText = error?.let { { Text(stringResource(it)) } },
+        isError = error != null,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+    )
+}
+
+@Composable
+private fun SliceValueFields(state: SliceValuesState, qualityOptions: List<String>) {
+    SliceChoiceField(stringResource(R.string.QuickSliceQuality), state.quality, qualityOptions, {
+        // The field always shows the height that is sliced, so a preset fills it in visibly.
+        state.quality = it
+        state.layerHeight = QuickSliceProfileValues.layerHeightFor(it)
+        state.errors = state.errors.copy(invalidLayerHeight = false)
+    })
+    SliceNumberField(state.layerHeight, R.string.QuickSliceLayerHeight,
+        R.string.QuickSliceInvalidLayerHeight.takeIf { state.errors.invalidLayerHeight }, "quick-slice-layer-height") {
+        state.layerHeight = it; state.errors = state.errors.copy(invalidLayerHeight = false)
+    }
+    SliceNumberField(state.infill, R.string.QuickSliceInfill,
+        R.string.QuickSliceInvalidInfill.takeIf { state.errors.invalidInfill }, "quick-slice-infill") {
+        state.infill = it; state.errors = state.errors.copy(invalidInfill = false)
+    }
+    QuickSliceToggle(stringResource(R.string.QuickSliceSupport), state.supports) { state.supports = it }
+    QuickSliceToggle(stringResource(R.string.QuickSliceBrim), state.brim) {
+        state.brim = it; state.errors = state.errors.copy(invalidBrimWidth = false)
+    }
+    if (state.brim) SliceNumberField(state.brimWidth, R.string.QuickSliceBrimWidth,
+        R.string.QuickSliceInvalidBrimWidth.takeIf { state.errors.invalidBrimWidth }, "quick-slice-brim-width") {
+        state.brimWidth = it; state.errors = state.errors.copy(invalidBrimWidth = false)
+    }
+}
+
+/** Shown on the filament screen: what "Schnell slicen" does with this filament. */
+@Composable
+internal fun FilamentSliceDefaultsRow(stored: SliceValues?, modifier: Modifier, onClick: () -> Unit) {
+    Surface(modifier.clickable(role = Role.Button, onClick = onClick), shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.QuickSliceTitle), color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
+                Text(stored?.let(::describeSliceValues) ?: tr("Werte aus dem Reiter „Druck“"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            }
+            Text("›", color = MaterialTheme.colorScheme.primary, fontSize = 26.sp)
+        }
+    }
+}
+
+internal fun describeSliceValues(values: SliceValues): String = buildList {
+    add("${values.layerHeight} mm")
+    add(tr("Füllung {0} %", values.infillPercent))
+    add(if (values.supports) tr("mit Stützen") else tr("ohne Stützen"))
+    add(if (values.brim) tr("Brim {0} mm", values.brimWidth) else tr("ohne Brim"))
+}.joinToString(" · ")
+
+@Composable
+internal fun FilamentSliceDefaultsDialog(
+    title: String,
+    initial: SliceValues,
+    canRemove: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (SliceValues?) -> Unit,
+) {
+    val values = remember(title) { SliceValuesState(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Schnell slicen mit {0}", title)) },
+        text = {
+            Column(
+                Modifier.fillMaxWidth().heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.7f)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                SliceValueFields(values, stringArrayResource(R.array.QuickSliceQualities).toList())
+                if (canRemove) TextButton(onClick = { onSave(null) }) { Text(tr("Wieder Werte aus dem Reiter „Druck“ nehmen")) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { values.resolve()?.let(onSave) }) { Text(stringResource(R.string.SettingsSave)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
 }
 
 @Composable
@@ -312,16 +324,8 @@ private fun QuickSliceToggle(label: String, checked: Boolean, onCheckedChange: (
     }
 }
 
-internal data class QuickSliceProfileSettings(
-    val layerHeight: String,
-    val infillPercent: String,
-    val supports: Boolean,
-    val brim: Boolean,
-    val brimWidth: String = QuickSliceProfileValues.DEFAULT_BRIM_WIDTH,
-)
-
 internal data class QuickSliceProfileResolution(
-    val settings: QuickSliceProfileSettings?,
+    val settings: SliceValues?,
     val invalidLayerHeight: Boolean,
     val invalidInfill: Boolean,
     val invalidBrimWidth: Boolean,
@@ -362,7 +366,7 @@ internal object QuickSliceProfileValues {
         val brimWidth = if (!brim) DEFAULT_BRIM_WIDTH else enteredBrimWidth.trim().replace(',', '.')
             .ifEmpty { DEFAULT_BRIM_WIDTH }.toBigDecimalOrNull()?.takeIf { it.signum() > 0 && it <= BigDecimal("100") }?.canonical()
         val invalidBrimWidth = brimWidth == null
-        val settings = if (invalidLayer || invalidInfill || invalidBrimWidth) null else QuickSliceProfileSettings(
+        val settings = if (invalidLayer || invalidInfill || invalidBrimWidth) null else SliceValues(
             layerHeight = layer!!,
             infillPercent = infill!!,
             supports = supports,

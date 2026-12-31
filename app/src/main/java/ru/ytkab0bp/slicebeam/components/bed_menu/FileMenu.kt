@@ -241,21 +241,6 @@ class FileMenu : ListBedMenu() {
 
         items += BedMenuItem(R.string.MenuFileCalibrations, R.drawable.menu_calibrate_la_28)
             .onClick { showCalibrationWorkspace(bed) }
-        items += BedMenuItem(R.string.MenuFileImportProfiles, R.drawable.folder_simple_arrow_up_outline_28)
-            .onClick {
-                val activity = bed.getContext() as? Activity ?: return@onClick
-                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "*/*"
-                    putExtra(
-                        Intent.EXTRA_MIME_TYPES,
-                        arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "text/plain"),
-                    )
-                }
-                activity.launchAppActivityResult(intent, MainActivity.REQUEST_CODE_IMPORT_PROFILES)
-            }
-        items += BedMenuItem(R.string.MenuFileExportProfiles, R.drawable.folder_simple_arrow_right_outline_28)
-            .onClick(::showProfileExportDialog)
         return items
     }
 
@@ -311,59 +296,6 @@ class FileMenu : ListBedMenu() {
     private fun showPrimitiveDialog(view: View) {
         val bed = fragment ?: return
         showPrimitiveShapeDialog(bed)
-    }
-
-    private fun showProfileExportDialog(view: View) {
-        val bed = fragment ?: return
-        val context = view.context
-        val config = SliceBeam.requireConfig()
-        val printProfiles = config.printConfigs.toList()
-        val filamentProfiles = config.filamentConfigs.toList()
-        val printerProfiles = config.printerConfigs.toList()
-        val categories = listOf(
-            printProfiles.map { it.title ?: "" },
-            filamentProfiles.map { it.title ?: "" },
-            printerProfiles.map { it.title ?: "" },
-        )
-        bed.showWorkspaceComposeDialog { dismiss ->
-            ProfileExportSelectionDialog(
-                titles = listOf(
-                    context.getString(R.string.MenuFileExportProfilesPrints),
-                    context.getString(R.string.MenuFileExportProfilesFilaments),
-                    context.getString(R.string.MenuFileExportProfilesPrinters),
-                ),
-                categories = categories,
-                cancelLabel = context.getString(android.R.string.cancel),
-                backLabel = context.getString(R.string.MenuOrientationPositionBack),
-                nextLabel = context.getString(R.string.IntroNext),
-                exportLabel = context.getString(R.string.MenuFileExportProfiles),
-                onDismiss = dismiss,
-                onComplete = { selectedIndices ->
-                    dismiss()
-                    val selectedPrints = selectedIndices[0].mapNotNull(printProfiles::getOrNull)
-                    val selectedFilaments = selectedIndices[1].mapNotNull(filamentProfiles::getOrNull)
-                    val selectedPrinters = selectedIndices[2].mapNotNull(printerProfiles::getOrNull)
-                    if (selectedPrints.isEmpty() && selectedFilaments.isEmpty() && selectedPrinters.isEmpty()) {
-                        bed.showWorkspaceMessageDialog(
-                            context.getString(R.string.MenuFileExportProfiles),
-                            context.getString(R.string.MenuFileExportProfilesNoProfiles),
-                            context.getString(android.R.string.ok),
-                        )
-                        return@ProfileExportSelectionDialog
-                    }
-
-                    MainActivity.EXPORTING_PRINTS = selectedPrints
-                    MainActivity.EXPORTING_FILAMENTS = selectedFilaments
-                    MainActivity.EXPORTING_PRINTERS = selectedPrinters
-                    val activity = bed.getContext() as? Activity ?: return@ProfileExportSelectionDialog
-                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                        type = "application/ini"
-                        putExtra(Intent.EXTRA_TITLE, "OrcaSlicerMobile_config_bundle.ini")
-                    }
-                    activity.launchAppActivityResult(intent, MainActivity.REQUEST_CODE_EXPORT_PROFILES)
-                },
-            )
-        }
     }
 
     @EventHandler(runOnMainThread = true)

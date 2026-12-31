@@ -91,8 +91,15 @@ internal data class Cc2Status(
 }
 
 /** One filament tray of the Canvas unit. [tray] counts from 0, like T0, T1 … in the G-code. */
-internal data class Cc2Tray(val canvas: Int, val tray: Int, val type: String, val name: String, val loaded: Boolean) {
+internal data class Cc2Tray(
+    val canvas: Int, val tray: Int, val type: String, val name: String, val loaded: Boolean,
+    val brand: String = "", val color: Int? = null,
+) {
     companion object {
+        /** "#RRGGBB" as the printer sends it; anything else counts as unknown. */
+        internal fun color(text: String?): Int? = text?.trim()?.removePrefix("#")?.takeIf { it.length == 6 || it.length == 8 }
+            ?.take(6)?.toLongOrNull(16)?.let { it.toInt() or 0xFF000000.toInt() }
+
         fun from(result: JsonObject): List<Cc2Tray> {
             val info = result.obj("canvas_info") ?: return emptyList()
             return info.array("canvas_list")?.filter { it.isJsonObject }?.map { it.asJsonObject }
@@ -105,6 +112,8 @@ internal data class Cc2Tray(val canvas: Int, val tray: Int, val type: String, va
                             type = it.string("filament_type").orEmpty(),
                             name = it.string("filament_name").orEmpty(),
                             loaded = it.int("status") == 1,
+                            brand = it.string("brand").orEmpty(),
+                            color = color(it.string("filament_color")),
                         )
                     }.orEmpty()
                 }.orEmpty()

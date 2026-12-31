@@ -30,10 +30,6 @@ object CadiLauncher {
         CadiSwitch.init(activity)
         CadiBlenderService.clearDone(activity)
         refresh()
-        ViewUtils.postOnMainThread({
-            val bed = runCatching { (activity as? MainActivity)?.navigationDelegate?.getCurrentFragment() as? BedFragment }.getOrNull()
-            bed?.let { ru.ytkab0bp.slicebeam.utils.ProjectHistory.offerLastOnStart(it) }
-        }, 2500)
     }
 
     fun onPause() {

@@ -20,40 +20,56 @@ class SlotFilamentProfilesTest {
         )
         val paletteGates = intArrayOf(0, 2, 3)
         val selectedGates = intArrayOf(0, 2, 3)
-        val ordered = SlotFilamentProfiles.ownProfilesForTools(
-            profiles, slots, selectedGates, profiles[0].title, 3, paletteGates,
-        ) { slot -> profiles[slot].title }
-        assertEquals(profiles, ordered)
+        assertEquals(listOf(0, 1, 2), (0..2).map {
+            SlotFilamentProfiles.profileSlotForTool(it, selectedGates, slots.size, paletteGates)
+        })
         assertEquals(1, SlotFilamentProfiles.profileSlotForTool(0, intArrayOf(2, 0, 3), 3, paletteGates))
         assertEquals(0, SlotFilamentProfiles.profileSlotForTool(1, intArrayOf(2, 0, 3), 3, paletteGates))
         assertEquals(2, SlotFilamentProfiles.profileSlotForTool(2, intArrayOf(2, 0, 3), 3, paletteGates))
         assertEquals(1, SlotFilamentProfiles.profileSlotForTool(1, intArrayOf(0, 2, 3), 3, null))
     }
 
-    @Test fun importedProjectUsesOwnTemperaturesMatchingThePhysicalAceMaterial() {
-        val abs = ConfigObject("Old slot title").apply {
-            put("filament_type", "ABS"); put("nozzle_temperature", "255")
+    /** The bug from the video: PLA slots of an opened 3MF were sliced with 270 °C from the ABS profile. */
+    @Test fun everySlotOfAnOpened3mfPrintsWithItsOwnMaterial() {
+        fun profile(title: String, type: String, nozzle: String) = ConfigObject(title).apply {
+            put("filament_type", type); put("nozzle_temperature", nozzle)
         }
-        val pla = ConfigObject("Own PLA").apply {
-            put("filament_type", "PLA"); put("nozzle_temperature", "205")
+        val abs = profile("Elegoo ABS", "ABS", "270")
+        val petg = profile("Elegoo PETG", "PETG", "240")
+        val pla = profile("Elegoo PLA", "PLA", "220")
+        val wrapper = ru.ytkab0bp.slicebeam.slic3r.Slic3rConfigWrapper().apply {
+            filamentConfigs.addAll(listOf(abs, petg, pla))
+            presets = ConfigObject().apply { put("filament", abs.title!!) }
         }
-        val petg = ConfigObject("Own PETG").apply {
-            put("filament_type", "PETG"); put("nozzle_temperature", "238")
-        }
-        val slots = listOf(FilamentSlot(0x111111, "PLA"), FilamentSlot(0x222222, "PETG"))
-        val ordered = SlotFilamentProfiles.ownProfilesForTools(
-            listOf(abs, pla, petg), slots, intArrayOf(1, 0), abs.title, 2,
-        ) { slot -> if (slot == 1) abs.title else pla.title }
-        assertEquals(listOf(petg, pla), ordered)
-        val target = ConfigObject().apply { put("nozzle_temperature", "190,190") }
         val definitions = mapOf("nozzle_temperature" to ConfigOptionDef().apply {
             key = "nozzle_temperature"; type = ConfigOptionType.INTS
         })
-        SlotFilamentProfiles.applyProfileVectors(target, ordered, definitions, ownValuesOnly = true)
-        assertEquals("238,205", target["nozzle_temperature"])
-        assertNull(SlotFilamentProfiles.ownProfilesForTools(
-            listOf(abs), listOf(FilamentSlot(0x222222, "PETG")), null, abs.title, 1,
-        ) { abs.title }.single())
+        fun nozzles() = ConfigObject().also { target ->
+            SlotFilamentProfiles.applyProfileVectors(target, (0..2).map {
+                SlotFilamentProfiles.projectProfile(wrapper.filamentConfigs, abs.title, abs.title,
+                    TemporaryProjectSettings.slots()!![it].type)
+                    .let { byMaterial -> wrapper.findFilament(TemporaryProjectSettings.profileTitle(it)) ?: byMaterial }
+            }, definitions)
+        }["nozzle_temperature"]
+        TemporaryProjectSettings.activate(ThreeMfProjectSettings("Projekt.3mf", emptyMap(),
+            listOf("ABS", "PETG", "PLA").map { mapOf("filament_colour" to "#FFFFFF", "filament_type" to it) }, emptyMap(),
+            filamentSettingsImported = false))
+        try {
+            assertEquals(true, TemporaryProjectSettings.usesOwnFilamentProfiles)
+            assertEquals("270,240,220", nozzles())
+            TemporaryProjectSettings.setProfileTitle(0, "Elegoo PLA", "PLA")
+            assertEquals("PLA", TemporaryProjectSettings.slots()!![0].type)
+            assertEquals("220,240,220", nozzles())
+            // Another material makes the chosen profile wrong, so the slot follows the material again.
+            TemporaryProjectSettings.setSlots(TemporaryProjectSettings.slots()!!.also { it[0].type = "PETG" })
+            assertNull(TemporaryProjectSettings.profileTitle(0))
+            assertEquals("240,240,220", nozzles())
+            TemporaryProjectSettings.setProfileTitle(2, "Elegoo PLA", "PLA")
+            TemporaryProjectSettings.removeFilament(0)
+            assertEquals("Elegoo PLA", TemporaryProjectSettings.profileTitle(1))
+        } finally {
+            TemporaryProjectSettings.clear()
+        }
     }
 
     @Test fun swappedAceGatesUseTheMatchingPhysicalSlotTemperatures() {
@@ -76,7 +92,7 @@ class SlotFilamentProfilesTest {
             "hot_plate_temp" to ConfigOptionDef().apply { key = "hot_plate_temp"; type = ConfigOptionType.INTS },
         )
 
-        SlotFilamentProfiles.applyProfileVectors(target, ordered, definitions, ownValuesOnly = true)
+        SlotFilamentProfiles.applyProfileVectors(target, ordered, definitions)
 
         assertEquals("245,205", target["nozzle_temperature"])
         assertEquals("80,55", target["hot_plate_temp"])
@@ -122,7 +138,7 @@ class SlotFilamentProfilesTest {
             "enable_pressure_advance" to ConfigOptionDef().apply { key = "enable_pressure_advance"; type = ConfigOptionType.BOOLS },
             "filament_colour" to ConfigOptionDef().apply { key = "filament_colour"; type = ConfigOptionType.STRINGS },
         )
-        SlotFilamentProfiles.applyProfileVectors(target, own, definitions, ownValuesOnly = true)
+        SlotFilamentProfiles.applyProfileVectors(target, own, definitions)
         assertEquals("0.035,0.065", target["pressure_advance"])
         assertEquals("1,1", target["enable_pressure_advance"])
         assertEquals("#112233;#AABBCC", target["filament_colour"])

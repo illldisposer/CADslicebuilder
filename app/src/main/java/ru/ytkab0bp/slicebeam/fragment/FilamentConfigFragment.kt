@@ -2,14 +2,25 @@ package ru.ytkab0bp.slicebeam.fragment
 
 import android.text.TextUtils
 import android.widget.Toast
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import ru.ytkab0bp.slicebeam.R
+import ru.ytkab0bp.slicebeam.components.bed_menu.FilamentSliceDefaultsDialog
+import ru.ytkab0bp.slicebeam.components.bed_menu.FilamentSliceDefaultsRow
+import ru.ytkab0bp.slicebeam.config.FilamentSliceDefaults
+import ru.ytkab0bp.slicebeam.config.FilamentSlots
+import ru.ytkab0bp.slicebeam.config.SliceValues
+import ru.ytkab0bp.slicebeam.ui.settings.FilamentSlotHeader
 import ru.ytkab0bp.slicebeam.SliceBeam
 import ru.ytkab0bp.slicebeam.config.ConfigObject
 import ru.ytkab0bp.slicebeam.slic3r.Slic3rUtils
 import ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles
 import ru.ytkab0bp.slicebeam.config.TemporaryProjectSettings
 import ru.ytkab0bp.slicebeam.config.ProfileSettingsRepository
-import ru.ytkab0bp.slicebeam.utils.Prefs
 
 /** Filament profile screen backed by Orca's native settings definitions and compatibility checks. */
 class FilamentConfigFragment : ProfileListFragment() {
@@ -19,26 +30,41 @@ class FilamentConfigFragment : ProfileListFragment() {
     private var lastUid = 0
     private var currentConfig: ConfigObject? = null
 
-    fun selectOwnFilamentSlot(index: Int) {
-        if (TemporaryProjectSettings.active) return
-        if (ProfileSettingsRepository.pendingCountFor(ConfigObject.PROFILE_LIST_FILAMENT) > 0 &&
-            !SliceBeam.savePendingProfileSettings()) {
+    private val editsImported: Boolean get() = TemporaryProjectSettings.importsFilamentSettings
+    private var showSliceValues by mutableStateOf(false)
+
+    @Composable
+    override fun SlotHeaderContent() {
+        FilamentSlotHeader(onSelect = ::selectSlot, onRemoved = ::showSelectedSlot)
+    }
+
+    /** What "Schnell slicen" does with this filament belongs to its other properties. */
+    @Composable
+    override fun ProfileHeaderContent(modifier: Modifier) {
+        if (editsImported) return
+        val revision = FilamentSlots.revision
+        val title = currentConfig?.title.orEmpty()
+        val stored = remember(revision, title) { FilamentSliceDefaults.get(title) }
+        FilamentSliceDefaultsRow(stored, modifier) { showSliceValues = true }
+        if (showSliceValues) FilamentSliceDefaultsDialog(
+            title = title,
+            initial = stored ?: SliceValues.fromPrintProfile(),
+            canRemove = stored != null,
+            onDismiss = { showSliceValues = false },
+            onSave = { FilamentSliceDefaults.set(title, it); showSliceValues = false },
+        )
+    }
+
+    private fun selectSlot(index: Int) {
+        if (!SlotFilamentProfiles.switchTo(index)) {
             getContext()?.let { Toast.makeText(it, R.string.ConfigSaveFailed, Toast.LENGTH_LONG).show() }
-            return
         }
-        val config = SliceBeam.requireConfig()
-        val currentTitle = config.presets?.get("filament")
-        val previousSlot = SlotFilamentProfiles.selectedSlot
-        if (index != previousSlot) {
-            if (!currentTitle.isNullOrBlank()) SlotFilamentProfiles.assign(previousSlot, currentTitle)
-            val target = SlotFilamentProfiles.profileForSlot(config, index, currentTitle)?.title
-            SlotFilamentProfiles.select(index)
-            if (!target.isNullOrBlank() && target != currentTitle &&
-                !SliceBeam.applyProfileSelection(filament = target)) {
-                SlotFilamentProfiles.select(previousSlot)
-                return
-            }
-        }
+        showSelectedSlot()
+    }
+
+    /** Shows the profile of the selected slot, also after the filament list changed it. */
+    fun showSelectedSlot() {
+        if (getView() == null) return
         onResetConfig()
         setProfileDropdownTitle(getCurrentConfig()?.title)
         onUpdateConfigItems()
@@ -114,26 +140,28 @@ class FilamentConfigFragment : ProfileListFragment() {
     override fun getConfigItems(): List<ProfileOptionElement> =
         OrcaFilamentSettingsBuilder.build(this)
 
-    override fun cloneCurrentProfile() {
+    override fun cloneCurrentProfile(title: String?) {
         val current = currentConfig ?: return
         val copy = ConfigObject(
-            SliceBeam.requireInstance().getString(R.string.SettingsProfileCopy, current.title),
+            title ?: SliceBeam.requireInstance().getString(R.string.SettingsProfileCopy, current.title),
         )
         copy.profileListType = ConfigObject.PROFILE_LIST_FILAMENT
         copy.values.putAll(current.values)
         val config = SliceBeam.requireConfig()
         val presets = config.presets ?: return
         val previousFilament = presets["filament"]
+        val project = TemporaryProjectSettings.usesOwnFilamentProfiles
         config.filamentConfigs.add(copy)
-        presets.put("filament", copy.title)
+        if (!project) presets.put("filament", copy.title)
         if (!saveConfigOrNotify()) {
             config.filamentConfigs.remove(copy)
             if (previousFilament == null) presets.remove("filament") else presets.put("filament", previousFilament)
             return
         }
+        SlotFilamentProfiles.bindSelected(copy.title.orEmpty(), SlotFilamentProfiles.materialOf(copy))
+        FilamentSliceDefaults.get(current.title)?.let { FilamentSliceDefaults.set(copy.title.orEmpty(), it) }
 
         currentConfig = ConfigObject(copy)
-        if (!TemporaryProjectSettings.active) SlotFilamentProfiles.assign(SlotFilamentProfiles.selectedSlot, copy.title.orEmpty())
         setProfileDropdownTitle(getCurrentConfig()?.title)
         compatItems = null
     }
@@ -151,7 +179,6 @@ class FilamentConfigFragment : ProfileListFragment() {
         val removedIndex = profiles.indexOf(stored)
         if (removedIndex < 0) return
         profiles.removeAt(removedIndex)
-        if (!TemporaryProjectSettings.active) SlotFilamentProfiles.remove(stored.title)
         val firstProfile = getItems(false).firstOrNull() ?: run {
             profiles.add(removedIndex, stored)
             return
@@ -163,6 +190,7 @@ class FilamentConfigFragment : ProfileListFragment() {
             compatItems = null
             return
         }
+        SlotFilamentProfiles.remove(stored.title)
         setProfileDropdownTitle(getCurrentConfig()?.title)
     }
 
@@ -177,7 +205,7 @@ class FilamentConfigFragment : ProfileListFragment() {
         stored.setTitle(title)
         stored.values.clear()
         stored.values.putAll(current.values)
-        presets.put("filament", title)
+        if (previousFilament == previousStored.title) presets.put("filament", title)
         if (!saveConfigOrNotify()) {
             stored.setTitle(previousStored.title)
             stored.values.clear()
@@ -186,13 +214,14 @@ class FilamentConfigFragment : ProfileListFragment() {
             return false
         }
         current.setTitle(title)
-        if (!TemporaryProjectSettings.active) SlotFilamentProfiles.rename(previousStored.title, title)
+        if (previousStored.title != title) SlotFilamentProfiles.rename(previousStored.title, title)
+        SlotFilamentProfiles.bindSelected(title, SlotFilamentProfiles.materialOf(stored))
         setProfileDropdownTitle(title)
         return true
     }
 
     override fun onResetConfig() {
-        val filament = SliceBeam.requireConfig().findFilament(SliceBeam.requireConfig().presets!!.get("filament"))
+        val filament = SliceBeam.requireConfig().findFilament(SlotFilamentProfiles.currentTitle(SliceBeam.requireConfig()))
             ?: SliceBeam.requireConfig().filamentConfigs.firstOrNull()
             ?: ConfigObject.createCustomFilamentProfile()
         currentConfig = ConfigObject(filament)
@@ -203,7 +232,8 @@ class FilamentConfigFragment : ProfileListFragment() {
     override val title: Int = R.string.SlotFilamentConfigTooltip
 
     override fun selectItem(item: ProfileListItem): Boolean {
-        if (!TemporaryProjectSettings.active &&
+        // Unsaved values belong to the profile shown until now.
+        if (!editsImported &&
             ProfileSettingsRepository.pendingCountFor(ConfigObject.PROFILE_LIST_FILAMENT) > 0 &&
             !SliceBeam.savePendingProfileSettings()) {
             getContext()?.let { Toast.makeText(it, R.string.ConfigSaveFailed, Toast.LENGTH_LONG).show() }
@@ -213,8 +243,10 @@ class FilamentConfigFragment : ProfileListFragment() {
             getContext()?.let { Toast.makeText(it, R.string.ConfigSaveFailed, Toast.LENGTH_LONG).show() }
             return false
         }
+        // Printers with synchronized gates do not bind the profile to a slot on their own.
+        if (!editsImported) SlotFilamentProfiles.bindSelected(item.title.orEmpty(),
+            SlotFilamentProfiles.materialOf(item as? ConfigObject))
         currentConfig = ConfigObject(item as ConfigObject)
-        if (!TemporaryProjectSettings.active) SlotFilamentProfiles.assign(SlotFilamentProfiles.selectedSlot, item.title.orEmpty())
         compatItems = null
         return true
     }

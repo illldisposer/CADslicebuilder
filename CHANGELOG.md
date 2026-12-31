@@ -1,5 +1,17 @@
 # Changelog
 
+## CADslicebuilder 1.6.20-beta – 2026-12-31
+
+- **Fix: falsche Temperaturen bei 3MF-Dateien.** Slots einer geöffneten 3MF wurden mit den Materialien der gespeicherten Palette gesliced. PLA in einem neuen Slot bekam so die 270/100 °C des aktiven ABS-Profils. Jetzt gehört zu jedem Slot ein eigenes Filamentprofil, und genau dessen Werte stehen im G-Code.
+- **Fix: Änderungen landeten im falschen Filamentprofil.** Bei geöffneter 3MF wurden sie im zuletzt aktiven Profil gespeichert statt im angezeigten.
+- **Filamente an einer Stelle.** Der Reiter oben zeigt die Farben der Slots und öffnet die Liste. „Bearbeiten“ führt zu Farbe, Profil, Temperaturen und allen weiteren Werten. Der zweite Filamentknopf und die Filamentauswahl im Druckerfenster sind entfallen. Neu beim Speichern: „Als neues Profil speichern“.
+- **Druckerfilamente synchronisieren geht jetzt mit dem Centauri Carbon 2.** Material, Farbe und passendes Profil kommen aus dem Canvas. Bisher fragte die App nur Klipper-Drucker ab.
+- **Schnell slicen je Filament.** Schichthöhe, Füllung, Stützen und Brim lassen sich mit dem Filament speichern. „Manuell slicen“ zeigt die Filamente mit Temperaturen und ist mit diesen Werten vorbelegt. Das Druckprofil wird dabei nicht mehr verändert.
+- **Druckplatte im Sendefenster.** Nach einem Wechsel wird automatisch neu gesliced, weil die Betttemperatur in der Datei steht. Unter „Drucker“ steht die Platte nur noch bei Druckern ohne Direktversand.
+- **Einstellungsdatei.** App → Einstellungen sichern: alle Werte mit Erklärung als Textdatei, ohne Zugangscode. Der Import zeigt vorher jede Änderung und lässt sich rückgängig machen. Profil-Import und -Export sind aus dem Projekt-Menü hierher gezogen.
+- **Untere Menüleiste einklappbar.**
+- Meldungen mit Knopf lassen sich wegwischen. Die Meldung „Letztes Projekt“ beim Start ist weg.
+
 ## CADslicebuilder 1.6.19-beta – 2026-12-30
 
 - **Neu: Meldung aufs Handy, wenn eine neue Version da ist.** Die App sucht etwa zweimal am Tag bei GitHub, auch wenn sie geschlossen ist, ohne Push-Dienst und ohne eigenen Server. Jede Version wird nur einmal gemeldet, Antippen öffnet das Update-Fenster. Ab Android 13 fragt die App einmal um Erlaubnis. Schalter: App → Benutzeroberfläche → Meldung bei neuen Versionen. Stromsparfunktionen mancher Handys können die Meldung verzögern.

@@ -1,16 +1,16 @@
 {
-  "version": "1.6.19-beta",
+  "version": "1.6.20-beta",
   "bild": "",
   "title": {
-    "de": "Meldung, wenn es etwas Neues gibt",
-    "en": "A message when there is something new",
-    "ru": "Уведомление о новых версиях",
-    "tr": "Yenilik olduğunda bildirim"
+    "de": "Filamente an einer Stelle",
+    "en": "Filaments in one place",
+    "ru": "Филаменты в одном месте",
+    "tr": "Filamentler tek yerde"
   },
   "text": {
-    "de": "• Dein Handy meldet sich, wenn eine neue Version da ist, auch bei geschlossener App\n• Die App fragt dich beim ersten Start danach (ab Android 13)\n• Ein- und ausschalten unter App → Benutzeroberfläche",
-    "en": "• Your phone tells you when a new version is out, even when the app is closed\n• The app asks you about it on the first start (Android 13 and later)\n• Turn it on or off in the interface section of the app settings",
-    "ru": "• Телефон сообщит о новой версии, даже если приложение закрыто\n• Приложение спросит об этом при первом запуске (Android 13 и новее)\n• Включить или выключить можно в настройках приложения, в разделе интерфейса",
-    "tr": "• Yeni sürüm çıktığında, uygulama kapalı olsa bile telefonunuz haber verir\n• Uygulama ilk açılışta size sorar (Android 13 ve üzeri)\n• Uygulama ayarlarının arayüz bölümünden açıp kapatabilirsiniz"
+    "de": "• Jeder Slot druckt mit den Temperaturen seines eigenen Filaments, auch bei 3MF-Dateien\n• Alles zum Filament hinter dem Knopf mit den Farben oben\n• Filamente aus dem Centauri Carbon 2 übernehmen\n• Schnell slicen merkt sich Schichthöhe, Füllung, Stützen und Brim je Filament\n• Druckplatte beim Senden wählen\n• Alle Einstellungen als Textdatei sichern und einlesen\n• Menüleiste unten einklappbar",
+    "en": "• Every slot prints with the temperatures of its own filament, also with 3MF files\n• Everything about filaments behind the button with the colors at the top\n• Take over the filaments loaded in the Centauri Carbon 2\n• Quick slice remembers layer height, infill, supports and brim per filament\n• Choose the build plate when sending\n• Save and load all settings as a text file\n• The bottom menu bar can be folded",
+    "ru": "• Каждый слот печатает с температурами своего филамента, в том числе для 3MF\n• Всё о филаментах — за кнопкой с цветами вверху\n• Загрузка списка филаментов из Centauri Carbon 2\n• Быстрая нарезка запоминает высоту слоя, заполнение, поддержки и кайму для каждого филамента\n• Выбор пластины при отправке\n• Все настройки можно сохранить в текстовый файл и загрузить обратно\n• Нижнюю панель меню можно свернуть",
+    "tr": "• Her yuva kendi filamentinin sıcaklıklarıyla basar, 3MF dosyalarında da\n• Filamentle ilgili her şey üstteki renkli düğmenin arkasında\n• Centauri Carbon 2’de takılı filamentleri devralma\n• Hızlı dilimleme katman yüksekliğini, dolguyu, desteği ve kenarlığı filamente göre hatırlar\n• Gönderirken baskı plakasını seçme\n• Tüm ayarları metin dosyası olarak kaydetme ve yükleme\n• Alttaki menü çubuğu kapatılabilir"
   }
 }

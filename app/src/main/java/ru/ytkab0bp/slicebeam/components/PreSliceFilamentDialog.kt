@@ -121,6 +121,8 @@ object PreSliceFilamentDialog {
             }
         } else null
 
+        val slotNames = ru.ytkab0bp.slicebeam.config.FilamentSlots.infos().map { FilamentSlot(it.color, it.title) }
+            .takeIf { it.size == slots.size } ?: slots
         fragment.showWorkspaceComposeDialog { dismiss ->
             PreSliceFilamentDialogContent(
                 titleLabel = titleLabel,
@@ -129,7 +131,8 @@ object PreSliceFilamentDialog {
                 content = {
                     PreSliceFilamentContent(
                         model = model,
-                        slots = slots,
+                        // The profile name says more than "PLA" when several PLA profiles exist.
+                        slots = if (physicalGates.isEmpty()) slotNames else slots,
                         objectCount = objectCount,
                         selectedSlots = selectedSlots.value,
                         onSelectedSlotsChange = { selectedSlots.value = it },

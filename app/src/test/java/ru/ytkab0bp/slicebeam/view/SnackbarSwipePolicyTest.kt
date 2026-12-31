@@ -9,7 +9,8 @@ class SnackbarSwipePolicyTest {
     @Test
     fun aFastRightFlingDismissesPastTheVisibleCard() {
         val release = SnackbarSwipePolicy.release(
-            lifetimeMs = 2500,
+            dismissible = true,
+            offsetX = 0f,
             velocityX = 1500f,
             viewWidth = 320,
             marginPx = 24,
@@ -22,7 +23,8 @@ class SnackbarSwipePolicyTest {
     @Test
     fun aFastLeftFlingDismissesPastTheVisibleCard() {
         val release = SnackbarSwipePolicy.release(
-            lifetimeMs = 5000,
+            dismissible = true,
+            offsetX = 0f,
             velocityX = -1800f,
             viewWidth = 320,
             marginPx = 24,
@@ -35,7 +37,8 @@ class SnackbarSwipePolicyTest {
     @Test
     fun aSlowSwipeReturnsToItsOriginalPosition() {
         val release = SnackbarSwipePolicy.release(
-            lifetimeMs = 2500,
+            dismissible = true,
+            offsetX = 0f,
             velocityX = 1499.9f,
             viewWidth = 320,
             marginPx = 24,
@@ -48,7 +51,8 @@ class SnackbarSwipePolicyTest {
     @Test
     fun persistentTaggedProgressCannotBeDismissedBySwiping() {
         val release = SnackbarSwipePolicy.release(
-            lifetimeMs = 0,
+            dismissible = false,
+            offsetX = 0f,
             velocityX = 2400f,
             viewWidth = 320,
             marginPx = 24,
@@ -61,7 +65,8 @@ class SnackbarSwipePolicyTest {
     @Test
     fun invalidGeometryDoesNotDismissTheSnackbar() {
         val release = SnackbarSwipePolicy.release(
-            lifetimeMs = 2500,
+            dismissible = true,
+            offsetX = 0f,
             velocityX = 2400f,
             viewWidth = 0,
             marginPx = 24,
@@ -69,5 +74,15 @@ class SnackbarSwipePolicyTest {
 
         assertFalse(release.dismiss)
         assertEquals(0f, release.targetX)
+    }
+
+    @Test
+    fun aSlowSwipeFarEnoughDismisses() {
+        val release = SnackbarSwipePolicy.release(
+            dismissible = true, offsetX = -120f, velocityX = 0f, viewWidth = 320, marginPx = 24,
+        )
+
+        assertTrue(release.dismiss)
+        assertEquals(-344f, release.targetX)
     }
 }

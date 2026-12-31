@@ -42,6 +42,8 @@ object TemporaryProjectSettings {
     private val filamentEdits = ArrayList<MutableMap<String, String>>()
     private var palette: List<FilamentSlot>? = null
     private val gateChoices = HashMap<String, IntArray>()
+    /** Own filament profile chosen for each slot of this project; null means "by material". */
+    private val slotProfiles = ArrayList<String?>()
     var syncedPrinter: String? = null
         private set
     private val state = MutableStateFlow(TemporaryProjectState())
@@ -77,6 +79,7 @@ object TemporaryProjectSettings {
             FilamentSlot(parseColor(values["filament_colour"]), values["filament_type"] ?: "PLA")
         }
         gateChoices.clear()
+        slotProfiles.clear()
         syncedPrinter = null
         state.value = TemporaryProjectState(
             sourceName = data?.sourceName.orEmpty(),
@@ -94,11 +97,35 @@ object TemporaryProjectSettings {
     fun clear() { if (active) activate(null) }
 
     val importsFilamentSettings: Boolean get() = data?.filamentSettingsImported == true
-    val prefersOwnFilamentTemperatures: Boolean get() = data?.preferOwnFilamentTemperatures == true
+
+    /** The 3MF only brought colors: every slot prints with one of the user's own filament profiles. */
+    val usesOwnFilamentProfiles: Boolean get() = active && !importsFilamentSettings
+
+    @Synchronized fun profileTitle(slot: Int): String? = slotProfiles.getOrNull(slot)
+
+    @Synchronized fun setProfileTitle(slot: Int, title: String, material: String?) {
+        val slots = palette ?: return
+        if (slot !in slots.indices) return
+        while (slotProfiles.size <= slot) slotProfiles.add(null)
+        slotProfiles[slot] = title
+        if (!material.isNullOrBlank() && !material.equals(slots[slot].type, ignoreCase = true)) {
+            palette = slots.mapIndexed { index, value ->
+                if (index == slot) FilamentSlot(value.color, material) else value
+            }
+            filamentEdits.getOrNull(slot)?.put("filament_type", material)
+        }
+        changed()
+    }
+
+    /** A null [newTitle] forgets the profile, so the slot falls back to its material. */
+    @Synchronized fun renameProfile(oldTitle: String?, newTitle: String?) {
+        for (index in slotProfiles.indices) if (slotProfiles[index] == oldTitle) slotProfiles[index] = newTitle
+    }
 
     private fun changed(settingsChanged: Boolean = true) {
         if (settingsChanged) sliceRevision++
         state.value = state.value.copy(revision = state.value.revision + 1, filamentCount = palette?.size ?: 0)
+        FilamentSlots.changed()
         onChanged?.invoke(settingsChanged)
     }
 
@@ -112,6 +139,12 @@ object TemporaryProjectSettings {
 
     @Synchronized fun setSlots(slots: List<FilamentSlot>) {
         if (!active || slots.isEmpty()) return
+        // A slot that got another material can no longer print with the profile of the old one.
+        palette?.forEachIndexed { index, old ->
+            val next = slots.getOrNull(index)
+            if (index < slotProfiles.size && next != null && !next.type.equals(old.type, ignoreCase = true)) slotProfiles[index] = null
+        }
+        while (slotProfiles.size > slots.size) slotProfiles.removeAt(slotProfiles.lastIndex)
         palette = slots.take(16).map { FilamentSlot(it.color, it.type) }
         while (filamentEdits.size < palette!!.size) filamentEdits.add(LinkedHashMap())
         while (filamentEdits.size > palette!!.size) filamentEdits.removeAt(filamentEdits.lastIndex)
@@ -293,6 +326,7 @@ object TemporaryProjectSettings {
         val rows = project.filaments.toMutableList()
         if (index in rows.indices) rows.removeAt(index)
         if (index in filamentEdits.indices) filamentEdits.removeAt(index)
+        if (index in slotProfiles.indices) slotProfiles.removeAt(index)
         palette = palette?.filterIndexed { slot, _ -> slot != index }
         data = project.copy(filaments = rows)
         state.value = state.value.copy(selectedFilament = state.value.selectedFilament.coerceAtMost((palette?.lastIndex ?: 0).coerceAtLeast(0)))

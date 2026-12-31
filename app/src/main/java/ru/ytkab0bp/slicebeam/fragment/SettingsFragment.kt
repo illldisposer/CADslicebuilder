@@ -63,12 +63,16 @@ import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.SetupActivity
 import ru.ytkab0bp.slicebeam.SliceBeam
 import ru.ytkab0bp.slicebeam.ai.CadiSwitch
+import ru.ytkab0bp.slicebeam.backup.SettingsFile
+import ru.ytkab0bp.slicebeam.backup.SettingsFileController
+import ru.ytkab0bp.slicebeam.backup.SettingsImportDialog
 import ru.ytkab0bp.slicebeam.components.ColorChooserDialog
 import ru.ytkab0bp.slicebeam.events.BeamServerDataUpdatedEvent
 import ru.ytkab0bp.slicebeam.events.CloudUserInfoUpdatedEvent
 import ru.ytkab0bp.slicebeam.events.CameraProjectionChangedEvent
 import ru.ytkab0bp.slicebeam.events.CameraPresetRequestedEvent
 import ru.ytkab0bp.slicebeam.components.bed_menu.CameraPreset
+import ru.ytkab0bp.slicebeam.components.bed_menu.ProfileExportSelectionDialog
 import ru.ytkab0bp.slicebeam.navigation.Fragment
 import ru.ytkab0bp.slicebeam.navigation.MobileNavigationDelegate
 import ru.ytkab0bp.slicebeam.theme.BeamTheme
@@ -79,6 +83,7 @@ import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceMessageDialog
 import ru.ytkab0bp.slicebeam.utils.ConverterStorage
 import ru.ytkab0bp.slicebeam.utils.Prefs
 import ru.ytkab0bp.slicebeam.utils.UpdateNotice
+import ru.ytkab0bp.slicebeam.utils.tr
 
 /** App settings rendered in Compose, separate from the profile editing screens. */
 class SettingsFragment : Fragment() {
@@ -90,6 +95,7 @@ class SettingsFragment : Fragment() {
     private var showAccentColorDialog by mutableStateOf(false)
     private var showFolderPickerError by mutableStateOf(false)
     private var showResetConfirmation by mutableStateOf(false)
+    private var showProfileExport by mutableStateOf(false)
 
     override fun onCreate() {
         super.onCreate()
@@ -144,6 +150,12 @@ class SettingsFragment : Fragment() {
                             onAbout = { startSetup(SetupActivity.EXTRA_ABOUT) },
                             onBoosty = { startSetup(SetupActivity.EXTRA_BOOSTY_ONLY) },
                             onReset = ::confirmReset,
+                            onExportSettings = ::exportSettings,
+                            onImportSettings = ::importSettings,
+                            onExportProfiles = { showProfileExport = true },
+                            onUndoImport = if (SettingsFileController.revision >= 0 && SettingsFile.canUndo(ctx)) ({
+                                (getContext() as? Activity)?.let(SettingsFileController::undo); Unit
+                            }) else null,
                             cadiState = ctx.getString(if (CadiSwitch.enabled) R.string.SettingsCadiOn else R.string.SettingsCadiOff),
                             onCadi = { CadiSwitch.set(!CadiSwitch.enabled) },
                             updateNoticeState = ctx.getString(if (UpdateNotice.isActive(ctx)) R.string.SettingsCadiOn else R.string.SettingsCadiOff),
@@ -151,6 +163,12 @@ class SettingsFragment : Fragment() {
                                 (getContext() as? Activity)?.let { UpdateNotice.change(it, !UpdateNotice.isActive(it)) }
                             },
                         )
+                        SettingsFileController.preview?.let { changes ->
+                            SettingsImportDialog(changes, onDismiss = SettingsFileController::close) { chosen ->
+                                (getContext() as? Activity)?.let { SettingsFileController.apply(it, chosen) }
+                            }
+                        }
+                        if (showProfileExport) ProfileExport { showProfileExport = false }
                         activeChoiceDialog?.let { dialog ->
                             SettingsChoiceDialog(dialog) { activeChoiceDialog = null }
                         }
@@ -330,6 +348,56 @@ class SettingsFragment : Fragment() {
         } catch (_: Exception) {
             showFolderPickerError = true
         }
+    }
+
+    private fun exportSettings() {
+        val activity = getContext() as? Activity ?: return
+        activity.launchAppActivityResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TITLE, SettingsFile.FILE_NAME)
+        }, MainActivity.REQUEST_CODE_EXPORT_SETTINGS)
+    }
+
+    /** One entry for everything: the settings file, single .ini profiles and Orca bundles. */
+    private fun importSettings() {
+        val activity = getContext() as? Activity ?: return
+        activity.launchAppActivityResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES,
+                arrayOf("text/plain", "application/octet-stream", "application/zip", "application/x-zip-compressed"))
+        }, MainActivity.REQUEST_CODE_IMPORT_PROFILES)
+    }
+
+    @Composable
+    private fun ProfileExport(onDismiss: () -> Unit) {
+        val config = SliceBeam.requireConfig()
+        val lists = remember { listOf(config.printConfigs.toList(), config.filamentConfigs.toList(), config.printerConfigs.toList()) }
+        ProfileExportSelectionDialog(
+            titles = listOf(stringResource(R.string.MenuFileExportProfilesPrints),
+                stringResource(R.string.MenuFileExportProfilesFilaments), stringResource(R.string.MenuFileExportProfilesPrinters)),
+            categories = lists.map { list -> list.map { it.title.orEmpty() } },
+            cancelLabel = stringResource(android.R.string.cancel),
+            backLabel = stringResource(R.string.MenuOrientationPositionBack),
+            nextLabel = stringResource(R.string.IntroNext),
+            exportLabel = stringResource(R.string.MenuFileExportProfiles),
+            onDismiss = onDismiss,
+            onComplete = { chosen ->
+                onDismiss()
+                val picked = chosen.mapIndexed { index, positions -> positions.mapNotNull(lists[index]::getOrNull) }
+                val activity = getContext() as? Activity
+                if (activity != null && picked.any { it.isNotEmpty() }) {
+                    MainActivity.EXPORTING_PRINTS = picked[0]
+                    MainActivity.EXPORTING_FILAMENTS = picked[1]
+                    MainActivity.EXPORTING_PRINTERS = picked[2]
+                    activity.launchAppActivityResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        type = "application/ini"
+                        putExtra(Intent.EXTRA_TITLE, "OrcaSlicerMobile_config_bundle.ini")
+                    }, MainActivity.REQUEST_CODE_EXPORT_PROFILES)
+                }
+            },
+        )
     }
 
     private fun confirmReset() {
@@ -517,6 +585,10 @@ internal fun SettingsContent(
     onCadi: () -> Unit = {},
     updateNoticeState: String = "",
     onUpdateNotice: () -> Unit = {},
+    onExportSettings: () -> Unit = {},
+    onImportSettings: () -> Unit = {},
+    onExportProfiles: () -> Unit = {},
+    onUndoImport: (() -> Unit)? = null,
 ) {
     val configuration = LocalConfiguration.current
     val compactLayout = SettingsMenuLayoutPolicy.usesCompactLayout(
@@ -646,6 +718,29 @@ internal fun SettingsContent(
                 }
             }
 
+            val backupSection: @Composable () -> Unit = {
+                SettingsSection(
+                    index = 6,
+                    expandedSections = expandedSections,
+                    onToggle = onToggleSection,
+                    iconRes = R.drawable.folder_simple_arrow_right_outline_28,
+                    title = tr("Einstellungen sichern"),
+                    compactLayout = compactLayout,
+                    denseLandscape = shortLandscapeLayout,
+                ) {
+                    SettingsActionRow(R.drawable.folder_simple_arrow_right_outline_28, tr("Alle Einstellungen exportieren"),
+                        tr("Eine Textdatei mit allen Werten, ohne Zugangscode"), onExportSettings, compactLayout = compactLayout)
+                    SettingsActionRow(R.drawable.folder_simple_arrow_up_outline_28, tr("Einstellungen importieren"),
+                        tr("Zeigt vorher, was sich ändert. Nimmt auch .ini-Profile."), onImportSettings, compactLayout = compactLayout)
+                    onUndoImport?.let {
+                        SettingsActionRow(R.drawable.refresh_outline_28, tr("Letzten Import rückgängig machen"), null, it,
+                            compactLayout = compactLayout)
+                    }
+                    SettingsActionRow(R.drawable.folder_simple_arrow_right_outline_28, tr("Einzelne Profile exportieren (.ini)"),
+                        tr("Enthält auch den Zugangscode, wenn du einen Drucker auswählst"), onExportProfiles, compactLayout = compactLayout)
+                }
+            }
+
             val converterSection: @Composable () -> Unit = {
                 SettingsSection(
                     index = 1,
@@ -754,6 +849,7 @@ internal fun SettingsContent(
                     Column(modifier = Modifier.weight(1f)) {
                         cloudSection()
                         interfaceSection()
+                        backupSection()
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         devicesSection()
@@ -765,6 +861,7 @@ internal fun SettingsContent(
             } else {
                 cloudSection()
                 interfaceSection()
+                backupSection()
                 devicesSection()
                 converterSection()
                 cameraSection()
@@ -915,6 +1012,18 @@ private fun SettingsActionRow(
     destructive: Boolean = false,
     compactLayout: Boolean,
     denseLandscape: Boolean = false,
+) = SettingsActionRow(iconRes, stringResource(titleRes), description, onClick, modifier, destructive, compactLayout, denseLandscape)
+
+@Composable
+private fun SettingsActionRow(
+    @DrawableRes iconRes: Int,
+    title: String,
+    description: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    destructive: Boolean = false,
+    compactLayout: Boolean,
+    denseLandscape: Boolean = false,
 ) {
     val foreground = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     Surface(
@@ -941,7 +1050,7 @@ private fun SettingsActionRow(
             )
             Column(modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
                 Text(
-                    text = stringResource(titleRes),
+                    text = title,
                     color = foreground,
                     fontSize = if (denseLandscape) 14.sp else if (compactLayout) 15.sp else 16.sp,
                     fontWeight = FontWeight.SemiBold,

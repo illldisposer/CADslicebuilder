@@ -407,14 +407,37 @@ internal object Cc2Monitor {
         }
     }
 
+    private fun awaitConnection(): Cc2Connection? {
+        val deadline = System.nanoTime() + 25_000_000_000L
+        var connection = worker?.connection
+        while ((connection == null || connection.closed) && System.nanoTime() < deadline) {
+            Thread.sleep(300)
+            connection = worker?.connection
+        }
+        return connection
+    }
+
+    /** What is loaded in the Canvas unit. [done] runs on the main thread, with an error text on failure. */
+    fun readTrays(done: (List<Cc2Tray>, String?) -> Unit) {
+        refresh()
+        background {
+            var trays = emptyList<Cc2Tray>()
+            val connection = awaitConnection()
+            val failure = if (connection == null || connection.closed) {
+                (link as? Link.Offline)?.let { Notice(it.message) } ?: Notice(R.string.PrinterNotConnected)
+            } else try {
+                trays = Cc2Tray.from(connection.request(2005))
+                if (trays.isEmpty()) Notice(R.string.PrinterStartNoTrays) else null
+            } catch (error: Cc2Exception) {
+                describe(error)
+            }
+            ViewUtils.postOnMainThread { done(trays, failure?.let { ru.ytkab0bp.slicebeam.SliceBeam.requireInstance().getString(it.message, it.detail) }) }
+        }
+    }
+
     private fun check(request: StartRequest) {
         background {
-            val deadline = System.nanoTime() + 25_000_000_000L
-            var connection = worker?.connection
-            while ((connection == null || connection.closed) && System.nanoTime() < deadline) {
-                Thread.sleep(300)
-                connection = worker?.connection
-            }
+            val connection = awaitConnection()
             var slots = emptyList<Cc2StartPlan.Slot>()
             var failure: Notice? = null
             if (connection == null || connection.closed) {

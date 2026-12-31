@@ -575,6 +575,10 @@ catch (e:IOException) {
 throw RuntimeException(e)
 }
 }
+else if (requestCode == MainActivity.REQUEST_CODE_EXPORT_SETTINGS)
+{
+data?.data?.let { ru.ytkab0bp.slicebeam.backup.SettingsFileController.write(this, it) }
+}
 else if (requestCode == MainActivity.REQUEST_CODE_IMPORT_PROFILES)
 {
 val uri = data?.getData() ?: return
@@ -589,7 +593,13 @@ return
 }
 if (isOrcaBundleFile(fileName))
 {
-loadConvertedProfile(uri)
+runInWorkspaceBed { loadConvertedProfile(uri) }
+return
+}
+val text = runCatching { contentResolver.openInputStream(uri)?.use { String(it.readBytes(), StandardCharsets.UTF_8) } }.getOrNull().orEmpty()
+if (ru.ytkab0bp.slicebeam.backup.SettingsFileFormat.matches(text))
+{
+ru.ytkab0bp.slicebeam.backup.SettingsFileController.open(this, text)
 return
 }
 if (!fileName.endsWith(".ini"))
@@ -602,7 +612,8 @@ return
 }
 try
 {
-loadIniForImport(getContentResolver().openInputStream(uri) ?: return)
+val stream = getContentResolver().openInputStream(uri) ?: return
+runInWorkspaceBed { loadIniForImport(stream) }
 }
 catch (e:FileNotFoundException) {
 showFileOperationError(getString(R.string.MenuFileImportProfilesFailed), e.toString())
@@ -2383,6 +2394,8 @@ val REQUEST_CODE_CONVERTER_ROOT_FIRST_LAUNCH = 12
 val REQUEST_CODE_CONVERTER_ROOT_SETTINGS = 13
 @JvmField
 val REQUEST_CODE_CONVERTER_ROOT_SAVE = 14
+/** CADslicebuilder: all settings as one text file. */
+const val REQUEST_CODE_EXPORT_SETTINGS = 17
 /** CADslicebuilder: STL/OBJ picked to be used as a drill tool. */
 @JvmField
 val REQUEST_CODE_OPEN_DRILL_TOOL = 16
@@ -2402,6 +2415,7 @@ private val ACTIVITY_RESULT_REQUEST_CODES = intArrayOf(
     REQUEST_CODE_CONVERTER_ROOT_SETTINGS,
     REQUEST_CODE_CONVERTER_ROOT_SAVE,
     REQUEST_CODE_OPEN_DRILL_TOOL,
+    REQUEST_CODE_EXPORT_SETTINGS,
     ru.ytkab0bp.slicebeam.components.KromacutEditorMenu.REQUEST_CODE_FILE,
 )
 private val STEP_DIALOG_HOST_RETRY_DELAY_MS = 100L

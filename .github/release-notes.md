@@ -9,7 +9,8 @@ Modelle bearbeiten, mit der nativen **OrcaSlicer-Engine** direkt auf dem Gerät 
 - Natives Slicing mit OrcaSlicer-Profilen, G-Code-Vorschau
 - Druckerprofil bei der Ersteinrichtung frei wählbar, Direktversand per WLAN an den Elegoo Centauri Carbon 2
 - Direktversand an Bambu Lab (z. B. P1S) im „LAN Only“-Modus
-- Alle Filament-Einstellungen frei wählbar und dauerhaft gespeichert
+- Alle Filament-Einstellungen frei wählbar und dauerhaft gespeichert, Filamente aus dem Centauri Carbon 2 übernehmen
+- Alle Einstellungen als Textdatei sichern und wieder einlesen
 - Oberfläche in Deutsch, Englisch, Russisch und Türkisch
 - Druckfenster für den Centauri Carbon 2: Druckstart, Livebild, Temperaturen, Pause
 - Datei-Explorer für Drucker (Centauri Carbon 2) und Handy

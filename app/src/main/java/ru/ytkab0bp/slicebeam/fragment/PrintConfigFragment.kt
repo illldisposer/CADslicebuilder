@@ -34,8 +34,6 @@ class PrintConfigFragment : ProfileListFragment() {
 
     override fun useAccordionCategories(): Boolean = true
 
-    override fun showFilamentPalette(): Boolean = false
-
     override fun showBelowFilamentPaletteContent(): Boolean = true
 
     override fun onCreate() {
@@ -202,10 +200,10 @@ class PrintConfigFragment : ProfileListFragment() {
         )
     }
 
-    override fun cloneCurrentProfile() {
+    override fun cloneCurrentProfile(title: String?) {
         val current = currentConfig ?: return
         val copy = ConfigObject(
-            SliceBeam.requireInstance().getString(R.string.SettingsProfileCopy, current.title),
+            title ?: SliceBeam.requireInstance().getString(R.string.SettingsProfileCopy, current.title),
         )
         copy.profileListType = ConfigObject.PROFILE_LIST_PRINT
         copy.values.putAll(current.values)

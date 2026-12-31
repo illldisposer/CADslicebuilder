@@ -45,6 +45,11 @@ class PrinterConfigFragment : ProfileListFragment() {
         )
     }
 
+    /** The build plate is chosen in the send dialog; only without one it stays in this list. */
+    val choosesPlateWhenSending: Boolean get() = currentConfig?.let {
+        ru.ytkab0bp.slicebeam.components.bed_menu.SlicePreparationTools.isSendTarget(it.get("host_type"), it.get("print_host"))
+    } == true
+
     fun getConfiguredExtruderCount(): Int = currentConfig?.extruderCount ?: 0
 
     private fun openPrinterWebUi() {
@@ -63,10 +68,10 @@ class PrinterConfigFragment : ProfileListFragment() {
         }
     }
 
-    override fun cloneCurrentProfile() {
+    override fun cloneCurrentProfile(title: String?) {
         val original = currentConfig ?: return
         val copy = ConfigObject(
-            SliceBeam.requireInstance().getString(R.string.SettingsProfileCopy, original.title),
+            title ?: SliceBeam.requireInstance().getString(R.string.SettingsProfileCopy, original.title),
         )
         copy.profileListType = ConfigObject.PROFILE_LIST_PRINTER
         copy.values.putAll(original.values)

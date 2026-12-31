@@ -18,20 +18,17 @@ class WorkspaceProfileSelectionLogicTest {
     fun applyingIndicesResolvesNamesAndDoesNotInventMissingProfiles() {
         val selected = WorkspaceProfileSelectionLogic.resolve(
             listOf("Printer A", "Printer B"), 1,
-            listOf("PLA"), 0,
             emptyList(), 0,
         )
         assertEquals("Printer B", selected.printer)
-        assertEquals("PLA", selected.filament)
         assertNull(selected.process)
     }
 
     @Test
-    fun profileChangesAreComparedAcrossAllThreeProfileKinds() {
-        val before = WorkspaceProfileSelection("Printer A", "PLA", "0.20 mm")
+    fun profileChangesAreComparedAcrossBothProfileKinds() {
+        val before = WorkspaceProfileSelection("Printer A", "0.20 mm")
         assertFalse(WorkspaceProfileSelectionLogic.didChange(before, before.copy()))
         assertTrue(WorkspaceProfileSelectionLogic.didChange(before, before.copy(printer = "Printer B")))
-        assertTrue(WorkspaceProfileSelectionLogic.didChange(before, before.copy(filament = "PETG")))
         assertTrue(WorkspaceProfileSelectionLogic.didChange(before, before.copy(process = "0.12 mm")))
     }
 }

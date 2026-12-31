@@ -35,7 +35,8 @@ object OrcaFilamentSettingsBuilder {
         items.add(ProfileOptionElement(category.iconResId, Slic3rLocalization.getString(category.title)))
         category.sections.forEach { section ->
             items.add(ProfileOptionElement(ProfileSubHeader(localizedGroup(context, section.title))))
-            section.keys.forEach { key ->
+            // The color belongs to the slot and is chosen in the header above the profile.
+            section.keys.filter { it != "filament_colour" }.forEach { key ->
                 val option = definition.options[key]
                 if (option != null) {
                     val displayed = if (TemporaryProjectSettings.active) TemporaryProjectSettings.scalarDefinition(option) else option

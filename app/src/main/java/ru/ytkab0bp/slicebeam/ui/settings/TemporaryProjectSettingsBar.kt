@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.sp
 import ru.ytkab0bp.slicebeam.ui.LocalBeamLayoutFontScale
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.config.TemporaryProjectSettings
-import ru.ytkab0bp.slicebeam.utils.Prefs
 import kotlin.math.ceil
 
 internal object TemporaryProjectSettingsBarLayoutPolicy {
@@ -40,7 +39,7 @@ internal object TemporaryProjectSettingsBarLayoutPolicy {
 }
 
 @Composable
-fun TemporaryProjectSettingsBar(modifier: Modifier = Modifier, showFilamentSelector: Boolean = false) {
+fun TemporaryProjectSettingsBar(modifier: Modifier = Modifier) {
     val project by TemporaryProjectSettings.uiState.collectAsState()
     if (!project.active) return
     val reservedHeight = TemporaryProjectSettingsBarLayoutPolicy.heightDp(LocalBeamLayoutFontScale.current)
@@ -72,20 +71,5 @@ fun TemporaryProjectSettingsBar(modifier: Modifier = Modifier, showFilamentSelec
             fontSize = 11.sp,
             modifier = Modifier.padding(start = 8.dp, top = 2.dp, bottom = 2.dp),
         )
-        if (showFilamentSelector) {
-            val slots = Prefs.getFilamentSlots()
-            Row(Modifier.widthIn(max = 1200.dp).fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                slots.forEachIndexed { index, slot ->
-                    FilterChip(
-                        selected = index == project.selectedFilament,
-                        onClick = { TemporaryProjectSettings.selectFilament(index) },
-                        label = { Text("T$index · ${slot.type.orEmpty()}", fontSize = 12.sp) },
-                        leadingIcon = { Box(Modifier.size(14.dp).background(Color(slot.color), CircleShape)
-                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)) },
-                    )
-                }
-            }
-        }
     }
 }

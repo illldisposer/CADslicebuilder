@@ -19,6 +19,7 @@ object SlotFilamentProfiles {
      */
     val selectedSlot: Int
         get() {
+            if (project) return TemporaryProjectSettings.uiState.value.selectedFilament
             val prefs = Prefs.getPrefs() ?: return 0
             if (!prefs.contains(KEY_SELECTED)) {
                 val config = ru.ytkab0bp.slicebeam.SliceBeam.CONFIG ?: return 0
@@ -30,8 +31,53 @@ object SlotFilamentProfiles {
             return prefs.getInt(KEY_SELECTED, 0)
         }
 
+    /** While a 3MF is open that only brought colors, its slots count instead of the saved ones. */
+    private val project: Boolean get() = TemporaryProjectSettings.usesOwnFilamentProfiles
+
+    private fun slots(): List<FilamentSlot> =
+        (if (project) TemporaryProjectSettings.slots() else null) ?: Prefs.getStoredFilamentSlots()
+
+    /** The own profile that the filament screen shows and edits. */
+    fun currentTitle(config: Slic3rConfigWrapper): String? {
+        val own = config.presets?.get("filament")
+        return if (project) profileForSlot(config, selectedSlot, own)?.title ?: own else own
+    }
+
     fun select(slot: Int) {
+        if (project) {
+            TemporaryProjectSettings.selectFilament(slot)
+            return
+        }
         Prefs.getPrefs()?.edit()?.putInt(KEY_SELECTED, slot.coerceIn(0, 15))?.apply()
+        FilamentSlots.changed()
+    }
+
+    /** Makes [index] the slot that the filament screen edits, together with its profile. */
+    fun switchTo(index: Int): Boolean {
+        if (TemporaryProjectSettings.importsFilamentSettings) {
+            TemporaryProjectSettings.selectFilament(index)
+            return true
+        }
+        // Unsaved values belong to the profile shown until now, not to the next one.
+        if (ProfileSettingsRepository.pendingCountFor(ConfigObject.PROFILE_LIST_FILAMENT) > 0 &&
+            !ru.ytkab0bp.slicebeam.SliceBeam.savePendingProfileSettings()) return false
+        val previous = selectedSlot
+        if (index == previous) return true
+        if (project) {
+            select(index)
+            return true
+        }
+        val config = ru.ytkab0bp.slicebeam.SliceBeam.CONFIG ?: return false
+        val current = config.presets?.get("filament")
+        if (!current.isNullOrBlank()) assign(previous, current)
+        val target = profileForSlot(config, index, current)?.title
+        select(index)
+        if (!target.isNullOrBlank() && target != current &&
+            !ru.ytkab0bp.slicebeam.SliceBeam.applyProfileSelection(filament = target)) {
+            select(previous)
+            return false
+        }
+        return true
     }
 
     internal fun inferSelectedSlot(slots: List<FilamentSlot>, titles: List<String?>, currentTitle: String,
@@ -48,11 +94,26 @@ object SlotFilamentProfiles {
      * screen, for the others the assigned one, or the first of the slot's material.
      */
     fun profileForSlot(config: Slic3rConfigWrapper, slot: Int, currentTitle: String?): ConfigObject? {
+        if (project) {
+            config.findFilament(TemporaryProjectSettings.profileTitle(slot))?.let { return it }
+            // The colors came with the material of the saved slot in the same place, so its profile fits too.
+            val own = config.presets?.get("filament")
+            val stored = Prefs.getStoredFilamentSlots()
+            val index = slot.coerceAtMost(stored.lastIndex)
+            val storedSelected = Prefs.getPrefs()?.getInt(KEY_SELECTED, 0) ?: 0
+            return projectProfile(config.filamentConfigs, if (index == storedSelected) own else storedTitle(index),
+                own, slots().getOrNull(slot)?.type)
+        }
         val synced = Prefs.isMmuSyncedPrinter(config.presets?.get("printer").orEmpty())
         val selected = slot == selectedSlot
         return resolveProfile(config.filamentConfigs, if (selected) currentTitle else titleFor(slot, null),
             currentTitle, Prefs.getStoredFilamentSlots().getOrNull(slot)?.type, visible = selected && !synced)
     }
+
+    internal fun projectProfile(profiles: List<ConfigObject>, storedTitle: String?, ownTitle: String?,
+                                material: String?): ConfigObject? =
+        OwnFilamentTemperatureProfiles.choose(profiles, storedTitle, ownTitle, material)
+            ?: profiles.firstOrNull { it.title == storedTitle } ?: profiles.firstOrNull { it.title == ownTitle }
 
     internal fun resolveProfile(profiles: List<ConfigObject>, assignedTitle: String?, currentTitle: String?,
                                 material: String?, visible: Boolean): ConfigObject? {
@@ -64,6 +125,10 @@ object SlotFilamentProfiles {
 
     /** Choosing a profile for the selected slot also names the slot's material after it. */
     fun bindSelected(title: String, material: String?) {
+        if (project) {
+            TemporaryProjectSettings.setProfileTitle(selectedSlot, title, material)
+            return
+        }
         assign(selectedSlot, title)
         val slots = Prefs.getStoredFilamentSlots()
         val slot = slots.getOrNull(selectedSlot) ?: return
@@ -74,6 +139,7 @@ object SlotFilamentProfiles {
 
     /** After a slot's material was changed in the palette, its profile has to follow. */
     fun followSlotMaterials() {
+        if (project) return
         val config = ru.ytkab0bp.slicebeam.SliceBeam.CONFIG ?: return
         val currentTitle = config.presets?.get("filament")
         for ((index, slot) in Prefs.getStoredFilamentSlots().withIndex()) {
@@ -86,7 +152,43 @@ object SlotFilamentProfiles {
         }
     }
 
-    fun titleFor(slot: Int, fallback: String?): String? {
+    /** Selected slot of the saved palette, also while a 3MF is open. */
+    var storedSelectedSlot: Int
+        get() = Prefs.getPrefs()?.getInt(KEY_SELECTED, 0) ?: 0
+        set(value) {
+            Prefs.getPrefs()?.edit()?.putInt(KEY_SELECTED, value.coerceIn(0, 15))?.apply()
+        }
+
+    fun storedProfileTitle(config: Slic3rConfigWrapper, slot: Int): String? {
+        val own = config.presets?.get("filament")
+        val material = Prefs.getStoredFilamentSlots().getOrNull(slot)?.type
+        return resolveProfile(config.filamentConfigs, if (slot == storedSelectedSlot) own else storedTitle(slot),
+            own, material, visible = slot == storedSelectedSlot)?.title
+    }
+
+    /** Replaces the whole saved palette; the caller saves [config] afterwards. */
+    fun replaceStored(config: Slic3rConfigWrapper, slots: List<FilamentSlot>, titles: List<String?>) {
+        Prefs.setStoredFilamentSlots(slots)
+        Prefs.getPrefs()?.edit()?.putString(KEY, JSONArray(titles.map { it.orEmpty() }).toString())?.apply()
+        val first = slots.indices.firstOrNull { !titles.getOrNull(it).isNullOrBlank() } ?: return
+        storedSelectedSlot = first
+        // The active preset always belongs to the selected slot.
+        titles[first]?.let { config.presets?.put("filament", it) }
+        FilamentSlots.changed()
+    }
+
+    /** Names the profile of any slot, also of one that is not selected. */
+    fun bind(config: Slic3rConfigWrapper, slot: Int, title: String) {
+        if (project) TemporaryProjectSettings.setProfileTitle(slot, title, materialOf(config.findFilament(title)))
+        else if (slot == selectedSlot) ru.ytkab0bp.slicebeam.SliceBeam.applyProfileSelection(filament = title)
+        else assign(slot, title)
+    }
+
+    fun titleFor(slot: Int, fallback: String?): String? =
+        if (project) TemporaryProjectSettings.profileTitle(slot) ?: fallback else storedTitle(slot) ?: fallback
+
+    private fun storedTitle(slot: Int): String? {
+        val fallback: String? = null
         val raw = Prefs.getPrefs()?.getString(KEY, null) ?: return fallback
         return runCatching { JSONArray(raw).optString(slot).ifBlank { fallback } }.getOrNull() ?: fallback
     }
@@ -97,9 +199,12 @@ object SlotFilamentProfiles {
         while (titles.length() <= slot) titles.put("")
         titles.put(slot, title)
         prefs.edit().putString(KEY, titles.toString()).apply()
+        FilamentSlots.changed()
     }
 
     fun rename(oldTitle: String?, newTitle: String) {
+        TemporaryProjectSettings.renameProfile(oldTitle, newTitle)
+        FilamentSliceDefaults.rename(oldTitle, newTitle)
         val prefs = Prefs.getPrefs() ?: return
         val titles = runCatching { JSONArray(prefs.getString(KEY, null) ?: "[]") }.getOrElse { return }
         var changed = false
@@ -111,6 +216,8 @@ object SlotFilamentProfiles {
     }
 
     fun remove(title: String?) {
+        TemporaryProjectSettings.renameProfile(title, null)
+        FilamentSliceDefaults.rename(title, null)
         val prefs = Prefs.getPrefs() ?: return
         val titles = runCatching { JSONArray(prefs.getString(KEY, null) ?: "[]") }.getOrElse { return }
         var changed = false
@@ -121,14 +228,15 @@ object SlotFilamentProfiles {
         if (changed) prefs.edit().putString(KEY, titles.toString()).apply()
     }
 
-    fun removeSlot(slot: Int) {
+    fun removeSlot(slot: Int, slotCount: Int) {
         val prefs = Prefs.getPrefs() ?: return
-        val titles = runCatching { JSONArray(prefs.getString(KEY, null) ?: "[]") }.getOrElse { return }
-        if (slot !in 0 until titles.length()) return
+        if (slot !in 0 until slotCount) return
+        val titles = runCatching { JSONArray(prefs.getString(KEY, null) ?: "[]") }.getOrElse { JSONArray() }
         val shifted = JSONArray()
-        for (index in 0 until titles.length()) if (index != slot) shifted.put(titles.optString(index))
+        // The stored list can be shorter than the palette, so it is filled up while shifting.
+        for (index in 0 until slotCount) if (index != slot) shifted.put(titles.optString(index))
         prefs.edit().putString(KEY, shifted.toString()).apply()
-        if (selectedSlot > slot || selectedSlot >= shifted.length()) select((selectedSlot - 1).coerceAtLeast(0))
+        if (selectedSlot > slot) select(selectedSlot - 1)
     }
 
     /** Only native per-filament vector options can differ by tool. */
@@ -137,7 +245,7 @@ object SlotFilamentProfiles {
         if (requestedCount <= 1 && usedTools?.size != 1) return
         val count = requestedCount.coerceAtLeast(1)
         val pending = ProfileSettingsRepository.pendingEntries(ConfigObject.PROFILE_LIST_FILAMENT)
-        val slots = Prefs.getStoredFilamentSlots()
+        val slots = slots()
         val printerTitle = config.presets?.get("printer").orEmpty()
         val gates = if (Prefs.isMmuSyncedPrinter(printerTitle))
             MmuFilamentSync.getSelectedGates(printerTitle, count) else null
@@ -169,34 +277,9 @@ object SlotFilamentProfiles {
         return gate.takeIf { it in 0 until storedSlotCount } ?: tool
     }
 
-    /** An imported 3MF is temporary; the selected own slot owns heat and pressure compensation. */
-    fun applyOwnFilamentSettingsTo(target: ConfigObject, config: Slic3rConfigWrapper, count: Int) {
-        if (count <= 0) return
-        val slots = Prefs.getStoredFilamentSlots()
-        val printerTitle = config.presets?.get("printer").orEmpty()
-        val gates = if (Prefs.isMmuSyncedPrinter(printerTitle))
-            MmuFilamentSync.getSelectedGates(printerTitle, count) else null
-        val paletteGates = if (gates != null) MmuFilamentSync.paletteGates(printerTitle, slots.size) else null
-        val profiles = ownProfilesForTools(config.filamentConfigs, slots, gates,
-            config.presets?.get("filament"), count, paletteGates) { slot -> titleFor(slot, null) }
-        applyProfileVectors(target, profiles, PrintConfigDef.getInstance().options, ownValuesOnly = true)
-    }
-
-    /** An obsolete slot title must not supply another material's heat or pressure values. */
-    internal fun ownProfilesForTools(allProfiles: List<ConfigObject>, slots: List<FilamentSlot>,
-                                     gates: IntArray?, currentTitle: String?, count: Int,
-                                     paletteGates: IntArray? = null,
-                                     assignedTitleForSlot: (Int) -> String?): List<ConfigObject?> =
-        (0 until count).map { tool ->
-            val slot = profileSlotForTool(tool, gates, slots.size, paletteGates)
-            OwnFilamentTemperatureProfiles.choose(allProfiles, assignedTitleForSlot(slot), currentTitle,
-                slots.getOrNull(slot)?.type)
-        }
-
     internal fun applyProfileVectors(target: ConfigObject, profiles: List<ConfigObject?>,
-                                     definitions: Map<String, ConfigOptionDef>, ownValuesOnly: Boolean = false) {
+                                     definitions: Map<String, ConfigOptionDef>) {
         for ((key, definition) in definitions) {
-            if (ownValuesOnly && !OwnFilamentTemperatureProfiles.isOwnFilamentOverrideKey(key)) continue
             if (!definition.type.list || profiles.none { it?.has(key) == true }) continue
             val fallback = TemporaryProjectSettings.splitValue(target[key].orEmpty(), definition.type)
             val values = profiles.mapIndexed { index, profile ->

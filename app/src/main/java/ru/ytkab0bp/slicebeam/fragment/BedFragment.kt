@@ -45,7 +45,6 @@ import ru.ytkab0bp.slicebeam.components.PrinterUploadProgressDialog
 import ru.ytkab0bp.slicebeam.render.ModelSelectionSnapshot
 import ru.ytkab0bp.slicebeam.components.WorkspaceComposeToolRoute
 import ru.ytkab0bp.slicebeam.components.KromacutEditorMenu
-import ru.ytkab0bp.slicebeam.components.WorkspaceFilamentPaletteSheet
 import ru.ytkab0bp.slicebeam.components.WorkspaceProfileSheet
 import ru.ytkab0bp.slicebeam.components.bed_menu.BedMenu
 import ru.ytkab0bp.slicebeam.components.bed_menu.WorkspaceComposeBedMenu
@@ -88,7 +87,6 @@ import ru.ytkab0bp.slicebeam.ui.workspace.PlateThumbnail
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceProfileStatus
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceQuickToolbar
 import ru.ytkab0bp.slicebeam.ui.workspace.PrinterWebOpenButton
-import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceFilamentButton
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceShell
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceShellLayoutPolicy
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceViewCube
@@ -119,7 +117,6 @@ import ru.ytkab0bp.slicebeam.utils.StlImportPreflight
 import ru.ytkab0bp.slicebeam.utils.PrinterWebOriginPolicy
 import ru.ytkab0bp.slicebeam.utils.ViewUtils
 import ru.ytkab0bp.slicebeam.view.GLView
-import ru.ytkab0bp.slicebeam.view.FilamentPaletteController
 import ru.ytkab0bp.slicebeam.view.EmbossModeController
 import ru.ytkab0bp.slicebeam.view.SnackbarsLayout
 class BedFragment:Fragment() {
@@ -137,7 +134,6 @@ private var activePrinterUploadProgress: PrinterUploadProgressDialog? = null
 private var menuToolsExpanded:Boolean
 get() = workspaceController.toolPanelExpanded
 set(value) { workspaceController.toolPanelExpanded = value }
-private var filamentPaletteRevision by mutableIntStateOf(0)
 private var currentMenuSlot:Int
 get() = workspaceController.selectedDestinationSlot
 set(value) { workspaceController.selectDestination(value) }
@@ -362,6 +358,8 @@ private fun applyFilamentAssignment(
     }
 }
 
+val hasModel: Boolean get() = currentModel?.objectsCount?.let { it > 0 } == true
+
 /** Uses the same assignment as slicing, including a preview of the selected slot colors. */
 fun showModelColorSlots(synchronize: Boolean = false) {
     val context = getContext() ?: return
@@ -396,41 +394,8 @@ fun showModelColorSlots(synchronize: Boolean = false) {
         }
     }, R.string.ModelColorSlotsApply, R.string.ModelColorSlotsAction)
 }
-private fun showWorkspaceFilamentPalette() {
-    val context = getContext() ?: return
-    workspaceController.dismissActivePanel()
-    val controller = FilamentPaletteController(::onFilamentPaletteChanged)
-    val panel = WorkspaceFilamentPaletteSheet(
-        context = context,
-        controller = controller,
-        hasModel = currentModel?.objectsCount?.let { it > 0 } == true,
-        onAssignModel = ::showModelColorSlots,
-        onSyncFilaments = { callback ->
-            val config = SliceBeam.CONFIG
-            val printer = config?.presets?.get("printer")?.let(config::findPrinter)
-            if (printer == null) {
-                callback.onResult(0, context.getString(R.string.PrinterWebHostMissing))
-            } else {
-                MmuFilamentSync.synchronizeAll(printer) { updated, error ->
-                    ViewUtils.postOnMainThread {
-                        if (destroyed || getContext() == null) return@postOnMainThread
-                        callback.onResult(updated, error)
-                    }
-                }
-            }
-        },
-    )
-    fun dismiss() = workspaceController.clearPanel(WorkspaceOverlayPanel.FILAMENT_PALETTE)
-    workspaceController.activatePanel(
-        panel = WorkspaceOverlayPanel.FILAMENT_PALETTE,
-        content = { BeamComposeTheme { panel.Content(::dismiss) } },
-        dismiss = {},
-    )
-}
-
 /** Palette changes must explicitly schedule a frame because GLView renders on demand. */
-private fun onFilamentPaletteChanged() {
-    filamentPaletteRevision++
+fun onFilamentPaletteChanged() {
     val viewport = glView ?: return
     val model = currentModel ?: return
     viewport.queueEvent {
@@ -451,8 +416,40 @@ private fun showWorkspaceProfileSheet(context: Context) {
         dismiss = {},
     )
 }
+/** Values laid over the print profile for the running slice; a new build plate slices with the same ones. */
+private var sliceValues: ru.ytkab0bp.slicebeam.config.SliceValues? = null
+
+/** Slices without questions beyond the slot, with the values stored for that filament. */
+fun startQuickSlicing() = startSlicing(null) { model ->
+    val config = SliceBeam.CONFIG
+    val profiles = ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles
+    val slot = model.usedTools.minOrNull() ?: 0
+    if (config == null || TemporaryProjectSettings.importsFilamentSettings) null
+    else ru.ytkab0bp.slicebeam.config.FilamentSliceDefaults.get(
+        profiles.profileForSlot(config, slot, profiles.currentTitle(config))?.title)
+}
+
+/** "Manuell slicen": filament and values are already chosen, so nothing is asked again. */
+fun startSlicingWithSlot(slot: Int, values: ru.ytkab0bp.slicebeam.config.SliceValues) {
+    val model = glView?.renderer?.model ?: return
+    applyFilamentAssignment(model, IntArray(model.objectsCount) { slot }) {
+        sliceValues = values
+        runSlice(model)
+    }
+}
+
+/** Another build plate changes the bed temperature inside the file, nothing else. */
+fun resliceForPlate(onSuccess: Runnable) {
+    glView?.renderer?.model?.let { runSlice(it, onSuccess) }
+}
+
+fun startSlicing(values: ru.ytkab0bp.slicebeam.config.SliceValues) = startSlicing(null) { values }
+
+fun startSlicing(onSuccess: Runnable? = null) = startSlicing(onSuccess) { null }
+
 /** Selects model filament slots first, then slices and runs the continuation on success. */
- @JvmOverloads fun startSlicing(onSuccess:Runnable? = null) {
+private fun startSlicing(onSuccess:Runnable?,
+    valuesFor: (Model) -> ru.ytkab0bp.slicebeam.config.SliceValues?) {
 val ctx = getContext()
 if (ctx == null || glView == null) return
 val model = glView!!.renderer.model
@@ -465,7 +462,11 @@ showWorkspaceMessageDialog(
 )
 return
 }
-val activeModel = model ?: return
+val activeModel: Model = model
+fun slice() {
+    sliceValues = valuesFor(activeModel)
+    runSlice(activeModel, onSuccess)
+}
 if (preparedFilamentModel === activeModel &&
     preparedFilamentObjectCount == activeModel.objectsCount &&
     preparedFilamentPrinter == SliceBeam.CONFIG?.presets?.get("printer").orEmpty() &&
@@ -473,18 +474,16 @@ if (preparedFilamentModel === activeModel &&
     preparedFilamentGateMapping == filamentGateMappingSignature() &&
     preparedFilamentSettingsRevision == TemporaryProjectSettings.sliceRevision &&
     preparedFilamentConfigUid == SliceBeam.CONFIG_UID) {
-    runSlice(activeModel, onSuccess)
+    slice()
     return
 }
 PreSliceFilamentDialog.show(this, activeModel, object : PreSliceFilamentDialog.Callback {
     override fun onSelected(slotIndices: IntArray) {
-        applyFilamentAssignment(activeModel, slotIndices) { runSlice(activeModel, onSuccess) }
+        applyFilamentAssignment(activeModel, slotIndices) { slice() }
     }
 
     override fun onSourceColorsSelected(slotIndices: IntArray, sourceTools: IntArray, targetSlots: IntArray) {
-        applyFilamentAssignment(activeModel, slotIndices, sourceTools, targetSlots) {
-            runSlice(activeModel, onSuccess)
-        }
+        applyFilamentAssignment(activeModel, slotIndices, sourceTools, targetSlots) { slice() }
     }
 })
 }
@@ -504,6 +503,7 @@ tempExportingFile = null
 val cfg = SliceBeam.getCurrentConfigFile()
 val gcode = tempGCodePath
 val settingsRevision = TemporaryProjectSettings.sliceRevision
+val overrides = sliceValues?.overrides().orEmpty()
 if (!DEBUG_VIEWER) showSliceProgress(ctx)
 ru.ytkab0bp.slicebeam.utils.ProjectHistory.hold()
 Thread({ try
@@ -513,7 +513,8 @@ SliceBeam.ensureCompatibleSelection()
 val activeConfig = SliceBeam.CONFIG
 val activePrinter = if (activeConfig == null) null
 else activeConfig.findPrinter(activeConfig.presets?.get("printer"))
-SliceBeam.genCurrentConfig(model, QidiGCode3mfPackager.isQidiQ2(activePrinter))
+// Only this file gets the values; every screen keeps showing the stored profiles.
+SliceBeam.genSliceConfig(model, QidiGCode3mfPackager.isQidiQ2(activePrinter), overrides)
 val produced = if (!DEBUG_VIEWER)
 {
 val result = model.slice(cfg.getAbsolutePath(), gcode.getAbsolutePath(),
@@ -847,7 +848,6 @@ fun onCameraPresetRequested(event: CameraPresetRequestedEvent) {
 fun onTemporaryProjectSettingsChanged(event: TemporaryProjectSettingsChangedEvent) {
 if (getView() == null || glView == null) return
 refreshProfileStatus()
-filamentPaletteRevision++
 if (event.settingsChanged && gCodeResult != null) {
     val previous = gCodeResult
     gCodeResult = null
@@ -1624,9 +1624,15 @@ glView!!.queueEvent {
     glView!!.requestRender()
 }
 updateProfileStatus()
-filamentPaletteRevision++
 updatePrinterWebViewAvailability()
+// Slot colors are changed on another screen; the model has to show them on return.
+val slotRevision = ru.ytkab0bp.slicebeam.config.FilamentSlots.revision
+if (slotRevision != shownSlotRevision) {
+    shownSlotRevision = slotRevision
+    onFilamentPaletteChanged()
 }
+}
+private var shownSlotRevision = 0
 private fun updatePrinterWebViewAvailability() {
 val cfg = SliceBeam.CONFIG!!.findPrinter(SliceBeam.CONFIG!!.presets!!.get("printer"))
 var enable = cfg != null && !TextUtils.isEmpty(cfg.get("print_host"))
@@ -1883,7 +1889,6 @@ val fontScale = ctx.resources.configuration.fontScale
 val fontScaleChanged = fontScale != workspaceFontScale
 workspaceFontScale = fontScale
 if (portrait == compactPortraitLayout && !fontScaleChanged) {
-    filamentPaletteRevision++
     return
 }
 if (workspaceController.isNavigationTransitionInProgress)
@@ -1980,23 +1985,6 @@ private fun createWorkspaceContent(ctx: Context, portrait: Boolean): View {
                                 },
                                 onOpen = { showWorkspaceProfileSheet(ctx) },
                             )
-                        }
-                    },
-                    filamentButtonContent = {
-                        // Color painting already presents its own full filament
-                        // swatches. Hiding the compact header palette during that
-                        // mode avoids two competing filament rows and preserves the
-                        // selected paint color as the single visible source.
-                        if (workspaceController.activeToolId != "paint-mode" && !paintModeStarting) {
-                            key(filamentPaletteRevision) {
-                                BeamComposeTheme {
-                                    WorkspaceFilamentButton(
-                                        slots = Prefs.getFilamentSlots(),
-                                        enabled = true,
-                                        onClick = ::showWorkspaceFilamentPalette,
-                                    )
-                                }
-                            }
                         }
                     },
                     platePickerContent = {
@@ -2433,7 +2421,6 @@ if (loadCallback != null)
 }
 private fun updatePlateIndicator() {
 ViewUtils.postOnMainThread({ if (destroyed || getContext() == null) return@postOnMainThread
-filamentPaletteRevision++
 plateTabCount = platesModels.size
 if (platesModels.isNotEmpty()) currentPlateIndex = currentPlateIndex.coerceIn(0, platesModels.size - 1)
 plateObjectCounts = platesModels.map { it?.objectsCount ?: -1 }
