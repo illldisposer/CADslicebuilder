@@ -4,7 +4,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import ru.ytkab0bp.slicebeam.utils.Prefs
 
-/** The values of "Manuell slicen": layer height, infill, supports and brim. */
+/** The values of the "Slicen" dialog: layer height, infill, supports and brim. */
 data class SliceValues(
     val layerHeight: String,
     val infillPercent: String,
@@ -38,7 +38,7 @@ data class SliceValues(
     }
 }
 
-/** Slice values stored with a filament profile; "Schnell slicen" uses them without asking. */
+/** Slice values remembered for a filament profile; the "Slicen" dialog starts with them. */
 object FilamentSliceDefaults {
     private const val KEY = "filament_slice_defaults"
 

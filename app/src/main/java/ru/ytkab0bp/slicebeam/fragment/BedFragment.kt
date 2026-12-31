@@ -417,23 +417,13 @@ private fun showWorkspaceProfileSheet(context: Context) {
     )
 }
 /** Values laid over the print profile for the running slice; a new build plate slices with the same ones. */
-private var sliceValues: ru.ytkab0bp.slicebeam.config.SliceValues? = null
+private var sliceOverrides: Map<String, String> = emptyMap()
 
-/** Slices without questions beyond the slot, with the values stored for that filament. */
-fun startQuickSlicing() = startSlicing(null) { model ->
-    val config = SliceBeam.CONFIG
-    val profiles = ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles
-    val slot = model.usedTools.minOrNull() ?: 0
-    if (config == null || TemporaryProjectSettings.importsFilamentSettings) null
-    else ru.ytkab0bp.slicebeam.config.FilamentSliceDefaults.get(
-        profiles.profileForSlot(config, slot, profiles.currentTitle(config))?.title)
-}
-
-/** "Manuell slicen": filament and values are already chosen, so nothing is asked again. */
-fun startSlicingWithSlot(slot: Int, values: ru.ytkab0bp.slicebeam.config.SliceValues) {
+/** Filament and values are already chosen, so nothing is asked again. */
+fun startSlicingWithSlot(slot: Int, overrides: Map<String, String>) {
     val model = glView?.renderer?.model ?: return
     applyFilamentAssignment(model, IntArray(model.objectsCount) { slot }) {
-        sliceValues = values
+        sliceOverrides = overrides
         runSlice(model)
     }
 }
@@ -443,13 +433,12 @@ fun resliceForPlate(onSuccess: Runnable) {
     glView?.renderer?.model?.let { runSlice(it, onSuccess) }
 }
 
-fun startSlicing(values: ru.ytkab0bp.slicebeam.config.SliceValues) = startSlicing(null) { values }
+fun startSlicing(overrides: Map<String, String>) = startSlicing(null, overrides)
 
-fun startSlicing(onSuccess: Runnable? = null) = startSlicing(onSuccess) { null }
+fun startSlicing(onSuccess: Runnable? = null) = startSlicing(onSuccess, emptyMap())
 
 /** Selects model filament slots first, then slices and runs the continuation on success. */
-private fun startSlicing(onSuccess:Runnable?,
-    valuesFor: (Model) -> ru.ytkab0bp.slicebeam.config.SliceValues?) {
+private fun startSlicing(onSuccess:Runnable?, overrides: Map<String, String>) {
 val ctx = getContext()
 if (ctx == null || glView == null) return
 val model = glView!!.renderer.model
@@ -464,7 +453,7 @@ return
 }
 val activeModel: Model = model
 fun slice() {
-    sliceValues = valuesFor(activeModel)
+    sliceOverrides = overrides
     runSlice(activeModel, onSuccess)
 }
 if (preparedFilamentModel === activeModel &&
@@ -503,10 +492,11 @@ tempExportingFile = null
 val cfg = SliceBeam.getCurrentConfigFile()
 val gcode = tempGCodePath
 val settingsRevision = TemporaryProjectSettings.sliceRevision
-val overrides = sliceValues?.overrides().orEmpty()
+val overrides = sliceOverrides
 if (!DEBUG_VIEWER) showSliceProgress(ctx)
 ru.ytkab0bp.slicebeam.utils.ProjectHistory.hold()
-Thread({ try
+Thread({ var sliceMismatch = emptyList<String>()
+try
 {
 Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT)
 SliceBeam.ensureCompatibleSelection()
@@ -523,12 +513,16 @@ SliceBeam.PENDING_CALIB_MODE, SliceBeam.PENDING_CALIB_START,
 SliceBeam.PENDING_CALIB_END, SliceBeam.PENDING_CALIB_STEP)
 SliceBeam.PENDING_CALIB_MODE = 0
 SliceBeam.EVENT_BUS.fireEvent(SlicingProgressEvent(100, ""))
+sliceMismatch = runCatching {
+    ru.ytkab0bp.slicebeam.utils.SliceCheck.differences(cfg, gcode, overrides.keys, model.usedTools)
+}.getOrDefault(emptyList())
 result
 }
 else
 {
 GCodeProcessorResult(gcode)
 }
+val mismatch = sliceMismatch
 ViewUtils.postOnMainThread({
 val viewport = glView
 if (destroyed || viewport == null || model !== currentModel || settingsRevision != TemporaryProjectSettings.sliceRevision) {
@@ -547,7 +541,12 @@ tempExportingFile = null
 val portrait = usesCompactPortraitLayout(ctx)
 (menuMap.get(WorkspaceDestination.SLICE.ordinal) as SliceMenu)
 .refreshItems(portrait)
-if (onSuccess != null) onSuccess.run() })
+if (mismatch.isNotEmpty()) showWorkspaceMessageDialog(
+    ru.ytkab0bp.slicebeam.utils.tr("Druckdatei prüfen"),
+    ru.ytkab0bp.slicebeam.utils.tr("Diese Werte in der fertigen Datei weichen von deinen Einstellungen ab:") + "\n\n" + mismatch.joinToString("\n"),
+    ctx.getString(android.R.string.ok),
+)
+else if (onSuccess != null) onSuccess.run() })
 }
 catch (e:Exception) {
 Log.e("BedFragment", "Slice failed", e)

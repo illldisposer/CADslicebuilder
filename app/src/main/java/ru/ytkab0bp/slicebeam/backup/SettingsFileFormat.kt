@@ -18,7 +18,7 @@ internal object SettingsFileFormat {
     const val FILAMENT = "Filament"
     const val SELECTION = "Auswahl"
     const val SLOTS = "Filamentplätze"
-    const val QUICK = "Schnell slicen"
+    const val QUICK = "Slicen"
     const val APP = "App"
 
     fun matches(text: String): Boolean = text.trimStart('\uFEFF', ' ', '\r', '\n').startsWith(MARKER)
@@ -46,7 +46,8 @@ internal object SettingsFileFormat {
             if (line.isEmpty() || line.startsWith("#")) return@forEachIndexed
             if (line.startsWith("[") && line.endsWith("]")) {
                 val header = line.substring(1, line.length - 1)
-                sections += SettingsSection(header.substringBefore(": ").trim(), header.substringAfter(": ", "").trim())
+                // Files of 1.6.20 call the section by the button that existed then.
+                sections += SettingsSection(header.substringBefore(": ").trim().replace("Schnell slicen", QUICK), header.substringAfter(": ", "").trim())
                 return@forEachIndexed
             }
             val separator = line.indexOf('=')

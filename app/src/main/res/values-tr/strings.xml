@@ -916,7 +916,7 @@
     <string name="MenuTransformMirrorZ">Z’de aynala</string>
     <string name="MenuModifiers">Değiştiriciler</string>
     <string name="MenuSlice">Dilimle</string>
-    <string name="ManualSliceTitle">Elle dilimle</string>
+    <string name="ManualSliceTitle">Dilimle</string>
     <string name="MenuSliceInfo">Baskı\nbilgisi</string>
     <string name="MenuSliceInfoMinute">dk</string>
     <string name="MenuSliceInfoLength">mm</string>
@@ -1142,7 +1142,6 @@
     <string name="MmuAssignmentUnavailable">Model rengi T%1$d dolu ve erişilebilir bir ACE yuvasına atanmadı. G-code göndermeden önce başka yuva seçin.</string>
     <string name="MmuDirectSlotUnavailable">G-code aracı T%1$d için seçilen ACE yuvası %2$d boş veya yazıcının araç eşlemesiyle erişilemiyor. Yuvayı doldurup yazıcıyı yeniden eşitleyin.</string>
     <string name="MmuAssignmentEdit">Renk-ACE yuva eşlemesi · düzenlemek için dokunun</string>
-    <string name="QuickSliceTitle">Hızlı dilimle</string>
     <string name="QuickSliceHelp">Yazıcı, malzeme ve basit bir kalite seçin. Değerler dilimlemeden önce denetlenir.</string>
     <string name="QuickSlicePrinter">Yazıcı</string>
     <string name="SliceChoiceSearchHint">Seçeneklerde ara</string>

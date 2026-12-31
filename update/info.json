@@ -1,16 +1,16 @@
 {
-  "version": "1.6.20-beta",
+  "version": "1.6.21-beta",
   "bild": "",
   "title": {
-    "de": "Filamente an einer Stelle",
-    "en": "Filaments in one place",
-    "ru": "Филаменты в одном месте",
-    "tr": "Filamentler tek yerde"
+    "de": "Slicen aufgeräumt",
+    "en": "Slicing tidied up",
+    "ru": "Нарезка упрощена",
+    "tr": "Dilimleme sadeleşti"
   },
   "text": {
-    "de": "• Jeder Slot druckt mit den Temperaturen seines eigenen Filaments, auch bei 3MF-Dateien\n• Alles zum Filament hinter dem Knopf mit den Farben oben\n• Filamente aus dem Centauri Carbon 2 übernehmen\n• Schnell slicen merkt sich Schichthöhe, Füllung, Stützen und Brim je Filament\n• Druckplatte beim Senden wählen\n• Alle Einstellungen als Textdatei sichern und einlesen\n• Menüleiste unten einklappbar",
-    "en": "• Every slot prints with the temperatures of its own filament, also with 3MF files\n• Everything about filaments behind the button with the colors at the top\n• Take over the filaments loaded in the Centauri Carbon 2\n• Quick slice remembers layer height, infill, supports and brim per filament\n• Choose the build plate when sending\n• Save and load all settings as a text file\n• The bottom menu bar can be folded",
-    "ru": "• Каждый слот печатает с температурами своего филамента, в том числе для 3MF\n• Всё о филаментах — за кнопкой с цветами вверху\n• Загрузка списка филаментов из Centauri Carbon 2\n• Быстрая нарезка запоминает высоту слоя, заполнение, поддержки и кайму для каждого филамента\n• Выбор пластины при отправке\n• Все настройки можно сохранить в текстовый файл и загрузить обратно\n• Нижнюю панель меню можно свернуть",
-    "tr": "• Her yuva kendi filamentinin sıcaklıklarıyla basar, 3MF dosyalarında da\n• Filamentle ilgili her şey üstteki renkli düğmenin arkasında\n• Centauri Carbon 2’de takılı filamentleri devralma\n• Hızlı dilimleme katman yüksekliğini, dolguyu, desteği ve kenarlığı filamente göre hatırlar\n• Gönderirken baskı plakasını seçme\n• Tüm ayarları metin dosyası olarak kaydetme ve yükleme\n• Alttaki menü çubuğu kapatılabilir"
+    "de": "• „Schnell slicen“ ist weg, es gibt nur noch „Slicen“ und „Smart-Experte“\n• Beide fragen vorher nach dem Filament und zeigen dessen Temperaturen\n• Smart-Experte verändert dein Druckprofil nicht mehr\n• Smart-Experte lässt deinen Brim an und stellt den Vasenmodus richtig ein\n• Nach dem Slicen wird die Druckdatei mit deinen Werten verglichen",
+    "en": "• “Quick slice” is gone, there is only “Slice” and “Smart Expert”\n• Both ask for the filament first and show its temperatures\n• Smart Expert no longer changes your print profile\n• Smart Expert keeps your brim and sets vase mode correctly\n• After slicing, the print file is compared with your values",
+    "ru": "• «Быстрой нарезки» больше нет, остались «Нарезать» и «Smart Expert»\n• Оба сначала спрашивают филамент и показывают его температуры\n• Smart Expert больше не меняет ваш профиль печати\n• Smart Expert сохраняет вашу кайму и правильно настраивает режим вазы\n• После нарезки файл печати сверяется с вашими значениями",
+    "tr": "• “Hızlı dilimle” kaldırıldı, yalnızca “Dilimle” ve “Smart Expert” var\n• İkisi de önce filamenti sorar ve sıcaklıklarını gösterir\n• Smart Expert artık baskı profilinizi değiştirmez\n• Smart Expert kenarlığınızı korur ve vazo modunu doğru ayarlar\n• Dilimlemeden sonra baskı dosyası değerlerinizle karşılaştırılır"
   }
 }

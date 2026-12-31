@@ -943,7 +943,7 @@
     <string name="MenuTransformMirrorZ">Spiegel Z</string>
     <string name="MenuModifiers">Modifikatoren</string>
     <string name="MenuSlice">Slicen</string>
-    <string name="ManualSliceTitle">Manuell slicen</string>
+    <string name="ManualSliceTitle">Slicen</string>
     <string name="MenuSliceInfo">Druckinfo</string>
     <string name="MenuSliceInfoSecond">s.</string>
     <string name="MenuSliceInfoMinute">Min.</string>
@@ -1175,7 +1175,6 @@
     <string name="MmuAssignmentUnavailable">Modellfarbe T%1$d ist keinem belegten, erreichbaren ACE-Fach zugeordnet. Wähle einen anderen Slot, bevor du den G-Code sendest.</string>
     <string name="MmuDirectSlotUnavailable">Das gewählte ACE-Fach %2$d für G-Code-Werkzeug T%1$d ist nicht geladen oder über die Drucker-Werkzeugzuordnung nicht erreichbar. Lade das gewählte Fach und synchronisiere den Drucker erneut.</string>
     <string name="MmuAssignmentEdit">Farbe ACE-Fach zuordnen · zum Ändern antippen</string>
-    <string name="QuickSliceTitle">Schnell slicen</string>
     <string name="QuickSliceHelp">Wähle Drucker, Material und eine Qualitätsstufe. Die Werte werden vor dem Slicen geprüft.</string>
     <string name="QuickSlicePrinter">Drucker</string>
     <string name="SliceChoiceSearchHint">Optionen suchen</string>

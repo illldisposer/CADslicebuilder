@@ -953,7 +953,7 @@
     <string name="MenuTransformMirrorZ">Mirror Z</string>
     <string name="MenuModifiers">Modifiers</string>
     <string name="MenuSlice">Slice</string>
-    <string name="ManualSliceTitle">Manual slice</string>
+    <string name="ManualSliceTitle">Slice</string>
     <string name="MenuSliceInfo">Print\ninfo</string>
     <string name="MenuSliceInfoSecond">s.</string>
     <string name="MenuSliceInfoMinute">min.</string>
@@ -1191,7 +1191,6 @@
     <string name="MmuAssignmentUnavailable">Model color T%1$d is not assigned to a loaded, routable ACE slot. Choose another slot before sending the G-code.</string>
     <string name="MmuDirectSlotUnavailable">The selected ACE gate %2$d for G-code tool T%1$d is not loaded or is not reachable through the printer tool map. Load the selected slot and synchronize the printer again.</string>
     <string name="MmuAssignmentEdit">Color to ACE slot mapping · tap to edit</string>
-    <string name="QuickSliceTitle">Quick Slice</string>
     <string name="QuickSliceHelp">Choose a printer, material and a simple quality preset. Values are checked before slicing.</string>
     <string name="QuickSlicePrinter">Printer</string>
     <string name="SliceChoiceSearchHint">Search options</string>

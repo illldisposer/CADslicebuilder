@@ -1230,11 +1230,6 @@ internal object Texts {
             "\nSmart Slice меняет настроек: {0}, все показаны.",
             "\nSmart Slice {0} ayarı değiştirir, hepsi listelenir.",
         )
-        into["nur bei Bedarf"] = arrayOf(
-            "only where needed",
-            "только при необходимости",
-            "yalnızca gerektiğinde",
-        )
         into["Tree / nur Druckbett"] = arrayOf(
             "tree / build plate only",
             "дерево / только от стола",
@@ -1308,6 +1303,56 @@ internal object Texts {
     }
 
     private fun part5(into: HashMap<String, Array<String>>) {
+        into["Werte für {0} merken"] = arrayOf(
+            "Remember values for {0}",
+            "Запомнить значения для {0}",
+            "{0} için değerleri hatırla",
+        )
+        into["Druckdatei prüfen"] = arrayOf(
+            "Check the print file",
+            "Проверьте файл печати",
+            "Baskı dosyasını kontrol edin",
+        )
+        into["Diese Werte in der fertigen Datei weichen von deinen Einstellungen ab:"] = arrayOf(
+            "These values in the finished file differ from your settings:",
+            "Эти значения в готовом файле отличаются от настроек:",
+            "Bitmiş dosyadaki bu değerler ayarlarınızdan farklı:",
+        )
+        into["Düse T{0}: {1} °C → {2} °C"] = arrayOf(
+            "Nozzle T{0}: {1} °C → {2} °C",
+            "Сопло T{0}: {1} °C → {2} °C",
+            "Nozul T{0}: {1} °C → {2} °C",
+        )
+        into["Die gewünschte Schichthöhe von {0} mm passt nicht zur Düse, deshalb {1} mm."] = arrayOf(
+            "The requested layer height of {0} mm does not suit the nozzle, so {1} mm is used.",
+            "Высота слоя {0} мм не подходит к соплу, поэтому {1} мм.",
+            "İstenen {0} mm katman yüksekliği nozula uymuyor, bu yüzden {1} mm.",
+        )
+        into["Der Vasenmodus geht nur mit einem Objekt auf der Platte."] = arrayOf(
+            "Vase mode only works with one object on the plate.",
+            "Режим вазы работает только с одним объектом на столе.",
+            "Vazo modu yalnızca tablada tek nesneyle çalışır.",
+        )
+        into["Überhänge erkennt Smart-Experte nicht. Hat dein Teil welche, slice mit „Slicen“ und schalte dort Stützen ein."] = arrayOf(
+            "Smart Expert does not detect overhangs. If your part has any, use “Slice” and turn supports on there.",
+            "Smart Expert не распознаёт нависания. Если они есть, используйте «Нарезать» и включите поддержки.",
+            "Smart Expert çıkıntıları algılamaz. Parçanızda varsa “Dilimle” ile dilimleyip desteği açın.",
+        )
+        into["Dein eingestellter Brim bleibt unverändert."] = arrayOf(
+            "Your own brim setting stays unchanged.",
+            "Ваша настройка каймы не меняется.",
+            "Kendi kenarlık ayarınız değişmez.",
+        )
+        into["{0} verzieht sich leicht, deshalb ist der automatische Brim an."] = arrayOf(
+            "{0} warps easily, so the automatic brim is on.",
+            "{0} легко коробится, поэтому включена автоматическая кайма.",
+            "{0} kolay çarpılır, bu yüzden otomatik kenarlık açık.",
+        )
+        into["Stützstil"] = arrayOf(
+            "Support style",
+            "Стиль поддержек",
+            "Destek stili",
+        )
         into["Aktiver Drucker"] = arrayOf(
             "Active printer",
             "Активный принтер",
@@ -1332,11 +1377,6 @@ internal object Texts {
             "Save as new profile",
             "Сохранить как новый профиль",
             "Yeni profil olarak kaydet",
-        )
-        into["Brim {0} mm"] = arrayOf(
-            "brim {0} mm",
-            "кайма {0} мм",
-            "kenarlık {0} mm",
         )
         into["Das Modell hat mehrere Farben. Die Slots ordnest du im nächsten Schritt zu."] = arrayOf(
             "The model has several colors. You assign the slots in the next step.",
@@ -1458,20 +1498,10 @@ internal object Texts {
             "Слоты филамента",
             "Filament yuvaları",
         )
-        into["Füllung {0} %"] = arrayOf(
-            "infill {0} %",
-            "заполнение {0} %",
-            "dolgu {0} %",
-        )
         into["Für diese Platte steht im Filament 0 °C. Das Bett bleibt kalt."] = arrayOf(
             "The filament has 0 °C for this plate. The bed stays cold.",
             "Для этой пластины в филаменте указано 0 °C. Стол останется холодным.",
             "Filamentte bu plaka için 0 °C yazıyor. Tabla soğuk kalır.",
-        )
-        into["Für {0} merken (gilt dann auch für „Schnell slicen“)"] = arrayOf(
-            "Remember for {0} (also used by “Quick slice”)",
-            "Запомнить для {0} (и для «Быстрой нарезки»)",
-            "{0} için hatırla (“Hızlı dilimleme” de kullanır)",
         )
         into["Größe gleichmäßig ändern"] = arrayOf(
             "Scale evenly",
@@ -1538,11 +1568,6 @@ internal object Texts {
             "Новый профиль",
             "Yeni profil",
         )
-        into["Schnell slicen mit {0}"] = arrayOf(
-            "Quick slice with {0}",
-            "Быстрая нарезка с {0}",
-            "{0} ile hızlı dilimleme",
-        )
         into["Speichern fehlgeschlagen: {0}"] = arrayOf(
             "Saving failed: {0}",
             "Не удалось сохранить: {0}",
@@ -1568,20 +1593,10 @@ internal object Texts {
             "Переименовать и сохранить",
             "Yeniden adlandır ve kaydet",
         )
-        into["Werte aus dem Reiter „Druck“"] = arrayOf(
-            "Values from the print tab",
-            "Значения из вкладки печати",
-            "Baskı sekmesindeki değerler",
-        )
         into["Werte rechts vom = ändern, dann in der App einlesen: App > Einstellungen sichern > Importieren."] = arrayOf(
             "Change the values to the right of the = and read the file in the app: App > Back up settings > Import.",
             "Измените значения справа от = и загрузите файл: Приложение > Резервная копия настроек > Импорт.",
             "= işaretinin sağındaki değerleri değiştirin, sonra uygulamada açın: Uygulama > Ayarları yedekle > İçe aktar.",
-        )
-        into["Wieder Werte aus dem Reiter „Druck“ nehmen"] = arrayOf(
-            "Use the values from the print tab again",
-            "Снова брать значения из вкладки печати",
-            "Yine baskı sekmesindeki değerleri kullan",
         )
         into["Zeigt vorher, was sich ändert. Nimmt auch .ini-Profile."] = arrayOf(
             "Shows first what will change. Also takes .ini profiles.",
@@ -1618,25 +1633,10 @@ internal object Texts {
             "изменено, по умолчанию: {0}",
             "değiştirildi, varsayılan: {0}",
         )
-        into["mit Stützen"] = arrayOf(
-            "with supports",
-            "с поддержками",
-            "destekli",
-        )
         into["möglich: {0}"] = arrayOf(
             "possible: {0}",
             "возможно: {0}",
             "olası: {0}",
-        )
-        into["ohne Brim"] = arrayOf(
-            "no brim",
-            "без каймы",
-            "kenarlıksız",
-        )
-        into["ohne Stützen"] = arrayOf(
-            "no supports",
-            "без поддержек",
-            "desteksiz",
         )
         into["{0} · Bett {1} °C"] = arrayOf(
             "{0} · Bed {1} °C",

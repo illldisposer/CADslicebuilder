@@ -2,6 +2,7 @@ package ru.ytkab0bp.slicebeam.smartslice
 
 import ru.ytkab0bp.slicebeam.utils.tr
 import ru.ytkab0bp.slicebeam.SliceBeam
+import ru.ytkab0bp.slicebeam.backup.SettingsDiff
 import ru.ytkab0bp.slicebeam.config.ConfigObject
 import ru.ytkab0bp.slicebeam.config.ProfileSettingsRepository
 import ru.ytkab0bp.slicebeam.slic3r.Model
@@ -41,8 +42,11 @@ object SmartSliceEngine {
             ),
         )
 
-        var lineWidth = number(cfg.get("line_width"), result.nozzleMm * 1.05)
-        if (lineWidth <= 0.0) lineWidth = result.nozzleMm * 1.05
+        intent.requestedLayerMm?.let { wanted ->
+            if (Math.abs(wanted - result.layerMm) > 0.005) result.warnings.add(
+                tr("Die gewünschte Schichthöhe von {0} mm passt nicht zur Düse, deshalb {1} mm.", decimal(wanted), decimal(result.layerMm)))
+        }
+        val lineWidth = lineWidth(cfg.get("line_width"), result.nozzleMm)
         val requestedWall = intent.requestedWallMm ?: if (
             intent.purpose == SmartSliceIntent.Purpose.FUNCTIONAL ||
             intent.purpose == SmartSliceIntent.Purpose.MECHANICAL
@@ -106,11 +110,20 @@ object SmartSliceEngine {
 
         val visual = intent.purpose == SmartSliceIntent.Purpose.DECORATION ||
             intent.purpose == SmartSliceIntent.Purpose.MINIATURE
-        val support = g.tall || visual
-        result.support = if (!support) tr("nur bei Bedarf") else if (visual) tr("Tree / nur Druckbett") else "Auto"
+        val vase = intent.purpose == SmartSliceIntent.Purpose.VASE
+        // The engine cannot print a spiral with supports, thin walls or extra perimeters.
+        if (vase) {
+            put(result, "detect_thin_wall", "0")
+            put(result, "extra_perimeters_on_overhangs", "0")
+            if (g.objectCount > 1) result.warnings.add(tr("Der Vasenmodus geht nur mit einem Objekt auf der Platte."))
+        } else put(result, "spiral_mode", "0")
+        val support = !vase && (g.tall || visual)
+        result.support = if (!support) tr("Aus") else if (visual) tr("Tree / nur Druckbett") else "Auto"
         put(result, "enable_support", if (support) "1" else "0")
         if (support) {
             put(result, "support_type", if (visual) "tree(auto)" else "normal(auto)")
+            // A style left over from the other support type would not fit.
+            put(result, "support_style", "default")
             put(result, "support_on_build_plate_only", if (visual) "1" else "0")
             put(result, "support_interface_top_layers", if (visual) "3" else "2")
             result.reasons.add(
@@ -119,6 +132,7 @@ object SmartSliceEngine {
             )
         } else {
             result.reasons.add(tr("Für diesen Zweck und das erkannte Seitenverhältnis sind keine zusätzlichen Stützen vorgesehen."))
+            if (!vase) result.warnings.add(tr("Überhänge erkennt Smart-Experte nicht. Hat dein Teil welche, slice mit „Slicen“ und schalte dort Stützen ein."))
         }
 
         result.seam = if (visual) tr("Rückseite") else tr("nächste geeignete Kante")
@@ -142,12 +156,23 @@ object SmartSliceEngine {
             put(result, "top_shell_layers", shellLayers.toString())
         }
         put(result, "bottom_shell_layers", shellLayers.toString())
-        put(result, "brim_type", if (g.slender || g.wide) "auto_brim" else "no_brim")
         result.reasons.add(tr("{0} obere und untere Schichten sorgen für geschlossene Deck- und Bodenflächen.", shellLayers))
-        if (g.slender || g.wide) {
-            result.reasons.add(tr("Die erkannte schlanke oder breite Grundform aktiviert Orcas Auto-Brim als zusätzliche Haftreserve."))
-        } else {
-            result.reasons.add(tr("Die Geometrie benötigt nach der schnellen Formprüfung keinen zusätzlichen Brim."))
+        val ownBrim = cfg.get("brim_type") != "no_brim" && number(cfg.get("brim_width"), 0.0) > 0.0
+        val warps = material.contains("ABS") || material.contains("ASA")
+        when {
+            ownBrim -> result.reasons.add(tr("Dein eingestellter Brim bleibt unverändert."))
+            warps -> {
+                put(result, "brim_type", "auto_brim")
+                result.reasons.add(tr("{0} verzieht sich leicht, deshalb ist der automatische Brim an.", material))
+            }
+            g.slender || g.wide -> {
+                put(result, "brim_type", "auto_brim")
+                result.reasons.add(tr("Die erkannte schlanke oder breite Grundform aktiviert Orcas Auto-Brim als zusätzliche Haftreserve."))
+            }
+            else -> {
+                put(result, "brim_type", "no_brim")
+                result.reasons.add(tr("Die Geometrie benötigt nach der schnellen Formprüfung keinen zusätzlichen Brim."))
+            }
         }
 
         when {
@@ -187,7 +212,7 @@ object SmartSliceEngine {
         val changes = result.changes.entries.iterator()
         while (changes.hasNext()) {
             val change = changes.next()
-            if (!PrintConfigDef.getInstance().options.containsKey(change.key) || change.value == cfg.get(change.key)) {
+            if (!PrintConfigDef.getInstance().options.containsKey(change.key) || SettingsDiff.same(change.value, cfg.get(change.key).orEmpty())) {
                 changes.remove()
             }
         }
@@ -198,6 +223,13 @@ object SmartSliceEngine {
     fun apply(result: SmartSliceResult) {
         ProfileSettingsRepository.setPendingValues(ConfigObject.PROFILE_LIST_PRINT, result.changes)
         SliceBeam.CONFIG_UID++
+    }
+
+    /** Orca also allows "105%", which means a share of the nozzle. */
+    internal fun lineWidth(text: String?, nozzle: Double): Double {
+        val raw = number(text, 0.0)
+        val width = if (text.orEmpty().trim().endsWith("%")) nozzle * raw / 100 else raw
+        return if (width > 0.0) width else nozzle * 1.05
     }
 
     private fun put(result: SmartSliceResult, key: String, value: String) {

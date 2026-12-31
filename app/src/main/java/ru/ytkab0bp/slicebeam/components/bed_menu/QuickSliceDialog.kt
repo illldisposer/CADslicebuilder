@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -17,7 +16,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,9 +36,11 @@ import androidx.compose.ui.unit.sp
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.SliceBeam
 import ru.ytkab0bp.slicebeam.components.PreSliceFilamentDialog
+import ru.ytkab0bp.slicebeam.config.ConfigObject
 import ru.ytkab0bp.slicebeam.config.FilamentSliceDefaults
 import ru.ytkab0bp.slicebeam.config.FilamentSlotInfo
 import ru.ytkab0bp.slicebeam.config.FilamentSlots
+import ru.ytkab0bp.slicebeam.config.ProfileSettingsRepository
 import ru.ytkab0bp.slicebeam.config.SliceValues
 import ru.ytkab0bp.slicebeam.config.TemporaryProjectSettings
 import ru.ytkab0bp.slicebeam.fragment.BedFragment
@@ -69,9 +68,11 @@ object QuickSliceDialog {
             multiColor = multiColor,
             qualityOptions = context.resources.getStringArray(R.array.QuickSliceQualities).toList(),
             selectedPrinter = printerNames.indexOf(presets["printer"]).coerceAtLeast(0),
-            selectedFilament = filaments.indexOfFirst { it.index == (tools.firstOrNull() ?: 0) }.coerceAtLeast(0),
+            selectedFilament = SliceFilaments.preselected(filaments, tools),
             printValues = SliceValues.fromPrintProfile(),
-            storedValues = FilamentSliceDefaults.all(),
+            // Values just edited in "Druck" or taken over from the smart expert are newer than remembered ones.
+            storedValues = if (ProfileSettingsRepository.pendingCountFor(ConfigObject.PROFILE_LIST_PRINT) > 0) emptyMap()
+                else FilamentSliceDefaults.all(),
             canRemember = !TemporaryProjectSettings.importsFilamentSettings,
         )
         fragment.showWorkspaceComposeDialog { dismiss ->
@@ -88,12 +89,36 @@ object QuickSliceDialog {
                     if (result.remember && filament != null) FilamentSliceDefaults.set(filament.title, result.values)
                     fragment.refreshProfileStatus()
                     dismiss()
-                    // An ACE unit still needs its physical slot, which the next dialog asks for.
-                    val usesGates = config.findPrinter(presets["printer"])?.let(PreSliceFilamentDialog::supportsPhysicalSlots) == true
-                    if (multiColor || filament == null || usesGates) fragment.startSlicing(result.values)
-                    else fragment.startSlicingWithSlot(filament.index, result.values)
+                    SliceFilaments.slice(fragment, filament.takeIf { !multiColor }, result.values.overrides())
                 },
             )
+        }
+    }
+}
+
+/** Which filament a slice starts with, and how it starts. */
+internal object SliceFilaments {
+    private const val KEY_LAST = "last_slice_filament"
+
+    /** A model that was given a slot keeps it; otherwise the filament of the last slice comes first. */
+    fun preselected(filaments: List<FilamentSlotInfo>, tools: List<Int>): Int =
+        preselected(filaments, tools, ru.ytkab0bp.slicebeam.utils.Prefs.getPrefs()?.getString(KEY_LAST, null))
+
+    internal fun preselected(filaments: List<FilamentSlotInfo>, tools: List<Int>, last: String?): Int {
+        val tool = tools.firstOrNull() ?: 0
+        val remembered = if (tool == 0 && tools.size <= 1) filaments.indexOfFirst { it.title == last } else -1
+        return if (remembered >= 0) remembered else filaments.indexOfFirst { it.index == tool }.coerceAtLeast(0)
+    }
+
+    /** Without a [filament] the model keeps its colors and the next dialog assigns the slots. */
+    fun slice(fragment: BedFragment, filament: FilamentSlotInfo?, overrides: Map<String, String>) {
+        val config = SliceBeam.requireConfig()
+        // An ACE unit still needs its physical slot, which the next dialog asks for.
+        val usesGates = config.findPrinter(config.presets?.get("printer"))?.let(PreSliceFilamentDialog::supportsPhysicalSlots) == true
+        if (filament == null || usesGates) fragment.startSlicing(overrides)
+        else {
+            ru.ytkab0bp.slicebeam.utils.Prefs.getPrefs()?.edit()?.putString(KEY_LAST, filament.title)?.apply()
+            fragment.startSlicingWithSlot(filament.index, overrides)
         }
     }
 }
@@ -112,7 +137,7 @@ internal data class QuickSliceDialogOptions(
 
 internal data class QuickSliceResult(val printer: Int, val filament: Int, val values: SliceValues, val remember: Boolean)
 
-/** Entered values with their error marks, shared by "Manuell slicen" and the filament screen. */
+/** Entered values with their error marks, shared by the "Slicen" dialog and its tests. */
 internal class SliceValuesState(initial: SliceValues) {
     var quality by mutableIntStateOf(0)
     var layerHeight by mutableStateOf("")
@@ -177,7 +202,7 @@ internal fun QuickSliceDialogContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
                 SliceValueFields(values, options.qualityOptions)
                 if (options.canRemember) options.filaments.getOrNull(filament)?.let { info ->
-                    QuickSliceToggle(tr("Für {0} merken (gilt dann auch für „Schnell slicen“)", info.title),
+                    QuickSliceToggle(tr("Werte für {0} merken", info.title),
                         rememberValues) { rememberValues = it }
                 }
             }
@@ -200,8 +225,9 @@ internal fun QuickSliceDialogContent(
     )
 }
 
+/** Color, profile and real temperatures; the same row wherever a filament is chosen for slicing. */
 @Composable
-private fun FilamentChoiceRow(info: FilamentSlotInfo, selected: Boolean, onSelect: (() -> Unit)?) {
+internal fun FilamentChoiceRow(info: FilamentSlotInfo, selected: Boolean, onSelect: (() -> Unit)?) {
     Row(
         modifier = Modifier.fillMaxWidth()
             .then(if (onSelect != null) Modifier.clickable(role = Role.RadioButton, onClick = onSelect) else Modifier)
@@ -257,59 +283,6 @@ private fun SliceValueFields(state: SliceValuesState, qualityOptions: List<Strin
         R.string.QuickSliceInvalidBrimWidth.takeIf { state.errors.invalidBrimWidth }, "quick-slice-brim-width") {
         state.brimWidth = it; state.errors = state.errors.copy(invalidBrimWidth = false)
     }
-}
-
-/** Shown on the filament screen: what "Schnell slicen" does with this filament. */
-@Composable
-internal fun FilamentSliceDefaultsRow(stored: SliceValues?, modifier: Modifier, onClick: () -> Unit) {
-    Surface(modifier.clickable(role = Role.Button, onClick = onClick), shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.QuickSliceTitle), color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
-                Text(stored?.let(::describeSliceValues) ?: tr("Werte aus dem Reiter „Druck“"),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-            }
-            Text("›", color = MaterialTheme.colorScheme.primary, fontSize = 26.sp)
-        }
-    }
-}
-
-internal fun describeSliceValues(values: SliceValues): String = buildList {
-    add("${values.layerHeight} mm")
-    add(tr("Füllung {0} %", values.infillPercent))
-    add(if (values.supports) tr("mit Stützen") else tr("ohne Stützen"))
-    add(if (values.brim) tr("Brim {0} mm", values.brimWidth) else tr("ohne Brim"))
-}.joinToString(" · ")
-
-@Composable
-internal fun FilamentSliceDefaultsDialog(
-    title: String,
-    initial: SliceValues,
-    canRemove: Boolean,
-    onDismiss: () -> Unit,
-    onSave: (SliceValues?) -> Unit,
-) {
-    val values = remember(title) { SliceValuesState(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(tr("Schnell slicen mit {0}", title)) },
-        text = {
-            Column(
-                Modifier.fillMaxWidth().heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.7f)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                SliceValueFields(values, stringArrayResource(R.array.QuickSliceQualities).toList())
-                if (canRemove) TextButton(onClick = { onSave(null) }) { Text(tr("Wieder Werte aus dem Reiter „Druck“ nehmen")) }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { values.resolve()?.let(onSave) }) { Text(stringResource(R.string.SettingsSave)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
-    )
 }
 
 @Composable

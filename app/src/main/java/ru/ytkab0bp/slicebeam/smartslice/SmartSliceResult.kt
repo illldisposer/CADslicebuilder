@@ -72,6 +72,7 @@ class SmartSliceResult internal constructor(@JvmField val geometry: GeometryAnal
             "bottom_shell_layers" -> tr("Untere Schichten")
             "enable_support" -> tr("Stützen")
             "support_type" -> tr("Stütztyp")
+            "support_style" -> tr("Stützstil")
             "support_on_build_plate_only" -> tr("Stützen nur vom Druckbett")
             "support_interface_top_layers" -> tr("Stütz-Kontaktschichten")
             "seam_position" -> tr("Nahtposition")
@@ -98,6 +99,7 @@ class SmartSliceResult internal constructor(@JvmField val geometry: GeometryAnal
                     "line" -> tr("Linien")
                     else -> value
                 }
+                "support_style" -> if (value == "default") tr("Standard") else value
                 "support_type" -> when {
                     value.contains("tree") -> tr("Tree (automatisch)")
                     value.contains("normal") -> tr("Standard (automatisch)")

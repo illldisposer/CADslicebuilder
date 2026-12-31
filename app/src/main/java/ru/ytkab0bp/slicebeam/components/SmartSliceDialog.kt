@@ -34,13 +34,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.SliceBeam
+import ru.ytkab0bp.slicebeam.components.bed_menu.FilamentChoiceRow
 import ru.ytkab0bp.slicebeam.components.bed_menu.SliceChoiceField
+import ru.ytkab0bp.slicebeam.components.bed_menu.SliceFilaments
 import ru.ytkab0bp.slicebeam.config.ConfigObject
+import ru.ytkab0bp.slicebeam.config.FilamentSlotInfo
+import ru.ytkab0bp.slicebeam.config.FilamentSlots
+import ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles
 import ru.ytkab0bp.slicebeam.fragment.BedFragment
 import ru.ytkab0bp.slicebeam.smartslice.GeometryAnalysis
 import ru.ytkab0bp.slicebeam.smartslice.SmartSliceEngine
 import ru.ytkab0bp.slicebeam.smartslice.SmartSliceIntent
 import ru.ytkab0bp.slicebeam.smartslice.SmartSliceResult
+import ru.ytkab0bp.slicebeam.utils.Prefs
 import ru.ytkab0bp.slicebeam.utils.ViewUtils
 import java.util.HashMap
 import java.util.concurrent.Executors
@@ -68,11 +74,16 @@ class SmartSliceDialog private constructor() {
             val activePrinter = SliceBeam.requireConfig().presets?.get("printer")
             val purposeOptions = context.resources.getStringArray(R.array.SmartSlicePurposes).toList()
             val priorityOptions = context.resources.getStringArray(R.array.SmartSlicePriorities).toList()
+            val tools = model.usedTools.distinct().sorted()
+            val filaments = FilamentSlots.infos().filter { if (tools.size > 1) it.index in tools else !it.empty }
             val options = SmartSliceFormOptions(
                 printerNames = printerNames,
                 purposeOptions = purposeOptions,
                 priorityOptions = priorityOptions,
                 selectedPrinter = printerNames.indexOf(activePrinter).coerceAtLeast(0),
+                filaments = filaments,
+                multiColor = tools.size > 1,
+                selectedFilament = SliceFilaments.preselected(filaments, tools),
             )
             fragment.showWorkspaceComposeDialog { dismissForm ->
                 SmartSliceFormDialog(options, onDismiss = dismissForm) { submission ->
@@ -89,7 +100,15 @@ class SmartSliceDialog private constructor() {
                         submission.values.wallMm,
                         submission.values.layerMm,
                     )
+                    val filament = filaments.getOrNull(submission.selectedFilament)
                     val configSnapshot = ConfigObject(SliceBeam.buildCurrentConfigObject())
+                    // The rules need one material: that of the chosen filament, not of the whole palette.
+                    filament?.let { info ->
+                        val config = SliceBeam.requireConfig()
+                        (SlotFilamentProfiles.profileForSlot(config, info.index, SlotFilamentProfiles.currentTitle(config))
+                            ?.get("filament_type") ?: Prefs.getFilamentSlots().getOrNull(info.index)?.type)
+                            ?.let { configSnapshot.put("filament_type", it) }
+                    }
                     val before = HashMap(configSnapshot.values)
                     val cancelled = AtomicBoolean()
                     dismissForm()
@@ -101,7 +120,8 @@ class SmartSliceDialog private constructor() {
                             dismiss()
                         })
                     }
-                    analyzeModel(fragment, context, intent, configSnapshot, before, cancelled, dismissProgress)
+                    analyzeModel(fragment, context, intent, configSnapshot, before, cancelled, dismissProgress,
+                        filament.takeIf { tools.size <= 1 })
                 }
             }
         }
@@ -114,6 +134,7 @@ class SmartSliceDialog private constructor() {
             before: Map<String, String>,
             cancelled: AtomicBoolean,
             dismissProgress: () -> Unit,
+            filament: FilamentSlotInfo?,
         ) {
             fragment.glView?.queueEvent {
                 if (cancelled.get()) return@queueEvent
@@ -159,7 +180,7 @@ class SmartSliceDialog private constructor() {
                                 Toast.makeText(context, R.string.SmartSliceModelChanged, Toast.LENGTH_LONG).show()
                                 return@postOnMainThread
                             }
-                            showResult(fragment, result, before)
+                            showResult(fragment, result, before, filament)
                         }
                     }
                 } catch (_: RejectedExecutionException) {
@@ -174,7 +195,8 @@ class SmartSliceDialog private constructor() {
             }
         }
 
-        private fun showResult(fragment: BedFragment, result: SmartSliceResult, before: Map<String, String>) {
+        private fun showResult(fragment: BedFragment, result: SmartSliceResult, before: Map<String, String>,
+                               filament: FilamentSlotInfo?) {
             val context = fragment.getContext() ?: return
             val summary = context.getString(
                 R.string.SmartSliceResultWithChanges,
@@ -186,10 +208,9 @@ class SmartSliceDialog private constructor() {
                     summary = summary,
                     onDismiss = dismiss,
                     onApplyAndSlice = {
-                        SmartSliceEngine.apply(result)
-                        fragment.refreshProfileStatus()
+                        // Only for this slice; the print profile stays as it is.
                         dismiss()
-                        fragment.startSlicing()
+                        SliceFilaments.slice(fragment, filament, result.changes)
                     },
                     onApplyEdit = {
                         SmartSliceEngine.apply(result)
@@ -208,6 +229,9 @@ internal data class SmartSliceFormOptions(
     val purposeOptions: List<String>,
     val priorityOptions: List<String>,
     val selectedPrinter: Int,
+    val filaments: List<FilamentSlotInfo> = emptyList(),
+    val multiColor: Boolean = false,
+    val selectedFilament: Int = 0,
 )
 
 internal data class SmartSliceFormSubmission(
@@ -215,6 +239,7 @@ internal data class SmartSliceFormSubmission(
     val selectedPurpose: Int,
     val selectedPriority: Int,
     val values: SmartSliceNumericValues,
+    val selectedFilament: Int = 0,
 )
 
 @Composable
@@ -224,6 +249,7 @@ internal fun SmartSliceFormDialog(
     onAnalyze: (SmartSliceFormSubmission) -> Unit,
 ) {
     var selectedPrinter by remember(options) { mutableIntStateOf(options.selectedPrinter) }
+    var selectedFilament by remember(options) { mutableIntStateOf(options.selectedFilament) }
     var selectedPurpose by remember(options) { mutableIntStateOf(0) }
     var selectedPriority by remember(options) { mutableIntStateOf(1) }
     var wall by remember(options) { mutableStateOf("") }
@@ -236,6 +262,12 @@ internal fun SmartSliceFormDialog(
         title = { Text(stringResource(R.string.SmartSliceTitle)) },
         text = {
             SmartSliceFormContent(
+                filamentRows = {
+                    options.filaments.forEachIndexed { index, info ->
+                        FilamentChoiceRow(info, selected = !options.multiColor && index == selectedFilament,
+                            onSelect = if (options.multiColor) null else ({ selectedFilament = index }))
+                    }
+                },
                 printerNames = options.printerNames,
                 purposeOptions = options.purposeOptions,
                 priorityOptions = options.priorityOptions,
@@ -260,7 +292,8 @@ internal fun SmartSliceFormDialog(
                     invalidWall = resolution.invalidWall
                     invalidLayer = resolution.invalidLayer
                     resolution.values?.let { values ->
-                        onAnalyze(SmartSliceFormSubmission(selectedPrinter, selectedPurpose, selectedPriority, values))
+                        onAnalyze(SmartSliceFormSubmission(selectedPrinter, selectedPurpose, selectedPriority, values,
+                            selectedFilament))
                     }
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
@@ -339,6 +372,7 @@ internal fun SmartSliceResultDialog(
 
 @Composable
 private fun SmartSliceFormContent(
+    filamentRows: @Composable () -> Unit,
     printerNames: List<String>,
     purposeOptions: List<String>,
     priorityOptions: List<String>,
@@ -362,9 +396,10 @@ private fun SmartSliceFormContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.SmartSliceIntro), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
-        if (printerNames.isNotEmpty()) SliceChoiceField(
+        if (printerNames.size > 1) SliceChoiceField(
             stringResource(R.string.SmartSlicePrinter), selectedPrinter, printerNames, onPrinterSelected,
         )
+        filamentRows()
         SliceChoiceField(stringResource(R.string.SmartSlicePurpose), selectedPurpose, purposeOptions, onPurposeSelected)
         SliceChoiceField(stringResource(R.string.SmartSlicePriority), selectedPriority, priorityOptions, onPrioritySelected)
         OutlinedTextField(

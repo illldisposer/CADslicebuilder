@@ -3,17 +3,8 @@ package ru.ytkab0bp.slicebeam.fragment
 import android.text.TextUtils
 import android.widget.Toast
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import ru.ytkab0bp.slicebeam.R
-import ru.ytkab0bp.slicebeam.components.bed_menu.FilamentSliceDefaultsDialog
-import ru.ytkab0bp.slicebeam.components.bed_menu.FilamentSliceDefaultsRow
 import ru.ytkab0bp.slicebeam.config.FilamentSliceDefaults
-import ru.ytkab0bp.slicebeam.config.FilamentSlots
-import ru.ytkab0bp.slicebeam.config.SliceValues
 import ru.ytkab0bp.slicebeam.ui.settings.FilamentSlotHeader
 import ru.ytkab0bp.slicebeam.SliceBeam
 import ru.ytkab0bp.slicebeam.config.ConfigObject
@@ -31,28 +22,10 @@ class FilamentConfigFragment : ProfileListFragment() {
     private var currentConfig: ConfigObject? = null
 
     private val editsImported: Boolean get() = TemporaryProjectSettings.importsFilamentSettings
-    private var showSliceValues by mutableStateOf(false)
 
     @Composable
     override fun SlotHeaderContent() {
         FilamentSlotHeader(onSelect = ::selectSlot, onRemoved = ::showSelectedSlot)
-    }
-
-    /** What "Schnell slicen" does with this filament belongs to its other properties. */
-    @Composable
-    override fun ProfileHeaderContent(modifier: Modifier) {
-        if (editsImported) return
-        val revision = FilamentSlots.revision
-        val title = currentConfig?.title.orEmpty()
-        val stored = remember(revision, title) { FilamentSliceDefaults.get(title) }
-        FilamentSliceDefaultsRow(stored, modifier) { showSliceValues = true }
-        if (showSliceValues) FilamentSliceDefaultsDialog(
-            title = title,
-            initial = stored ?: SliceValues.fromPrintProfile(),
-            canRemove = stored != null,
-            onDismiss = { showSliceValues = false },
-            onSave = { FilamentSliceDefaults.set(title, it); showSliceValues = false },
-        )
     }
 
     private fun selectSlot(index: Int) {

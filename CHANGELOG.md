@@ -1,5 +1,16 @@
 # Changelog
 
+## CADslicebuilder 1.6.21-beta – 2026-12-31
+
+- **„Schnell slicen“ ist weg.** „Manuell slicen“ heißt jetzt „Slicen“. Dort stehen Filament mit Temperaturen, Schichthöhe, Füllung, Stützen und Brim. Das zuletzt benutzte Filament ist vorausgewählt.
+- **Smart-Experte fragt nach dem Filament** und zeigt dessen Temperaturen. Bisher richtete er sich nach dem gerade aktiven Profil, auch wenn das Modell mit einem anderen Filament gedruckt wurde.
+- **Fix: Smart-Experte veränderte das Druckprofil.** „Übernehmen und slicen“ gilt jetzt nur für diesen Druck. „Übernehmen und bearbeiten“ schreibt die Werte weiter in den Reiter „Druck“.
+- **Fix: Vasenmodus.** Er schaltet Stützen und dünne Wände aus, und beim nächsten normalen Druck ist er wieder aus.
+- **Fix: Brim.** Smart-Experte schaltet einen selbst eingestellten Brim nicht mehr ab. Bei ABS und ASA ist der automatische Brim an.
+- **Fix: Wandanzahl** stimmt auch, wenn die Linienbreite in Prozent angegeben ist.
+- Smart-Experte sagt, wenn er eine gewünschte Schichthöhe anpassen musste, und dass er Überhänge nicht erkennt.
+- **Kontrolle nach dem Slicen.** Die App vergleicht Düsentemperatur und gewählte Werte mit der fertigen Druckdatei und meldet Abweichungen.
+
 ## CADslicebuilder 1.6.20-beta – 2026-12-31
 
 - **Fix: falsche Temperaturen bei 3MF-Dateien.** Slots einer geöffneten 3MF wurden mit den Materialien der gespeicherten Palette gesliced. PLA in einem neuen Slot bekam so die 270/100 °C des aktiven ABS-Profils. Jetzt gehört zu jedem Slot ein eigenes Filamentprofil, und genau dessen Werte stehen im G-Code.

@@ -1107,7 +1107,7 @@
     <string name="ModelSimplifyRunning">Упрощение модели…</string>
     <string name="ModelSimplifyFailed">Не удалось упростить модель.</string>
     <string name="MenuTransformCut">Разрезать (пополам)</string>
-    <string name="ManualSliceTitle">Нарезать вручную</string>
+    <string name="ManualSliceTitle">Нарезать</string>
     <string name="MenuSlicePerformance">Упрощённый просмотр</string>
     <string name="MenuSliceFilamentView">Вид по филаментам</string>
     <string name="GCodeColorScheme">Цветовая схема</string>
@@ -1199,7 +1199,6 @@
     <string name="MmuAssignmentUnavailable">Цвет модели T%1$d не назначен загруженному доступному слоту ACE. Выберите другой слот перед отправкой G-кода.</string>
     <string name="MmuDirectSlotUnavailable">Слот ACE %2$d для инструмента T%1$d не загружен или недоступен. Загрузите его и синхронизируйте принтер снова.</string>
     <string name="MmuAssignmentEdit">Соответствие цветов и слотов ACE · нажмите для правки</string>
-    <string name="QuickSliceTitle">Быстрая нарезка</string>
     <string name="QuickSliceHelp">Выберите принтер, материал и качество. Значения проверяются перед нарезкой.</string>
     <string name="QuickSlicePrinter">Принтер</string>
     <string name="SliceChoiceSearchHint">Поиск вариантов</string>
