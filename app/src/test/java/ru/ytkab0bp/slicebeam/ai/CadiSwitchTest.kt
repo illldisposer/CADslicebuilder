@@ -1,5 +1,6 @@
 package ru.ytkab0bp.slicebeam.ai
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -15,8 +16,10 @@ class CadiSwitchTest {
     }
 
     @Test
-    fun navigationHidesCadiWhileItIsOff() {
-        assertFalse(WorkspaceDestination.CADI in WorkspaceDestination.visibleNavigationDestinations)
-        assertTrue(WorkspaceDestination.SLICE in WorkspaceDestination.visibleNavigationDestinations)
+    fun theWorkspaceLeadsFromTheModelToThePrint() {
+        assertEquals(
+            listOf("PROJECT", "FILAMENT", "EDIT", "SLICE", "PRINTER"),
+            WorkspaceDestination.visibleNavigationDestinations.map { it.name },
+        )
     }
 }

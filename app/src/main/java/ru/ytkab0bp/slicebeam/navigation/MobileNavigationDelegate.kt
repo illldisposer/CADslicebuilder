@@ -17,7 +17,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import ru.ytkab0bp.slicebeam.R
-import ru.ytkab0bp.slicebeam.components.WorkspaceFilamentPaletteSheet
 import ru.ytkab0bp.slicebeam.config.FilamentSlots
 import ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles
 import ru.ytkab0bp.slicebeam.fragment.BedFragment
@@ -30,7 +29,6 @@ import ru.ytkab0bp.slicebeam.ui.navigation.AdaptiveWorkspaceNavigation
 import ru.ytkab0bp.slicebeam.ui.navigation.WorkspaceNavigationItem
 import ru.ytkab0bp.slicebeam.utils.Prefs
 import ru.ytkab0bp.slicebeam.utils.ViewUtils
-import ru.ytkab0bp.slicebeam.view.FilamentPaletteController
 
 /** Adaptive navigation modeled on SliceBeam's Preview, Print, Filament, Printer, and App areas. */
 class MobileNavigationDelegate : DelegateSlotImpl() {
@@ -44,7 +42,6 @@ class MobileNavigationDelegate : DelegateSlotImpl() {
     private var lastPrimarySlot = 0
     private var selectedNavigationSlot by mutableIntStateOf(0)
     private var navigationThemeRevision by mutableIntStateOf(0)
-    private var filamentListOpen by mutableStateOf(false)
 
     fun switchToSlot(slot: Int) {
         if (slot !in 0 until getSlotCount()) return
@@ -127,14 +124,22 @@ class MobileNavigationDelegate : DelegateSlotImpl() {
             ),
         )
         root = frame
+        updateBarVisibility(currentSlot)
         return frame
     }
 
     private fun updateSelectedNavigationSlot(slot: Int) {
+        updateBarVisibility(slot)
         val destination = MobileNavigationPolicy.selectedDestination(slot)
         if (MobileNavigationPolicy.isDestination(destination)) {
             selectedNavigationSlot = destination
         }
+    }
+
+    /** In portrait the workspace has its own steps; the other screens open from the menu in its header. */
+    private fun updateBarVisibility(slot: Int) {
+        navigationView?.visibility =
+            if (bottomNavigation && slot == MobileNavigationPolicy.PREVIEW_SLOT) View.GONE else View.VISIBLE
     }
 
     private fun createNavigationHost(ctx: Context): ComposeView {
@@ -159,9 +164,6 @@ class MobileNavigationDelegate : DelegateSlotImpl() {
                                 icon = getSlotIcon(slot),
                                 // Keep complete destination names available when labels are compacted.
                                 accessibilityLabel = ctx.getString(fullTitle),
-                                dots = if (slot == MobileNavigationPolicy.FILAMENT_SLOT && FilamentSlots.revision >= 0)
-                                    Prefs.getFilamentSlots().filter { !it.type.isNullOrBlank() }.map { it.color }
-                                else emptyList(),
                             )
                         }
                         AdaptiveWorkspaceNavigation(
@@ -170,45 +172,19 @@ class MobileNavigationDelegate : DelegateSlotImpl() {
                             isBottomNavigation = bottomNavigation,
                             onSelected = ::onNavigationItemSelected,
                         )
-                        if (filamentListOpen) FilamentList(ctx)
                     }
                 }
             }
         }
     }
 
-    /** Everything about filaments starts here: list, synchronizing, and one page per slot. */
-    @Composable
-    private fun FilamentList(ctx: Context) {
-        val bed = getFragmentForSlot(MobileNavigationPolicy.PREVIEW_SLOT) as? BedFragment
-        val sheet = remember {
-            WorkspaceFilamentPaletteSheet(
-                context = ctx,
-                controller = FilamentPaletteController(::editFilamentSlot) { bed?.onFilamentPaletteChanged() },
-                hasModel = bed?.hasModel == true,
-                onAssignModel = {
-                    switchToSlot(MobileNavigationPolicy.PREVIEW_SLOT)
-                    // The dialog lives in the 3D view, which has to be back on screen first.
-                    ViewUtils.postOnMainThread({ bed?.showModelColorSlots() }, 400)
-                },
-                onSyncFilaments = FilamentPrinterSync::start,
-            )
-        }
-        sheet.Content { filamentListOpen = false }
-    }
-
     fun editFilamentSlot(index: Int) {
-        filamentListOpen = false
         SlotFilamentProfiles.switchTo(index)
         switchToSlot(MobileNavigationPolicy.FILAMENT_SLOT)
         (getFragmentForSlot(MobileNavigationPolicy.FILAMENT_SLOT) as? FilamentConfigFragment)?.showSelectedSlot()
     }
 
     private fun onNavigationItemSelected(slot: Int) {
-        if (slot == MobileNavigationPolicy.FILAMENT_SLOT) {
-            filamentListOpen = true
-            return
-        }
         if (!MobileNavigationPolicy.isDestination(slot) || slot == currentSlot) return
         if (slot != SETTINGS_SLOT) lastPrimarySlot = slot
         else if (currentSlot != SETTINGS_SLOT) lastPrimarySlot = currentSlot
@@ -246,6 +222,7 @@ class MobileNavigationDelegate : DelegateSlotImpl() {
         layout.orientation = if (bottomNavigation) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         val replacement = createNavigationHost(ctx)
         navigationView = replacement
+        updateBarVisibility(currentSlot)
         val content = container
         if (bottomNavigation) {
             layout.addView(replacement, 0, LinearLayout.LayoutParams(

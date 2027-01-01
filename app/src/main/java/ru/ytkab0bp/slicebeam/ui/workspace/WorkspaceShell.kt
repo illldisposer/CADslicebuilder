@@ -35,16 +35,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
@@ -57,7 +52,6 @@ import ru.ytkab0bp.slicebeam.ui.navigation.AdaptiveNavigationPolicy
 import ru.ytkab0bp.slicebeam.ui.navigation.AdaptiveWorkspaceNavigation
 import ru.ytkab0bp.slicebeam.ui.navigation.WorkspaceDestination
 import ru.ytkab0bp.slicebeam.ui.navigation.WorkspaceNavigationItem
-import ru.ytkab0bp.slicebeam.ui.navigation.WorkspaceToolPanelPolicy
 import kotlinx.coroutines.delay
 import androidx.compose.animation.core.tween
 
@@ -66,9 +60,7 @@ import androidx.compose.animation.core.tween
 internal fun WorkspaceShell(
     portrait: Boolean,
     toolPanelExpanded: Boolean,
-    toolPanelNeedsTwoRows: Boolean,
-    toolPanelAdditionalChromeDp: Int = 0,
-    navigationItemCount: Int,
+    strandColor: Int,
     menuWidthDp: Int,
     rendererView: View,
     selectedNavigationSlot: Int,
@@ -81,8 +73,8 @@ internal fun WorkspaceShell(
     profileStatusContent: @Composable () -> Unit,
     platePickerContent: @Composable () -> Unit,
     viewCubeContent: @Composable () -> Unit,
-    printerWebButtonContent: @Composable () -> Unit,
-    quickToolsContent: @Composable () -> Unit = {},
+    menuButtonContent: @Composable () -> Unit,
+    historyContent: @Composable () -> Unit,
     modePanelContent: (@Composable () -> Unit)?,
     modePanelSize: WorkspacePanelSize?,
     modePanelDocked: Boolean,
@@ -91,15 +83,9 @@ internal fun WorkspaceShell(
     transientPanelContent: (@Composable () -> Unit)?,
     snackbarController: WorkspaceSnackbarController,
 ) {
-    val toolPanelHeightDp = WorkspaceToolPanelPolicy.menuHeightDp(
-        toolPanelNeedsTwoRows,
-        LocalBeamLayoutFontScale.current,
-        toolPanelAdditionalChromeDp,
-    )
-    val navigationHeightDp = AdaptiveNavigationPolicy.navigationBarHeightDp(
-        LocalBeamLayoutFontScale.current,
-        navigationItemCount,
-    )
+    val fontScale = LocalBeamLayoutFontScale.current
+    val navigationHeightDp = AdaptiveNavigationPolicy.STEP_BAR_HEIGHT_DP
+    var toolPanelHeightDp by remember { mutableIntStateOf(StepPanelPolicy.HEIGHT_DP) }
     var barOpen by remember { mutableStateOf(Prefs.isWorkspaceBarOpen()) }
     fun showBar(open: Boolean) {
         barOpen = open
@@ -112,26 +98,13 @@ internal fun WorkspaceShell(
         lastMenuSlot = activeMenuSlot
     }
     val background = MaterialTheme.colorScheme.background
-    val compactLabels = AdaptiveNavigationPolicy.usesCompactWorkspaceLabels(
-        LocalConfiguration.current.screenWidthDp,
-        LocalBeamLayoutFontScale.current,
-        portrait,
-    )
-    val headerActionWeight = if (LocalConfiguration.current.screenWidthDp <= 320) 2f else 1.45f
     val navigationItems = WorkspaceDestination.visibleNavigationDestinations.map { destination ->
-        val compactTitle = when (destination) {
-            WorkspaceDestination.PROJECT -> ru.ytkab0bp.slicebeam.R.string.MenuFileCompact
-            WorkspaceDestination.MODEL -> ru.ytkab0bp.slicebeam.R.string.MenuModelCompact
-            WorkspaceDestination.EDIT -> ru.ytkab0bp.slicebeam.R.string.MenuToolbarNavigationCompact
-            WorkspaceDestination.TOOLS -> ru.ytkab0bp.slicebeam.R.string.MenuOptionsCompact
-            else -> destination.navigationTitleRes
-        }
+        val label = stringResource(destination.titleRes)
         WorkspaceNavigationItem(
             slot = destination.ordinal,
-            label = stringResource(if (compactLabels) compactTitle else destination.navigationTitleRes),
+            label = label,
             icon = destination.iconRes,
-            accessibilityLabel = stringResource(destination.navigationTitleRes),
-            compactLabel = if (compactLabels) stringResource(compactTitle) else null,
+            accessibilityLabel = label,
         )
     }
     LaunchedEffect(activeMenuSlot, portrait, toolPanelExpanded) {
@@ -155,21 +128,16 @@ internal fun WorkspaceShell(
                 // moving the app slider cannot change the bed viewport geometry.
                 .height(WorkspaceShellLayoutPolicy.workspaceHeaderHeightDp(LocalBeamLayoutFontScale.current).dp)
                 .padding(horizontal = 6.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(OrkanUiTokens.compactGap),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            menuButtonContent()
             Box(
                 modifier = Modifier.weight(1f).widthIn(min = 0.dp).heightIn(min = OrkanUiTokens.touchTarget),
             ) { profileStatusContent() }
-            Row(
-                // Reserve enough finite width for all four 48 dp targets at 320 dp
-                // and 360 dp phone widths. The printer card yields width first; the
-                // weighted constraint also keeps this scroller safe in landscape.
-                modifier = Modifier.weight(headerActionWeight).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(OrkanUiTokens.compactGap),
-            ) {
-                WorkspaceActionControl(platePickerContent, allowVerticalGrowth = true)
-                WorkspaceActionControl(viewCubeContent)
-                WorkspaceActionControl(printerWebButtonContent)
-            }
+            WorkspaceActionControl(platePickerContent, allowVerticalGrowth = true)
+            WorkspaceActionControl(viewCubeContent)
+            historyContent()
         }
     }
 
@@ -178,7 +146,6 @@ internal fun WorkspaceShell(
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().heightIn(min = 0.dp).testTag("workspace-project-settings-area")) { projectSettingsContent() }
             header(Modifier)
-            quickToolsContent()
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 val availableHeightDp = maxHeight.value.toInt()
                 val dockHeight = if (modePanelDocked && modePanelContent != null) {
@@ -189,25 +156,19 @@ internal fun WorkspaceShell(
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxWidth().weight(1f).testTag("workspace-renderer-area")) {
                         AndroidView(factory = { rendererView }, modifier = Modifier.fillMaxSize())
-                        // Once a GL-bound mode owns the interaction, keep the workspace
-                        // action grid out of the canvas hit area. It returns with the mode
-                        // panel when the tool closes.
-                        if (barOpen && toolPanelExpanded && modePanelContent == null) {
-                            val overlayHeightDp = WorkspaceShellLayoutPolicy.portraitMenuOverlayHeightDp(
-                                viewportHeightDp = availableHeightDp,
-                                preferredHeightDp = toolPanelHeightDp,
-                                fontScale = LocalBeamLayoutFontScale.current,
-                            )
-                            WorkspaceMenuHost(
-                                slot = activeMenuSlot,
-                                composeContentForSlot = menuComposeContentForSlot,
-                                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                                    .height(overlayHeightDp.dp)
-                                    .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
-                                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.97f))
-                                    .testTag("workspace-menu-panel"),
-                            )
-                        }
+                    }
+                    // The step panel sits below the 3D view, so the model is never covered. A tool that
+                    // works on the model replaces it until it closes.
+                    val stepHeight = StepPanelPolicy.heightDp(availableHeightDp, fontScale)
+                    androidx.compose.runtime.SideEffect { toolPanelHeightDp = stepHeight }
+                    if (barOpen && toolPanelExpanded && modePanelContent == null) {
+                        WorkspaceMenuHost(
+                            slot = activeMenuSlot,
+                            composeContentForSlot = menuComposeContentForSlot,
+                            modifier = Modifier.fillMaxWidth().height(stepHeight.dp)
+                                .background(MaterialTheme.colorScheme.surface)
+                                .testTag("workspace-menu-panel"),
+                        )
                     }
                     if (dockHeight > 0) {
                         Box(Modifier.fillMaxWidth().height(dockHeight.dp).testTag("workspace-mode-panel")) {
@@ -230,7 +191,7 @@ internal fun WorkspaceShell(
                 panelOpenDescription = stringResource(ru.ytkab0bp.slicebeam.R.string.WorkspaceToolsOpen),
                 panelClosedDescription = stringResource(ru.ytkab0bp.slicebeam.R.string.WorkspaceToolsClosed),
                 announcePanelState = true,
-                showPanelToggleIndicator = true,
+                strandColor = strandColor,
                 onSelected = onNavigationSelected,
             )
         }
@@ -245,7 +206,6 @@ internal fun WorkspaceShell(
                 panelOpenDescription = stringResource(ru.ytkab0bp.slicebeam.R.string.WorkspaceToolsOpen),
                 panelClosedDescription = stringResource(ru.ytkab0bp.slicebeam.R.string.WorkspaceToolsClosed),
                 announcePanelState = true,
-                showPanelToggleIndicator = false,
                 railTestTag = "workspace-navigation-rail",
                 onSelected = onNavigationSelected,
             )
@@ -259,7 +219,6 @@ internal fun WorkspaceShell(
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Box(Modifier.fillMaxWidth().heightIn(min = 0.dp)) { projectSettingsContent() }
                 header(Modifier)
-                quickToolsContent()
                 BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                     val dockWidth = if (modePanelDocked && modePanelContent != null) {
                         WorkspaceShellLayoutPolicy.dockedLandscapePanelWidthDp(maxWidth.value.toInt(), modePanelSize?.landscape)

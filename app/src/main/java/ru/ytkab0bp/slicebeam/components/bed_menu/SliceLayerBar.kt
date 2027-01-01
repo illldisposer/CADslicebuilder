@@ -140,8 +140,8 @@ class SliceLayerBar(context: Context, private val bed: BedFragment) : View(conte
         fun attach(overlay: FrameLayout, bed: BedFragment) {
             val d = overlay.resources.displayMetrics.density
             val bar = SliceLayerBar(overlay.context, bed).apply { visibility = GONE }
-            overlay.addView(bar, FrameLayout.LayoutParams((56 * d).toInt(), (overlay.resources.displayMetrics.heightPixels * 0.45f).toInt(),
-                Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = (4 * d).toInt() })
+            overlay.addView(bar, FrameLayout.LayoutParams((56 * d).toInt(), (overlay.resources.displayMetrics.heightPixels * 0.34f).toInt(),
+                Gravity.END or Gravity.TOP).apply { marginEnd = (4 * d).toInt(); topMargin = (76 * d).toInt() })
         }
     }
 }

@@ -32,6 +32,4 @@ abstract class ListBedMenu : BedMenu(), WorkspaceComposeBedMenu {
         SliceBeam.EVENT_BUS.unregisterListener(this)
         workspaceEventsRegistered = false
     }
-
-    protected abstract fun onCreateItems(portrait: Boolean): List<BedMenuItem>
 }

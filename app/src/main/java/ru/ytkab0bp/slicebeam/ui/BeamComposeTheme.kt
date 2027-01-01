@@ -46,6 +46,14 @@ fun BeamComposeTheme(themeRevision: Int = 0, content: @Composable () -> Unit) {
             surface = background,
             onSurface = foreground,
             onSurfaceVariant = secondary,
+            surfaceVariant = Color(0xFF2A3239),
+            surfaceContainerLowest = Color(0xFF14181C),
+            surfaceContainerLow = Color(0xFF20262C),
+            surfaceContainer = Color(0xFF242B31),
+            surfaceContainerHigh = Color(0xFF272E34),
+            surfaceContainerHighest = Color(0xFF3A444C),
+            outline = Color(0xFF6B7982),
+            outlineVariant = Color(0xFF39434B),
         )
     } else {
         lightColorScheme(
@@ -56,6 +64,14 @@ fun BeamComposeTheme(themeRevision: Int = 0, content: @Composable () -> Unit) {
             surface = background,
             onSurface = foreground,
             onSurfaceVariant = secondary,
+            surfaceVariant = Color(0xFFEDF1F3),
+            surfaceContainerLowest = Color(0xFFDFE5E8),
+            surfaceContainerLow = Color(0xFFF7F9FA),
+            surfaceContainer = Color(0xFFF3F6F7),
+            surfaceContainerHigh = Color(0xFFF7F9FA),
+            surfaceContainerHighest = Color(0xFFFFFFFF),
+            outline = Color(0xFF7C8A93),
+            outlineVariant = Color(0xFFD2DADE),
         )
     }
     CompositionLocalProvider(

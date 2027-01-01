@@ -3,6 +3,35 @@ package ru.ytkab0bp.slicebeam.components.bed_menu
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import ru.ytkab0bp.slicebeam.MainActivity
+import ru.ytkab0bp.slicebeam.components.SmartSliceDialog
+import ru.ytkab0bp.slicebeam.navigation.MobileNavigationDelegate
+import ru.ytkab0bp.slicebeam.navigation.MobileNavigationPolicy
+import ru.ytkab0bp.slicebeam.slic3r.GCodeViewer
+import ru.ytkab0bp.slicebeam.ui.navigation.WorkspaceDestination
+import ru.ytkab0bp.slicebeam.ui.workspace.StepMainButton
+import ru.ytkab0bp.slicebeam.ui.workspace.StepPanel
+import ru.ytkab0bp.slicebeam.ui.workspace.StepRow
+import ru.ytkab0bp.slicebeam.ui.workspace.StepSideButton
+import ru.ytkab0bp.slicebeam.ui.workspace.StepStat
+import ru.ytkab0bp.slicebeam.ui.workspace.StepTitle
+import ru.ytkab0bp.slicebeam.ui.workspace.StepTool
+import ru.ytkab0bp.slicebeam.ui.workspace.StepToolGrid
+import ru.ytkab0bp.slicebeam.utils.Prefs
+import ru.ytkab0bp.slicebeam.utils.tr
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.SliceBeam
 import ru.ytkab0bp.slicebeam.components.PrinterUploadProgressDialog
@@ -16,38 +45,73 @@ import ru.ytkab0bp.slicebeam.utils.ViewUtils
 import java.io.File
 import java.io.IOException
 
-/** Coordinates the Slice menu, printer preparation and Kotlin upload controller. */
+/** Step 4: slices and shows the result. It also prepares the file for the printer, which step 5 starts. */
 class SliceMenu : ListBedMenu() {
-    private var portrait = true
-    private val composeActions = mutableStateOf<List<BedComposeMenuAction>>(emptyList())
+    private var revision by mutableIntStateOf(0)
+    private var summary by mutableStateOf<SliceSummary?>(null)
     @Volatile private var preflightAnycubicScan: AnycubicGCodeProcessor.ScanResult? = null
-
-    override fun onCreateItems(portrait: Boolean): List<BedMenuItem> = emptyList()
 
     @Composable
     override fun WorkspaceContent(portrait: Boolean) {
-        LaunchedEffect(this, portrait) { refreshItems(portrait) }
-        CustomizableBedMenuActionsContent("slice", composeActions.value, portrait)
+        val bed = fragment ?: return
+        val sliced = remember(revision, bed) { bed.hasSliceResult() }
+        LaunchedEffect(revision, sliced) {
+            summary = null
+            // The renderer reads the file first; the numbers come from its viewer.
+            while (sliced && summary == null) {
+                summary = SliceSummary.read(bed)
+                if (summary == null) delay(250)
+            }
+        }
+        StepPanel {
+            if (sliced) Result(bed) else Before(bed)
+        }
     }
 
-    private fun createActions(): List<BedComposeMenuAction> {
-        val bed = fragment ?: return emptyList()
-        if (!bed.hasSliceResult()) {
-            val hasModel = bed.currentModel?.objectsCount?.let { it > 0 } == true
-            return SliceMenuItems.createBeforeSlice(bed, hasModel)
+    @Composable
+    private fun Before(bed: BedFragment) {
+        StepTitle(tr("Bereit zum Slicen?"))
+        StepRow(tr("Druckeinstellungen"), tr("Füllung, Wände, Stützen und mehr"), R.drawable.step_adjust) {
+            navigation(bed)?.switchToSlot(MobileNavigationPolicy.PRINT_SLOT)
         }
-        return SliceMenuItems.createAfterSlice(bed, this) { type, host, apiKey, printer, print ->
-            refreshMmuAndPrepare(type, host, apiKey, printer, print)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StepSideButton(tr("Smart-Experte"), Modifier.weight(1f), enabled = bed.hasModel, icon = R.drawable.step_smart) { SmartSliceDialog.show(bed) }
+            StepSideButton(tr("Kalibrieren"), Modifier.weight(1f), icon = R.drawable.step_calibrate) { showCalibrationWorkspace(bed) }
         }
+        StepMainButton(tr("Slicen"), enabled = bed.hasModel, tag = "step-slice") { QuickSliceDialog.show(bed, it) }
+        if (!bed.hasModel) Text(tr("Lade zuerst ein Modell."), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
     }
 
-    fun refreshItems(portrait: Boolean) {
-        this.portrait = portrait
-        composeActions.value = createActions()
+    @Composable
+    private fun Result(bed: BedFragment) {
+        StepTitle(tr("Slicen abgeschlossen"))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StepStat(tr("Druckzeit"), summary?.time ?: "…", Modifier.weight(1f))
+            StepStat(tr("Filament"), summary?.weight ?: "…", Modifier.weight(1f))
+            StepStat(tr("Schichten"), summary?.layers ?: "…", Modifier.weight(1f))
+        }
+        StepToolGrid(listOf(
+            StepTool(tr("Druckinfo"), R.drawable.step_info) { showSliceInfoWorkspace(bed, this) },
+            StepTool(tr("Schichten"), R.drawable.step_layers) { showSliceLayersWorkspace(bed) },
+            StepTool(tr("Einfache Ansicht"), R.drawable.step_light_view, selected = revision >= 0 && Prefs.isPerformanceModeEnabled()) {
+                SliceMenuItems.toggleLightPreview(bed)
+                refreshInfoItems()
+            },
+        ), fixedColumns = 3)
+        StepMainButton(tr("Weiter zum Drucken"), tag = "step-to-print") { bed.openStep(WorkspaceDestination.PRINTER) }
     }
+
+    fun refreshItems(portrait: Boolean) = refreshInfoItems()
 
     fun refreshInfoItems() {
-        composeActions.value = createActions()
+        revision++
+    }
+
+    /** Checks the file for the selected printer and opens the send window. */
+    fun send(print: Boolean) {
+        val printer = SliceMenuItems.sendTarget() ?: return
+        refreshMmuAndPrepare(printer.get("host_type") ?: "octoprint", printer.get("print_host").orEmpty(),
+            printer.get("printhost_apikey"), printer, print)
     }
 
     private fun refreshMmuAndPrepare(
@@ -189,4 +253,29 @@ class SliceMenu : ListBedMenu() {
         return true
     }
 
+}
+
+internal fun navigation(bed: BedFragment): MobileNavigationDelegate? =
+    (bed.getContext() as? MainActivity)?.navigationDelegate as? MobileNavigationDelegate
+
+/** The three numbers that matter before printing. */
+internal data class SliceSummary(val time: String, val weight: String, val layers: String) {
+    companion object {
+        fun read(bed: BedFragment): SliceSummary? {
+            val renderer = bed.glView?.renderer ?: return null
+            val viewer = renderer.viewer ?: return null
+            val result = renderer.gcodeResult ?: return null
+            val count = result.previewLayerCount.takeIf { it > 0 } ?: return null
+            val grams = (0 until GCodeViewer.EXTRUSION_ROLES_COUNT).sumOf { result.getUsedFilamentG(it) }
+            return SliceSummary(duration(viewer.getEstimatedTime()), weight(grams), count.toString())
+        }
+
+        fun duration(seconds: Float): String {
+            val minutes = if (seconds.isFinite() && seconds > 0f) kotlin.math.ceil(seconds / 60.0).toInt() else 0
+            return if (minutes >= 60) "${minutes / 60} h ${minutes % 60} min" else "$minutes min"
+        }
+
+        fun weight(grams: Double): String = if (grams >= 10) "${Math.round(grams)} g"
+            else String.format(java.util.Locale.getDefault(), "%.1f g", grams)
+    }
 }

@@ -1,16 +1,16 @@
 {
-  "version": "1.6.26-beta",
+  "version": "1.6.27-beta",
   "bild": "feuerwerk.jpg",
   "title": {
-    "de": "Kombinationen bemalen, STL im Explorer",
-    "en": "Paint combined models, STL in the explorer",
-    "ru": "Раскраска групп, STL в проводнике",
-    "tr": "Grupları boyama, gezginde STL"
+    "de": "Neue Oberfläche mit fünf Schritten",
+    "en": "New interface in five steps",
+    "ru": "Новый интерфейс в пять шагов",
+    "tr": "Beş adımlı yeni arayüz"
   },
   "text": {
-    "de": "• Pinsel malt auf allen Teilen einer Kombination, auch über die Grenzen hinweg\n• Datei-Explorer zeigt STL und 3MF mit Vorschaubild und lädt sie auf die Platte\n• Beschriften startet mit leerem Textfeld\n• Feuerwerk bis 7. Januar",
-    "en": "• The brush paints on all parts of a combined model, also across their borders\n• The file explorer shows STL and 3MF with previews and loads them onto the plate\n• Text starts with an empty field\n• Fireworks until 7 January",
-    "ru": "• Кисть рисует на всех частях группы, в том числе через границы\n• Проводник показывает STL и 3MF с миниатюрами и загружает их на платформу\n• Поле текста теперь пустое в начале\n• Фейерверк до 7 января",
-    "tr": "• Fırça, birleştirilmiş modelin tüm parçalarını, sınırların üzerinden de boyar\n• Dosya gezgini STL ve 3MF dosyalarını önizlemeyle gösterir ve tablaya yükler\n• Metin alanı boş başlar\n• 7 Ocak’a kadar havai fişek"
+    "de": "• Modell, Filament, Anpassen, Slicen, Drucken: ein klarer Weg, jedes Werkzeug an einer Stelle\n• Filament-Slots als Spulen, Antippen genügt\n• Online suchen: MakerWorld, Printables und Thingiverse in der App, Download direkt auf die Platte\n• Druckeinstellungen, Drucker und App jetzt oben links im Menü\n• Feuerwerk bis 7. Januar",
+    "en": "• Model, filament, edit, slice, print: one clear path, every tool in one place\n• Filament slots as spools, one tap is enough\n• Search online: MakerWorld, Printables and Thingiverse in the app, downloads go straight to the plate\n• Print settings, printer and app are now in the menu at the top left\n• Fireworks until 7 January",
+    "ru": "• Модель, филамент, правка, нарезка, печать: понятный путь, каждый инструмент в одном месте\n• Слоты филамента в виде катушек, достаточно одного касания\n• Поиск в сети: MakerWorld, Printables и Thingiverse в приложении, загрузка сразу на стол\n• Настройки печати, принтер и приложение теперь в меню слева вверху\n• Фейерверк до 7 января",
+    "tr": "• Model, filament, düzenle, dilimle, yazdır: tek net yol, her araç tek yerde\n• Filament yuvaları makara olarak, tek dokunuş yeter\n• Çevrimiçi ara: MakerWorld, Printables ve Thingiverse uygulamada, indirilenler doğrudan tablaya\n• Baskı ayarları, yazıcı ve uygulama artık sol üstteki menüde\n• 7 Ocak’a kadar havai fişek"
   }
 }

@@ -16,7 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -42,8 +44,6 @@ data class WorkspaceNavigationItem(
     @DrawableRes val icon: Int,
     val accessibilityLabel: String,
     val compactLabel: String? = null,
-    /** Colors of the filament slots, shown as dots on the icon. */
-    val dots: List<Int> = emptyList(),
 )
 
 /** Compact destinations keep their labels and full touch areas in both window shapes. */
@@ -57,19 +57,30 @@ fun AdaptiveWorkspaceNavigation(
     panelOpenDescription: String = "Tools open",
     panelClosedDescription: String = "Tools closed",
     announcePanelState: Boolean = false,
-    showPanelToggleIndicator: Boolean = false,
+    /** Draws a filament strand over the bar that ends at the selected step. */
+    strandColor: Int? = null,
     railTestTag: String? = null,
     onSelected: (Int) -> Unit,
 ) {
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.surface) {
         if (isBottomNavigation) {
-            Row(Modifier.fillMaxWidth().fillMaxHeight().selectableGroup()) {
+            val strandTrack = MaterialTheme.colorScheme.outlineVariant
+            Row(Modifier.fillMaxWidth().fillMaxHeight().then(if (strandColor == null) Modifier else
+                Modifier.drawBehind {
+                    val y = 7.dp.toPx()
+                    val width = 4.dp.toPx()
+                    val step = items.indexOfFirst { it.slot == selectedSlot }.coerceAtLeast(0)
+                    val end = size.width / items.size * (step + 0.5f)
+                    drawLine(strandTrack, Offset(0f, y), Offset(size.width, y), width)
+                    drawLine(Color(strandColor), Offset(0f, y), Offset(end, y), width)
+                    drawCircle(Color(strandColor), 7.dp.toPx(), Offset(end, y))
+                }.padding(top = 12.dp)).selectableGroup()) {
                 items.forEach { item ->
                     Destination(item, item.slot == selectedSlot, Modifier.weight(1f).fillMaxHeight(), onSelected,
                         bottomLabel = item.compactLabel ?: item.label,
                         panelOpen = toolsExpanded, panelOpenDescription = panelOpenDescription,
                         panelClosedDescription = panelClosedDescription, announcePanelState = announcePanelState,
-                        showPanelToggleIndicator = showPanelToggleIndicator)
+                        filled = strandColor == null)
                 }
             }
         } else {
@@ -92,8 +103,7 @@ fun AdaptiveWorkspaceNavigation(
                     items.forEach { item ->
                         Destination(item, item.slot == selectedSlot, Modifier.fillMaxWidth(), onSelected,
                             compactRail = true, panelOpen = true, panelOpenDescription = panelOpenDescription,
-                            panelClosedDescription = panelClosedDescription, announcePanelState = announcePanelState,
-                            showPanelToggleIndicator = false)
+                            panelClosedDescription = panelClosedDescription, announcePanelState = announcePanelState)
                     }
                 }
                 if (railScrollState.canScrollForward) {
@@ -153,14 +163,14 @@ private fun Destination(
     panelOpenDescription: String,
     panelClosedDescription: String,
     announcePanelState: Boolean,
-    showPanelToggleIndicator: Boolean,
+    filled: Boolean = true,
 ) {
     // Navigation keeps a one-line label and stable row height at large text scales.
     // The full localized name remains in the selectable's accessibility semantics.
     val displayFontScale = LocalDensity.current.fontScale.coerceAtLeast(0.1f)
     val navigationLabelSize = (14f / displayFontScale).sp
     Column(
-        modifier.heightIn(min = AdaptiveNavigationPolicy.NAVIGATION_BAR_HEIGHT_DP.dp)
+        modifier.heightIn(min = if (filled) AdaptiveNavigationPolicy.NAVIGATION_BAR_HEIGHT_DP.dp else 48.dp)
             .selectable(selected = selected, role = Role.Tab,
                 onClick = { onSelected(item.slot) })
             .semantics {
@@ -175,32 +185,16 @@ private fun Destination(
     ) {
         Surface(
             shape = RoundedCornerShape(OrkanUiTokens.compactCornerRadius),
-            color = if (selected) MaterialTheme.colorScheme.primary
+            color = if (selected && filled) MaterialTheme.colorScheme.primary
                 else androidx.compose.ui.graphics.Color.Transparent,
         ) {
             Box(Modifier.padding(horizontal = 10.dp, vertical = 3.dp).size(OrkanUiTokens.navigationIconSize)) {
                 Icon(
                     painterResource(item.icon), contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
-                    tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (selected && filled) MaterialTheme.colorScheme.onPrimary else if (selected) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (item.dots.isNotEmpty()) Row(
-                    Modifier.align(Alignment.BottomCenter).offset(y = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(1.dp),
-                ) {
-                    item.dots.take(4).forEach { color ->
-                        ru.ytkab0bp.slicebeam.ui.settings.FilamentColorDot(color, 5)
-                    }
-                }
-                if (selected && showPanelToggleIndicator) {
-                    Icon(
-                        painter = painterResource(R.drawable.dropdown_24),
-                        contentDescription = null,
-                        modifier = Modifier.align(Alignment.BottomEnd).size(12.dp)
-                            .rotate(if (panelOpen) 180f else 0f),
-                        tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
         }
         FittingText(
@@ -209,8 +203,9 @@ private fun Destination(
             // Without this the large default line height cuts off the lower part of p and j.
             lineHeight = (17f / displayFontScale).sp,
             modifier = Modifier.fillMaxWidth(),
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected && filled) MaterialTheme.colorScheme.primary else if (selected) MaterialTheme.colorScheme.onSurface
+                else MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

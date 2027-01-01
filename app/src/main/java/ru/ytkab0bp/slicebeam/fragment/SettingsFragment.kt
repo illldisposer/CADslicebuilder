@@ -135,7 +135,6 @@ class SettingsFragment : Fragment() {
                             cameraProjection = ctx.getString(if (Prefs.isOrthoProjectionEnabled()) R.string.SettingsCameraOrthographic else R.string.SettingsCameraPerspective),
                             cameraControlMode = cameraControlModeLabel(ctx, Prefs.getCameraControlMode()),
                             onToggleSection = ::toggleSection,
-                            onMaker = ::openMaker,
                             onTheme = ::showThemePicker,
                             onAccent = ::showAccentPicker,
                             onUiTextScale = ::showUiTextScalePicker,
@@ -237,12 +236,6 @@ class SettingsFragment : Fragment() {
 
     private fun toggleSection(index: Int) {
         expandedSections = if (index in expandedSections) expandedSections - index else expandedSections + index
-    }
-
-    private fun openMaker() {
-        val activity = getContext() as? MainActivity ?: return
-        val navigation = activity.navigationDelegate as? MobileNavigationDelegate ?: return
-        navigation.pushFragment(MakerFragment())
     }
 
     private fun startSetup(extra: String) {
@@ -566,7 +559,6 @@ internal fun SettingsContent(
     cameraProjection: String,
     cameraControlMode: String,
     onToggleSection: (Int) -> Unit,
-    onMaker: () -> Unit,
     onTheme: () -> Unit,
     onAccent: () -> Unit,
     onUiTextScale: () -> Unit,
@@ -633,16 +625,6 @@ internal fun SettingsContent(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-
-            SettingsActionRow(
-                R.drawable.magic_wand_outline_28,
-                R.string.SettingsAppMakerTitle,
-                if (shortLandscapeLayout) null else stringResource(R.string.SettingsAppMakerDescription),
-                onMaker,
-                modifier = Modifier.padding(bottom = if (compactLayout) 8.dp else 12.dp),
-                compactLayout = compactLayout,
-                denseLandscape = shortLandscapeLayout,
-            )
 
             val cloudSection: @Composable () -> Unit = {
                 if (cloudAvailable) {

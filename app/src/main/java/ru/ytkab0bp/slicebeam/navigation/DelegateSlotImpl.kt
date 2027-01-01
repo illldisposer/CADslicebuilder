@@ -5,7 +5,6 @@ import androidx.annotation.StringRes
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.fragment.BedFragment
 import ru.ytkab0bp.slicebeam.fragment.FilamentConfigFragment
-import ru.ytkab0bp.slicebeam.fragment.MakerFragment
 import ru.ytkab0bp.slicebeam.fragment.PrintConfigFragment
 import ru.ytkab0bp.slicebeam.fragment.PrinterConfigFragment
 import ru.ytkab0bp.slicebeam.fragment.SettingsFragment
@@ -28,7 +27,6 @@ abstract class DelegateSlotImpl : NavigationDelegate() {
 
     @StringRes
     open fun getSlotTitle(slot: Int): Int = when (slot) {
-        1 -> R.string.SlotMaker
         2 -> R.string.SlotPrintConfig
         3 -> R.string.SlotFilamentConfig
         4 -> R.string.SlotPrinterConfig
@@ -47,7 +45,6 @@ abstract class DelegateSlotImpl : NavigationDelegate() {
 
     @StringRes
     open fun getSlotTooltip(slot: Int): Int = when (slot) {
-        1 -> R.string.SlotMakerTooltip
         2 -> R.string.SlotPrintConfigTooltip
         3 -> R.string.SlotFilamentConfigTooltip
         4 -> R.string.SlotPrinterConfigTooltip
@@ -56,7 +53,6 @@ abstract class DelegateSlotImpl : NavigationDelegate() {
     }
 
     override fun newFragment(slot: Int): Fragment = when (slot) {
-        1 -> MakerFragment()
         2 -> PrintConfigFragment()
         3 -> FilamentConfigFragment()
         4 -> PrinterConfigFragment()

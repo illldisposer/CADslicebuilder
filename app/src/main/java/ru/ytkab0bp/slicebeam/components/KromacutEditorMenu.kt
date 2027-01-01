@@ -339,6 +339,8 @@ class KromacutEditorMenu : WorkspaceComposeToolRoute() {
         }
     }
 
+    internal override val hidesRenderer: Boolean get() = true
+
     internal override fun workspacePanelSize(): WorkspacePanelSize = WorkspacePanelSize(
         portrait = WorkspacePanelDimension.FillAvailable,
         landscape = WorkspacePanelDimension.FillAvailable,

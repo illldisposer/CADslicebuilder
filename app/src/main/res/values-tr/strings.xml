@@ -36,10 +36,6 @@
     <string name="NavigationApp">Uyg.</string>
     <string name="NavigationScrollMoreBelow">Aşağıda daha fazla menü öğesi var</string>
     <string name="NavigationScrollMoreAbove">Yukarıda daha fazla menü öğesi var</string>
-    <string name="SlotMaker">Maker</string>
-    <string name="SlotMakerTooltip">Dönüştürücüler, Kromacut ve üreticiler</string>
-    <string name="SettingsAppMakerTitle">Maker’ı aç</string>
-    <string name="SettingsAppMakerDescription">Yazdırılabilir modeller için dönüştürücüler, Kromacut ve üreticiler.</string>
     <string name="OpenAppSettings">Uygulama ayarlarını aç</string>
     <string name="ReturnToWorkspace">Önceki çalışma alanına dön</string>
     <string name="PreSliceSlotTitle">Filament yuvalarını seç</string>
@@ -61,8 +57,6 @@
     <string name="PreSliceMaterialMismatchTitle">Farklı malzemeler seçildi</string>
     <string name="PreSliceMaterialMismatchConfirm">Modelin filamenti ile seçilen ACE yuvası farklı malzemeler içeriyor. Bu atamayı koruyabilirsiniz, ancak yazdırmadan önce filament sıcaklıklarını ayarlayıp yeniden dilimleyin. Bu atamayla dilimlemeye devam edilsin mi?</string>
     <string name="PreSliceMaterialMismatchContinue">Dilimlemeye devam et</string>
-    <string name="MakerTitle">Maker</string>
-    <string name="MakerBack">Geri</string>
     <string name="ProjectSettingsTemporarySource">Geçici 3MF ayarları\n%1$s</string>
     <string name="PreSliceKeepModelColors">Model renklerini ve parça atamalarını koru</string>
     <string name="PreSliceRemapModelColors">Her model rengini bir yuvaya ata</string>
@@ -101,19 +95,8 @@
     <string name="ProjectSettingsInvalidValues">%1$d geçersiz proje değeri atlandı. Profilleriniz değişmedi.</string>
     <string name="ProjectSettingsImportFailed">Model yüklendi, ancak proje ayarları okunamadı. Kayıtlı profilleriniz değişmedi; dilimlemeden önce etkin yazıcıyı ve filamenti kontrol edin.</string>
     <string name="ProjectSettingsMissingProfiles">3MF eksik profillere başvuruyor: %1$s. Dilimlemeden önce etkin ayarları kontrol edin.</string>
-    <string name="MakerSubtitle">Görsellerden, metinden ve günlük tasarımlardan yazdırılabilir modeller oluşturun.</string>
-    <string name="MakerConverters">Dönüştürücüler</string>
-    <string name="MakerConvertersDescription">Görselleri yazdırılabilir modellere veya vektörlere dönüştürün.</string>
-    <string name="MakerLithophane">Litofanlar</string>
-    <string name="MakerLithophaneDescription">Düz, kavisli, silindirik, kubbeli veya kalp biçimli modeller oluşturun; kabartma, kenarlık, çözünürlük ve görsel yönünü ayarlayın.</string>
-    <string name="MakerKromacut">Kromacut</string>
-    <string name="MakerKromacutDescription">Çok renkli görsel modelleri oluşturun, önizleyin ve dışa aktarın.</string>
-    <string name="MakerGenerators">Üreticiler</string>
-    <string name="MakerGeneratorsDescription">Tutucular, düzenleyiciler, etiketler ve aksesuarlar oluşturun.</string>
-    <string name="MakerOpenKromacut">Kromacut Studio’yu aç</string>
     <string name="MakerExpand">Genişlet</string>
     <string name="MakerCollapse">Daralt</string>
-    <string name="MakerSectionOpenDescription">%1$s aç</string>
     <string name="LitoGenTitle">LitoGEN · Fotoğraf modelleri</string>
     <string name="LitoGenDescription">Dört yan görselli ve isteğe bağlı olarak kapakta beşinci görselli fotoğraf küpü. STL parçaları baskı için dizilir.</string>
     <string name="LitoGenStart">Fotoğraf küpü oluştur</string>
@@ -172,7 +155,6 @@
     <string name="FastenerThreadHelp">FDM için sadeleştirilmiş metrik kaba dişler. Vida ve somunu aynı ölçü ve adıma ayarlayın. Yük taşıyan parçalardan önce uyum örneği yazdırın.</string>
     <string name="FastenerBuilding">Yazdırılabilir parça hesaplanıyor …</string>
     <string name="FastenerChecking">STL dosyası denetleniyor …</string>
-    <string name="MakerToggleSection">Genişletmek veya daraltmak için dokunun</string>
     <string name="MenuFile">Proje</string>
     <string name="MenuProject">Proje</string>
     <string name="MenuFileCompact">Proje</string>
@@ -1448,14 +1430,6 @@
     <string name="DrillFailed">Delik açılamadı. Nesne değişmedi.</string>
     <string name="DrillUnavailable">Önce tam olarak bir nesne seçin.</string>
     <string name="DrillErrorRange">Çap 0,1–200 mm, derinlik 0,1–1000 mm.</string>
-    <string name="QuickToolMove">Taşı</string>
-    <string name="QuickToolRotate">Döndür</string>
-    <string name="QuickToolScale">Ölçekle</string>
-    <string name="QuickToolCut">Kes</string>
-    <string name="QuickToolBoolean">Boole</string>
-    <string name="QuickToolShape">Şekil</string>
-    <string name="QuickToolDrill">Del</string>
-    <string name="QuickToolUndo">Geri al</string>
     <string name="ElegooCc2Uploaded">Yazıcıya %1$s olarak gönderildi. Yazıcının yerel dosyalarında.</string>
     <string name="ElegooCc2UploadedStartOnPrinter">Yazıcıya %1$s olarak gönderildi. Baskıyı yazıcıdan başlatın; uygulamadan başlatma henüz yok.</string>
     <string name="DrillPlaced">Delik yerleştirildi. Taşı veya Döndür ile hizalayın, sonra Delik del’i açıp Del’e dokunun.</string>
@@ -1810,8 +1784,6 @@
     <string name="FilesLayers">katman</string>
     <string name="AppName">CADslicebuilder</string>
     <string name="NavigationPreviewCompact">3D</string>
-    <string name="MakerSectionToggleDescription">%1$s, %2$s</string>
-    <string name="MakerOpenAction">›</string>
     <string name="ConverterProgressPercent">%1$d%%</string>
     <string name="PrintPrepareSummary">%1$s · %2$s</string>
     <string name="ModelContextFilamentSlot">T%1$d · %2$s · %3$s</string>
@@ -1889,4 +1861,9 @@
     <string name="PrintNotifyVideo">Hızlandırılmış video kaydedildi</string>
     <string name="PrintNotifyVideoWhere">Galeri, CADslicebuilder klasörü</string>
     <string name="PrintNotifyVideoFailed">Video oluşturulamadı: çok az kare</string>
+    <string name="StepModel">Model</string>
+    <string name="StepFilament">Filament</string>
+    <string name="StepEdit">Düzenle</string>
+    <string name="StepSlice">Dilimle</string>
+    <string name="StepPrint">Yazdır</string>
 </resources>

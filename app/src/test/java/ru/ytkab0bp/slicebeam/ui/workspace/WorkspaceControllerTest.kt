@@ -56,7 +56,7 @@ class WorkspaceControllerTest {
 
         controller.selectTool("transform.cut") { controller.clearTool("transform.cut") }
         controller.setToolAllowsBackgroundInteraction("transform.cut", true)
-        assertTrue(controller.navigateToDestination(WorkspaceDestination.MODEL.ordinal))
+        assertTrue(controller.navigateToDestination(WorkspaceDestination.FILAMENT.ordinal))
         assertFalse("navigation must reset background interaction even if a tool callback is delayed",
             controller.activeToolAllowsBackgroundInteraction)
     }
@@ -65,10 +65,10 @@ class WorkspaceControllerTest {
     fun ownsNavigationAndPanelStateTogether() {
         val controller = WorkspaceController()
         assertEquals(WorkspaceDestination.PROJECT.ordinal, controller.selectedDestinationSlot)
-        assertTrue(controller.selectDestination(WorkspaceDestination.MODEL.ordinal))
+        assertTrue(controller.selectDestination(WorkspaceDestination.FILAMENT.ordinal))
         controller.activatePanel(WorkspaceOverlayPanel.FILAMENT_PALETTE) {}
 
-        assertEquals(WorkspaceDestination.MODEL.ordinal, controller.selectedDestinationSlot)
+        assertEquals(WorkspaceDestination.FILAMENT.ordinal, controller.selectedDestinationSlot)
         assertEquals(WorkspaceOverlayPanel.FILAMENT_PALETTE, controller.activePanel)
     }
 

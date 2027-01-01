@@ -7,6 +7,7 @@ object AdaptiveNavigationPolicy {
     const val LARGE_TEXT_NAVIGATION_RAIL_WIDTH_DP = 96
     const val COMPACT_BOTTOM_LABEL_WIDTH_DP = 440
     const val NAVIGATION_BAR_HEIGHT_DP = 56
+    const val STEP_BAR_HEIGHT_DP = 66
     const val COMPACT_LABEL_FONT_SCALE = 1.15f
 
     @JvmStatic

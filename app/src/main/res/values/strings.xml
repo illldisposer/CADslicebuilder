@@ -37,10 +37,6 @@
     <string name="NavigationApp">App</string>
     <string name="NavigationScrollMoreBelow">More navigation items below</string>
     <string name="NavigationScrollMoreAbove">More navigation items above</string>
-    <string name="SlotMaker">Maker</string>
-    <string name="SlotMakerTooltip">Converters, Kromacut and generators</string>
-    <string name="SettingsAppMakerTitle">Open Maker</string>
-    <string name="SettingsAppMakerDescription">Converters, Kromacut and generators for printable models.</string>
     <string name="OpenAppSettings">Open app settings</string>
     <string name="ReturnToWorkspace">Return to the previous workspace</string>
     <string name="PreSliceSlotTitle">Choose filament slots</string>
@@ -62,8 +58,6 @@
     <string name="PreSliceMaterialMismatchTitle">Different materials selected</string>
     <string name="PreSliceMaterialMismatchConfirm">The model filament and the selected ACE slot contain different materials. You can keep this slot assignment, but adjust the filament temperatures and slice again before printing. Continue slicing with this assignment?</string>
     <string name="PreSliceMaterialMismatchContinue">Continue slicing</string>
-    <string name="MakerTitle">Maker</string>
-    <string name="MakerBack">Back</string>
     <string name="ProjectSettingsTemporarySource">Temporary 3MF settings\n%1$s</string>
     <string name="PreSliceKeepModelColors">Keep model colors and part assignments</string>
     <string name="PreSliceRemapModelColors">Assign each model color to a slot</string>
@@ -102,21 +96,8 @@
     <string name="ProjectSettingsInvalidValues">%1$d invalid project values were omitted. Your profiles remain unchanged.</string>
     <string name="ProjectSettingsImportFailed">The model loaded, but its project settings could not be read. Your saved profiles remain unchanged; check the active printer and filament before slicing.</string>
     <string name="ProjectSettingsMissingProfiles">The 3MF references missing profiles: %1$s. Check the active settings before slicing.</string>
-    <string name="MakerSubtitle">Create printable models from images, text and useful everyday designs.</string>
-    <string name="MakerConverters">Converters</string>
-    <string name="MakerConvertersDescription">Turn images into printable models or vector art.</string>
-    <string name="MakerLithophane">Lithophanes</string>
-    <string name="MakerLithophaneDescription">Create flat, curved, cylindrical, domed or heart-shaped models and tune relief, border, resolution and image orientation.</string>
-    <string name="MakerKromacut">Kromacut</string>
-    <string name="MakerKromacutDescription">Create, preview and export multicolor image models.</string>
-    <string name="MakerGenerators">Generators</string>
-    <string name="MakerGeneratorsDescription">Create holders, organizers, labels and accessories.</string>
-    <string name="MakerOpenKromacut">Open Kromacut Studio</string>
     <string name="MakerExpand">Expand</string>
     <string name="MakerCollapse">Collapse</string>
-    <string name="MakerSectionToggleDescription">%1$s, %2$s</string>
-    <string name="MakerSectionOpenDescription">Open %1$s</string>
-    <string name="MakerOpenAction">›</string>
     <string name="LitoGenTitle">LitoGEN · Photo models</string>
     <string name="LitoGenDescription">A photo cube with four side images and an optional fifth image on the lid. STL parts are arranged for printing.</string>
     <string name="LitoGenStart">Create a photo cube</string>
@@ -175,7 +156,6 @@
     <string name="FastenerThreadHelp">Simplified metric coarse threads for FDM. Set the screw and nut to the same size and pitch. Print a fit sample before making load-bearing parts.</string>
     <string name="FastenerBuilding">Calculating printable part …</string>
     <string name="FastenerChecking">Checking the STL file …</string>
-    <string name="MakerToggleSection">Tap to expand or collapse</string>
     <string name="MenuFile">Project</string>
     <string name="MenuProject">Project</string>
     <string name="MenuFileCompact">Project</string>
@@ -1535,14 +1515,6 @@
     <string name="DrillErrorRange">Diameter 0.1–200 mm, depth 0.1–1000 mm.</string>
 
     <!-- CADslicebuilder: quick toolbar captions -->
-    <string name="QuickToolMove">Move</string>
-    <string name="QuickToolRotate">Rotate</string>
-    <string name="QuickToolScale">Scale</string>
-    <string name="QuickToolCut">Cut</string>
-    <string name="QuickToolBoolean">Bool.</string>
-    <string name="QuickToolShape">Shape</string>
-    <string name="QuickToolDrill">Drill</string>
-    <string name="QuickToolUndo">Undo</string>
 
     <!-- CADslicebuilder: Elegoo Centauri Carbon 2 upload -->
     <string name="ElegooCc2Uploaded">Sent to the printer as %1$s. It is in the printer\'s local files.</string>
@@ -1777,4 +1749,9 @@
     <string name="PrintNotifyVideo">Time-lapse saved</string>
     <string name="PrintNotifyVideoWhere">Gallery, folder CADslicebuilder</string>
     <string name="PrintNotifyVideoFailed">No time-lapse: too few camera pictures</string>
+    <string name="StepModel">Model</string>
+    <string name="StepFilament">Filament</string>
+    <string name="StepEdit">Edit</string>
+    <string name="StepSlice">Slice</string>
+    <string name="StepPrint">Print</string>
 </resources>

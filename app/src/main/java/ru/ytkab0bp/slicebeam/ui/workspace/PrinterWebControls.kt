@@ -28,32 +28,6 @@ import androidx.compose.ui.unit.sp
 import ru.ytkab0bp.slicebeam.R
 
 @Composable
-internal fun PrinterWebOpenButton(
-    hostConfigured: Boolean,
-    onOpen: () -> Unit,
-) {
-    val description = stringResource(
-        if (hostConfigured) R.string.PrinterOpenWebDescription
-        else R.string.PrinterWebConfigureDescription,
-    )
-    Button(
-        onClick = onOpen,
-        modifier = Modifier
-            .fillMaxSize()
-            .semantics { contentDescription = description },
-        shape = RoundedCornerShape(10.dp),
-        contentPadding = PaddingValues(0.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-        ),
-    ) {
-        Icon(painterResource(R.drawable.globe_cross_outline_28), contentDescription = null,
-            modifier = Modifier.size(22.dp))
-    }
-}
-
-@Composable
 internal fun PrinterWebCloseButton(onClose: () -> Unit) {
     val description = stringResource(R.string.ClosePanel)
     Surface(

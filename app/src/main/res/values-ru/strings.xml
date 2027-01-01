@@ -19,8 +19,6 @@
     <string name="ConverterProgressRemaining">Осталось примерно: %1$s</string>
     <string name="ConverterProgressComplete">Готово · 100%% · прошло %1$s</string>
     <string name="SlotBed">Просмотр</string>
-    <string name="MakerSectionToggleDescription">%1$s, %2$s</string>
-    <string name="MakerSectionOpenDescription">Открыть: %1$s</string>
     <string name="SlotPrintConfig">Печать</string>
     <string name="SlotPrintConfigTooltip">Профиль печати</string>
     <string name="SlotFilamentConfig">Филамент</string>
@@ -409,10 +407,6 @@
     <string name="NavigationAppCompact">Прил.</string>
     <string name="NavigationFilament">Филамент</string>
     <string name="NavigationApp">Прил.</string>
-    <string name="SlotMaker">Мейкер</string>
-    <string name="SlotMakerTooltip">Конвертеры, Kromacut и генераторы</string>
-    <string name="SettingsAppMakerTitle">Открыть Мейкер</string>
-    <string name="SettingsAppMakerDescription">Конвертеры, Kromacut и генераторы для печатаемых моделей.</string>
     <string name="OpenAppSettings">Открыть настройки приложения</string>
     <string name="ReturnToWorkspace">Вернуться в предыдущую рабочую область</string>
     <string name="PreSliceSlotTitle">Выбор слотов филамента</string>
@@ -434,8 +428,6 @@
     <string name="PreSliceMaterialMismatchTitle">Выбраны разные материалы</string>
     <string name="PreSliceMaterialMismatchConfirm">Филамент модели и выбранный слот ACE содержат разные материалы. Назначение можно оставить, но перед печатью настройте температуры и нарежьте заново. Продолжить нарезку с этим назначением?</string>
     <string name="PreSliceMaterialMismatchContinue">Продолжить нарезку</string>
-    <string name="MakerTitle">Мейкер</string>
-    <string name="MakerBack">Назад</string>
     <string name="ProjectSettingsTemporarySource">Временные настройки 3MF\n%1$s</string>
     <string name="PreSliceKeepModelColors">Сохранить цвета модели и назначение частей</string>
     <string name="PreSliceRemapModelColors">Назначить каждый цвет модели слоту</string>
@@ -474,16 +466,6 @@
     <string name="ProjectSettingsInvalidValues">Пропущено недопустимых значений проекта: %1$d. Ваши профили не изменены.</string>
     <string name="ProjectSettingsImportFailed">Модель загружена, но настройки проекта прочитать не удалось. Сохранённые профили не изменены; перед нарезкой проверьте активный принтер и филамент.</string>
     <string name="ProjectSettingsMissingProfiles">3MF ссылается на отсутствующие профили: %1$s. Проверьте активные настройки перед нарезкой.</string>
-    <string name="MakerSubtitle">Создавайте модели для печати из изображений, текста и полезных бытовых форм.</string>
-    <string name="MakerConverters">Конвертеры</string>
-    <string name="MakerConvertersDescription">Превращайте изображения в модели для печати или векторную графику.</string>
-    <string name="MakerLithophane">Литофании</string>
-    <string name="MakerLithophaneDescription">Создавайте плоские, изогнутые, цилиндрические, купольные модели или сердца и настраивайте рельеф, рамку, разрешение и ориентацию изображения.</string>
-    <string name="MakerKromacut">Kromacut</string>
-    <string name="MakerKromacutDescription">Создавайте, просматривайте и экспортируйте многоцветные модели из изображений.</string>
-    <string name="MakerGenerators">Генераторы</string>
-    <string name="MakerGeneratorsDescription">Создавайте держатели, органайзеры, таблички и аксессуары.</string>
-    <string name="MakerOpenKromacut">Открыть Kromacut Studio</string>
     <string name="MakerExpand">Развернуть</string>
     <string name="MakerCollapse">Свернуть</string>
     <string name="LitoGenTitle">LitoGEN · Модели из фото</string>
@@ -544,7 +526,6 @@
     <string name="FastenerThreadHelp">Упрощённая крупная метрическая резьба для FDM. Задайте винту и гайке одинаковый размер и шаг. Перед нагруженными деталями напечатайте образец.</string>
     <string name="FastenerBuilding">Рассчитывается деталь …</string>
     <string name="FastenerChecking">Проверяется файл STL …</string>
-    <string name="MakerToggleSection">Нажмите, чтобы развернуть или свернуть</string>
     <string name="MenuProject">Проект</string>
     <string name="MenuFileCompact">Проект</string>
     <string name="MenuModel">Модель</string>
@@ -1481,14 +1462,6 @@
     <string name="DrillFailed">Не удалось вырезать отверстие. Объект не изменён.</string>
     <string name="DrillUnavailable">Сначала выберите ровно один объект.</string>
     <string name="DrillErrorRange">Диаметр 0,1–200 мм, глубина 0,1–1000 мм.</string>
-    <string name="QuickToolMove">Сдвиг</string>
-    <string name="QuickToolRotate">Поворот</string>
-    <string name="QuickToolScale">Масштаб</string>
-    <string name="QuickToolCut">Разрез</string>
-    <string name="QuickToolBoolean">Булева</string>
-    <string name="QuickToolShape">Форма</string>
-    <string name="QuickToolDrill">Сверлить</string>
-    <string name="QuickToolUndo">Отменить</string>
     <string name="ElegooCc2Uploaded">Отправлено на принтер как %1$s. Файл в локальной памяти принтера.</string>
     <string name="ElegooCc2UploadedStartOnPrinter">Отправлено на принтер как %1$s. Запустите печать на принтере; запуск из приложения пока недоступен.</string>
     <string name="DrillPlaced">Отверстие размещено. Выровняйте его сдвигом или поворотом, затем откройте «Отверстие» и нажмите «Сверлить».</string>
@@ -1829,7 +1802,6 @@
     <string name="FilesLayers">сл.</string>
     <string name="AppName">CADslicebuilder</string>
     <string name="NavigationPreviewCompact">3D</string>
-    <string name="MakerOpenAction">›</string>
     <string name="PrintPrepareSummary">%1$s · %2$s</string>
     <string name="ModelContextFilamentSlot">T%1$d · %2$s · %3$s</string>
     <string name="MenuFileCalibrationsModels3DBenchy">3D Benchy</string>
@@ -1885,4 +1857,9 @@
     <string name="PrintNotifyVideo">Таймлапс сохранён</string>
     <string name="PrintNotifyVideoWhere">Галерея, папка CADslicebuilder</string>
     <string name="PrintNotifyVideoFailed">Таймлапс не создан: мало снимков</string>
+    <string name="StepModel">Модель</string>
+    <string name="StepFilament">Филамент</string>
+    <string name="StepEdit">Правка</string>
+    <string name="StepSlice">Нарезка</string>
+    <string name="StepPrint">Печать</string>
 </resources>

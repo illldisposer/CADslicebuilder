@@ -44,20 +44,19 @@ import ru.ytkab0bp.slicebeam.components.SliceProgressDialog
 import ru.ytkab0bp.slicebeam.components.PrinterUploadProgressDialog
 import ru.ytkab0bp.slicebeam.render.ModelSelectionSnapshot
 import ru.ytkab0bp.slicebeam.components.WorkspaceComposeToolRoute
-import ru.ytkab0bp.slicebeam.components.KromacutEditorMenu
 import ru.ytkab0bp.slicebeam.components.WorkspaceProfileSheet
 import ru.ytkab0bp.slicebeam.components.bed_menu.BedMenu
 import ru.ytkab0bp.slicebeam.components.bed_menu.WorkspaceComposeBedMenu
 import ru.ytkab0bp.slicebeam.components.bed_menu.WorkspaceComposeBedMenuHost
 import ru.ytkab0bp.slicebeam.components.bed_menu.CameraMenu
 import ru.ytkab0bp.slicebeam.components.bed_menu.CameraPreset
-import ru.ytkab0bp.slicebeam.components.bed_menu.FileMenu
-import ru.ytkab0bp.slicebeam.components.bed_menu.ModelMenu
-import ru.ytkab0bp.slicebeam.components.bed_menu.OptionsMenu
+import ru.ytkab0bp.slicebeam.components.bed_menu.ModelStepMenu
+import ru.ytkab0bp.slicebeam.components.bed_menu.FilamentStepMenu
+import ru.ytkab0bp.slicebeam.components.bed_menu.EditStepMenu
 import ru.ytkab0bp.slicebeam.components.bed_menu.SliceMenu
-import ru.ytkab0bp.slicebeam.components.bed_menu.TransformMenu
-import ru.ytkab0bp.slicebeam.components.bed_menu.WorkspaceQuickTools
+import ru.ytkab0bp.slicebeam.components.bed_menu.PrintStepMenu
 import ru.ytkab0bp.slicebeam.config.ConfigObject
+import ru.ytkab0bp.slicebeam.config.FilamentSlots
 import ru.ytkab0bp.slicebeam.config.ProfileSettingsRepository
 import ru.ytkab0bp.slicebeam.events.FlattenModeResetEvent
 import ru.ytkab0bp.slicebeam.events.CameraProjectionChangedEvent
@@ -78,6 +77,7 @@ import ru.ytkab0bp.slicebeam.slic3r.StepImportOptions
 import ru.ytkab0bp.slicebeam.slic3r.Slic3rRuntimeError
 import ru.ytkab0bp.slicebeam.ui.BeamComposeTheme
 import ru.ytkab0bp.slicebeam.ui.navigation.AdaptiveNavigationPolicy
+import ru.ytkab0bp.slicebeam.ui.navigation.StrandColor
 import ru.ytkab0bp.slicebeam.ui.navigation.WorkspaceDestination
 import ru.ytkab0bp.slicebeam.ui.workspace.MeasureModePanel
 import ru.ytkab0bp.slicebeam.ui.workspace.PlateTabs
@@ -85,8 +85,8 @@ import ru.ytkab0bp.slicebeam.ui.workspace.PlateTabsPolicy
 import ru.ytkab0bp.slicebeam.ui.workspace.PlateFootprint
 import ru.ytkab0bp.slicebeam.ui.workspace.PlateThumbnail
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceProfileStatus
-import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceQuickToolbar
-import ru.ytkab0bp.slicebeam.ui.workspace.PrinterWebOpenButton
+import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceHistoryButtons
+import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceMenuButton
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceShell
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceShellLayoutPolicy
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceViewCube
@@ -124,8 +124,8 @@ var overlayLayout: FrameLayout? = null
 private val snackbarController = WorkspaceSnackbarController()
 var glView: GLView? = null
 private var rendererAdapter: RendererAdapter? = null
-private var quickTools: WorkspaceQuickTools? = null
 private var rendererVisibilityBeforeKromacut: Int? = null
+private var activeRoute: WorkspaceComposeToolRoute? = null
 private var workspaceThemeRevision by mutableIntStateOf(0)
 private val workspaceController = WorkspaceController()
 private var workspaceNavigationTransitionGeneration = 0
@@ -143,13 +143,12 @@ var menu = super.get(key)
 if (menu == null)
 {
 when (WorkspaceDestination.values()[key]) {
-WorkspaceDestination.PROJECT -> menu = FileMenu()
-WorkspaceDestination.MODEL -> menu = ModelMenu()
+WorkspaceDestination.PROJECT -> menu = ModelStepMenu()
+WorkspaceDestination.FILAMENT -> menu = FilamentStepMenu()
 WorkspaceDestination.CAMERA -> menu = CameraMenu()
-WorkspaceDestination.EDIT -> menu = TransformMenu()
-WorkspaceDestination.TOOLS -> menu = OptionsMenu()
+WorkspaceDestination.EDIT -> menu = EditStepMenu()
 WorkspaceDestination.SLICE -> menu = SliceMenu()
-WorkspaceDestination.CADI, WorkspaceDestination.PRINTER, WorkspaceDestination.FILES -> menu = ModelMenu()
+WorkspaceDestination.PRINTER -> menu = PrintStepMenu()
 }
 put(key, menu)
 }
@@ -174,7 +173,9 @@ private var plateThumbnails by mutableStateOf<List<PlateThumbnail>>(emptyList())
 private var platePreviewBuiltRevision = -1
 private var plateTabsThemeRevision by mutableIntStateOf(0)
 private val platePickerOpen = mutableStateOf(false)
-private var printerWebAvailable by mutableStateOf(false)
+/** Slots the model is printed with; empty without a model. Read on the GL thread, which owns the model. */
+internal var usedSlots by mutableStateOf<Set<Int>>(emptySet())
+    private set
 private var printerWebThemeRevision by mutableIntStateOf(0)
 private var profileStatusTitle by mutableStateOf("")
 private var profileStatusSummary by mutableStateOf("")
@@ -353,6 +354,7 @@ private fun applyFilamentAssignment(
             preparedFilamentGateMapping = filamentGateMappingSignature()
             preparedFilamentSettingsRevision = TemporaryProjectSettings.sliceRevision
             preparedFilamentConfigUid = SliceBeam.CONFIG_UID
+            refreshUsedSlots()
             after()
         }
     }
@@ -538,9 +540,7 @@ viewport.queueEvent({ replaceGCodeResult(previousResult, produced) {
 viewport.requestRender() })
 tempFileName = produced.getRecommendedName()
 tempExportingFile = null
-val portrait = usesCompactPortraitLayout(ctx)
-(menuMap.get(WorkspaceDestination.SLICE.ordinal) as SliceMenu)
-.refreshItems(portrait)
+refreshSliceSteps()
 if (mismatch.isNotEmpty()) showWorkspaceMessageDialog(
     ru.ytkab0bp.slicebeam.utils.tr("Druckdatei prüfen"),
     ru.ytkab0bp.slicebeam.utils.tr("Diese Werte in der fertigen Datei weichen von deinen Einstellungen ab:") + "\n\n" + mismatch.joinToString("\n"),
@@ -809,11 +809,11 @@ fun onObjectSurfacePlacementTap(event: ObjectSurfacePlacementTapEvent) {
 /** CADslicebuilder: keep the quick toolbar's enabled states in sync with the selection. */
 @EventHandler(runOnMainThread = true)
 fun onQuickToolsSelectionChanged(event: ru.ytkab0bp.slicebeam.events.SelectedObjectChangedEvent) {
-    quickTools?.invalidate()
+    refreshUsedSlots()
 }
 @EventHandler(runOnMainThread = true)
 fun onQuickToolsObjectsChanged(event: ru.ytkab0bp.slicebeam.events.ObjectsListChangedEvent) {
-    quickTools?.invalidate()
+    refreshUsedSlots()
 }
 /** CADslicebuilder: completes the drill action after the user tapped the target surface. */
 @EventHandler(runOnMainThread = true)
@@ -856,7 +856,7 @@ if (event.settingsChanged && gCodeResult != null) {
         viewport.requestRender()
     }
     tempExportingFile = null
-    (menuMap.get(WorkspaceDestination.SLICE.ordinal) as? SliceMenu)?.refreshItems(usesCompactPortraitLayout(getContext()!!))
+    refreshSliceSteps()
 }
 glView?.requestRender()
 }
@@ -920,10 +920,11 @@ fun showWorkspaceComposeTool(menu: WorkspaceComposeToolRoute) {
     val portrait = context.resources.configuration.orientation ==
         android.content.res.Configuration.ORIENTATION_PORTRAIT
     val routeContent = menu.createWorkspaceContent(portrait, this) ?: return
+    activeRoute = menu
     val toolId = menu.javaClass.name
     val panelSize = menu.workspacePanelSize()
     val renderer = glView
-    val hideRendererForWebEditor = menu is KromacutEditorMenu
+    val hideRendererForWebEditor = menu.hidesRenderer
     var rendererRestored = false
     fun restoreRenderer() {
         if (!hideRendererForWebEditor || rendererRestored) return
@@ -1572,6 +1573,7 @@ if (glView?.renderer?.isSurfacePlacementActive == true) {
     SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.ModelSurfacePlacementCancelled))
     return true
 }
+if (activeRoute?.takeIf { it.isAttached() }?.handleBack() == true) return true
 if (workspaceController.dismissActivePanel()) return true
 if (isEmbossMode)
 {
@@ -1674,7 +1676,6 @@ if (enable)
 configuredWebHost = PrinterWebOriginPolicy.dashboardUrl(cfg!!.get("print_host"))
 enable = !TextUtils.isEmpty(configuredWebHost)
 }
-printerWebAvailable = enable
 if (!enable) destroyPrinterWebView()
 }
 private fun openPrinterWebView() {
@@ -1903,8 +1904,6 @@ panelWebViewContainer!!.setVisibility(View.GONE)
 // Compose composition. Otherwise FileMenu builds an empty action list until the
 // user navigates away and back to this route.
 menuMap.get(currentMenuSlot).onSetBed(this)
-// CADslicebuilder: the quick toolbar reuses the menu handlers, so it needs the GL view above.
-quickTools = WorkspaceQuickTools(this).also { it.invalidate() }
 contentView = createWorkspaceContent(ctx, portrait)
 overlayLayout!!.addView(contentView, FrameLayout.LayoutParams(
 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -1933,18 +1932,6 @@ rebuildAdaptiveLayout(ctx, portrait)
 }
 private fun onMenuNavigationSelected(bottomNavigation: Boolean, slot: Int) {
     if (slot !in WorkspaceDestination.values().indices || workspaceController.isNavigationTransitionInProgress) return
-    if (slot == WorkspaceDestination.CADI.ordinal) {
-        ru.ytkab0bp.slicebeam.ai.CadiLauncher.open(this)
-        return
-    }
-    if (slot == WorkspaceDestination.PRINTER.ordinal) {
-        ru.ytkab0bp.slicebeam.printer.Cc2Monitor.openWindow()
-        return
-    }
-    if (slot == WorkspaceDestination.FILES.ordinal) {
-        getContext()?.let { ru.ytkab0bp.slicebeam.printer.Cc2Explorer.show(it) }
-        return
-    }
     if (slot == currentMenuSlot) {
         if (bottomNavigation) setPortraitToolPanelExpanded(!menuToolsExpanded)
         return
@@ -1955,7 +1942,8 @@ private fun onMenuNavigationSelected(bottomNavigation: Boolean, slot: Int) {
     // transition before the Compose route transition starts.
     if (!workspaceController.navigateToDestination(slot)) return
     if (bottomNavigation && !menuToolsExpanded) setPortraitToolPanelExpanded(true)
-    if (slot != WorkspaceDestination.SLICE.ordinal) {
+    // The sliced file stays loaded for the last step.
+    if (slot != WorkspaceDestination.SLICE.ordinal && slot != WorkspaceDestination.PRINTER.ordinal) {
         val previousResult = gCodeResult
         gCodeResult = null
         glView?.queueEvent {
@@ -1963,14 +1951,52 @@ private fun onMenuNavigationSelected(bottomNavigation: Boolean, slot: Int) {
             glView?.requestRender()
         }
     } else {
-        (menuMap.get(WorkspaceDestination.SLICE.ordinal) as SliceMenu).refreshItems(bottomNavigation)
+        refreshSliceSteps()
     }
     selectMenu(slot, routeChanged)
+}
+
+internal fun refreshUsedSlots() {
+    val viewport = glView ?: return
+    viewport.queueEvent {
+        val used = viewport.renderer.model?.takeIf { it.objectsCount > 0 }?.usedTools?.toSet().orEmpty()
+        ViewUtils.postOnMainThread { if (!destroyed && usedSlots != used) usedSlots = used }
+    }
+}
+
+private fun refreshSliceSteps() {
+    (menuMap.get(WorkspaceDestination.SLICE.ordinal) as SliceMenu).refreshInfoItems()
+    (menuMap.get(WorkspaceDestination.PRINTER.ordinal) as PrintStepMenu).refresh()
+}
+
+/** Goes to another step, as a tap on the bar does. */
+internal fun openStep(step: WorkspaceDestination) {
+    if (step.ordinal != currentMenuSlot) onMenuNavigationSelected(compactPortraitLayout, step.ordinal)
+}
+
+internal fun sendToPrinter(print: Boolean) {
+    (menuMap.get(WorkspaceDestination.SLICE.ordinal) as SliceMenu).also { it.onSetBed(this) }.send(print)
+}
+
+internal fun openPrinterPage() = openPrinterWebView()
+
+/** Every object of the model is printed with [slot]. */
+internal fun assignSlot(slot: Int, after: () -> Unit) {
+    val model = currentModel ?: return
+    applyFilamentAssignment(model, IntArray(model.objectsCount) { slot }, after = after)
 }
 
 private fun setPortraitToolPanelExpanded(expanded: Boolean) {
     menuToolsExpanded = expanded
 }
+/** The strand over the steps has the color of the filament the model is printed with. */
+private fun strandColor(): Int {
+    val slots = if (FilamentSlots.revision >= 0) Prefs.getFilamentSlots() else return 0
+    val slot = usedSlots.minOrNull() ?: 0
+    val color = (slots.getOrNull(slot) ?: slots.firstOrNull())?.color ?: 0
+    return StrandColor.visible(color, ru.ytkab0bp.slicebeam.theme.ThemesRepo.getColor(android.R.attr.windowBackground))
+}
+
 /** Keep the model viewport clear; object actions are available from the Edit menu. */
 private fun createWorkspaceContent(ctx: Context, portrait: Boolean): View {
     rendererAdapter?.let(::detachFromParent)
@@ -1981,14 +2007,7 @@ private fun createWorkspaceContent(ctx: Context, portrait: Boolean): View {
                 WorkspaceShell(
                     portrait = portrait,
                     toolPanelExpanded = menuToolsExpanded,
-                    toolPanelNeedsTwoRows = currentMenuSlot == WorkspaceDestination.MODEL.ordinal ||
-                        currentMenuSlot == WorkspaceDestination.EDIT.ordinal ||
-                        currentMenuSlot == WorkspaceDestination.CAMERA.ordinal ||
-                        currentMenuSlot == WorkspaceDestination.TOOLS.ordinal,
-                    toolPanelAdditionalChromeDp = if (currentMenuSlot == WorkspaceDestination.MODEL.ordinal) {
-                        if (ctx.resources.configuration.fontScale >= 1.3f) 72 else 56
-                    } else 0,
-                    navigationItemCount = WorkspaceDestination.visibleNavigationDestinations.size,
+                    strandColor = strandColor(),
                     menuWidthDp = WorkspaceShellLayoutPolicy.menuPanelWidthDp(
                         ctx.resources.configuration.screenWidthDp,
                         ctx.resources.configuration.fontScale,
@@ -2068,21 +2087,19 @@ private fun createWorkspaceContent(ctx: Context, portrait: Boolean): View {
                             },
                         )
                     },
-                    printerWebButtonContent = {
-                        BeamComposeTheme(themeRevision = printerWebThemeRevision) {
-                            PrinterWebOpenButton(hostConfigured = printerWebAvailable, onOpen = ::openPrinterWebView)
+                    menuButtonContent = {
+                        // In landscape the rail with the main screens stays visible.
+                        if (portrait) WorkspaceMenuButton { slot ->
+                            ((getContext() as? ru.ytkab0bp.slicebeam.MainActivity)?.navigationDelegate
+                                as? ru.ytkab0bp.slicebeam.navigation.MobileNavigationDelegate)?.switchToSlot(slot)
                         }
                     },
-                    quickToolsContent = {
-                        // CADslicebuilder: editing shortcuts stay visible but inactive while a tool
-                        // panel owns the workspace or the G-code preview is shown.
-                        BeamComposeTheme {
-                            WorkspaceQuickToolbar(
-                                actions = quickTools?.actions?.value.orEmpty(),
-                                toolsEnabled = workspaceController.activeToolId == null &&
-                                    workspaceController.selectedDestinationSlot != WorkspaceDestination.SLICE.ordinal,
-                            )
-                        }
+                    historyContent = {
+                        WorkspaceHistoryButtons(
+                            showRedo = currentMenuSlot == WorkspaceDestination.EDIT.ordinal,
+                            onUndo = ::undoModelEdit,
+                            onRedo = ::redoModelEdit,
+                        )
                     },
                     modePanelContent = workspaceController.activeToolPanelContent,
                     modePanelSize = workspaceController.activeToolPanelSize,

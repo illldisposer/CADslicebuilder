@@ -21,6 +21,12 @@ abstract class WorkspaceComposeToolRoute {
     private var workspaceDismiss: (() -> Unit)? = null
     private var workspaceCompositionVisible = false
 
+    /** Full-screen web pages need the GL surface out of the way. */
+    internal open val hidesRenderer: Boolean get() = false
+
+    /** True when the route used the back key itself. */
+    internal open fun handleBack(): Boolean = false
+
     internal open fun workspacePanelSize(): WorkspacePanelSize = WorkspacePanelSize()
 
     @CallSuper

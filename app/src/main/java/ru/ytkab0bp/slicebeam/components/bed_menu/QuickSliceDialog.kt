@@ -110,6 +110,10 @@ internal object SliceFilaments {
         return if (remembered >= 0) remembered else filaments.indexOfFirst { it.index == tool }.coerceAtLeast(0)
     }
 
+    fun remember(filament: FilamentSlotInfo) {
+        ru.ytkab0bp.slicebeam.utils.Prefs.getPrefs()?.edit()?.putString(KEY_LAST, filament.title)?.apply()
+    }
+
     /** Without a [filament] the model keeps its colors and the next dialog assigns the slots. */
     fun slice(fragment: BedFragment, filament: FilamentSlotInfo?, overrides: Map<String, String>) {
         val config = SliceBeam.requireConfig()
@@ -117,7 +121,7 @@ internal object SliceFilaments {
         val usesGates = config.findPrinter(config.presets?.get("printer"))?.let(PreSliceFilamentDialog::supportsPhysicalSlots) == true
         if (filament == null || usesGates) fragment.startSlicing(overrides)
         else {
-            ru.ytkab0bp.slicebeam.utils.Prefs.getPrefs()?.edit()?.putString(KEY_LAST, filament.title)?.apply()
+            remember(filament)
             fragment.startSlicingWithSlot(filament.index, overrides)
         }
     }

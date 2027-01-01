@@ -34,10 +34,6 @@
     <string name="SlotAppSettings">Einstellungen</string>
     <string name="SlotAppSettingsTooltip">App-Einstellungen</string>
     <string name="NavigationApp">App</string>
-    <string name="SlotMaker">Maker</string>
-    <string name="SlotMakerTooltip">Konverter, Kromacut und Generatoren</string>
-    <string name="SettingsAppMakerTitle">Maker öffnen</string>
-    <string name="SettingsAppMakerDescription">Konverter, Kromacut und Modellgeneratoren.</string>
     <string name="OpenAppSettings">App-Einstellungen öffnen</string>
     <string name="ReturnToWorkspace">Zum vorherigen Bereich zurückkehren</string>
     <string name="PreSliceSlotTitle">Filamentslots vor dem Slicen</string>
@@ -59,8 +55,6 @@
     <string name="PreSliceMaterialMismatchTitle">Unterschiedliche Materialien gewählt</string>
     <string name="PreSliceMaterialMismatchConfirm">Modellfilament und gewählter ACE-Slot enthalten unterschiedliche Materialien. Du kannst die Slot-Zuordnung übernehmen. Passe vor dem Druck die Filamenttemperaturen an und slice erneut. Mit dieser Zuordnung slicen?</string>
     <string name="PreSliceMaterialMismatchContinue">Trotzdem slicen</string>
-    <string name="MakerTitle">Maker</string>
-    <string name="MakerBack">Zurück</string>
     <string name="ProjectSettingsTemporarySource">Temporäre 3MF-Werte\n%1$s</string>
     <string name="PreSliceKeepModelColors">Farben und Teilezuordnung beibehalten</string>
     <string name="PreSliceRemapModelColors">Jede Modellfarbe einem Slot zuordnen</string>
@@ -99,21 +93,8 @@
     <string name="ProjectSettingsInvalidValues">%1$d ungültige Projektwerte wurden ausgelassen. Deine Profile bleiben erhalten.</string>
     <string name="ProjectSettingsImportFailed">Das Modell wurde geladen, aber seine Projekteinstellungen konnten nicht gelesen werden. Deine gespeicherten Profile bleiben erhalten. Prüfe Drucker und Filament vor dem Slicen.</string>
     <string name="ProjectSettingsMissingProfiles">In der 3MF fehlen die Basisprofile %1$s. Prüfe die aktiven Einstellungen vor dem Slicen.</string>
-    <string name="MakerSubtitle">Erstelle druckbare Modelle aus Bildern, Texten und praktischen Vorlagen.</string>
-    <string name="MakerConverters">Konverter</string>
-    <string name="MakerConvertersDescription">Bilder in Druckmodelle oder Vektorgrafiken umwandeln.</string>
-    <string name="MakerLithophane">Lithophane</string>
-    <string name="MakerLithophaneDescription">Erstelle flache, gewölbte, zylindrische, kuppelförmige oder herzförmige Modelle und passe Relief, Rand, Auflösung und Bildausrichtung an.</string>
-    <string name="MakerKromacut">Kromacut</string>
-    <string name="MakerKromacutDescription">Mehrfarbige Bildmodelle gestalten, prüfen und exportieren.</string>
-    <string name="MakerGenerators">Generatoren</string>
-    <string name="MakerGeneratorsDescription">Halter, Organizer, Beschriftungen und Zubehör erstellen.</string>
-    <string name="MakerOpenKromacut">Kromacut-Studio öffnen</string>
     <string name="MakerExpand">Aufklappen</string>
     <string name="MakerCollapse">Zuklappen</string>
-    <string name="MakerSectionToggleDescription">%1$s, %2$s</string>
-    <string name="MakerSectionOpenDescription">Öffnen: %1$s</string>
-    <string name="MakerOpenAction">›</string>
     <string name="LitoGenTitle">LitoGEN · Fotomodelle</string>
     <string name="LitoGenDescription">Neuer Fotowürfel: vier Seitenbilder und optional ein fünftes Bild auf dem Deckel. Druckteile werden platzsparend als STL ausgegeben.</string>
     <string name="LitoGenStart">Fotowürfel erstellen</string>
@@ -172,7 +153,6 @@
     <string name="FastenerThreadHelp">Metrisches Regelgewinde, vereinfacht für den FDM-Druck. Schraube und Mutter auf gleiche Größe und Steigung stellen. Vor belasteten Teilen eine Passprobe drucken.</string>
     <string name="FastenerBuilding">Druckteil wird berechnet …</string>
     <string name="FastenerChecking">STL-Datei wird geprüft …</string>
-    <string name="MakerToggleSection">Zum Auf- oder Zuklappen antippen</string>
     <string name="MenuFile">Projekt</string>
     <string name="MenuProject">Projekt</string>
     <string name="MenuFileCompact">Projekt</string>
@@ -1637,14 +1617,6 @@
     <string name="DrillErrorRange">Durchmesser 0,1–200 mm, Tiefe 0,1–1000 mm.</string>
 
     <!-- CADslicebuilder: Kurzbeschriftungen der Werkzeugleiste -->
-    <string name="QuickToolMove">Bewegen</string>
-    <string name="QuickToolRotate">Drehen</string>
-    <string name="QuickToolScale">Größe</string>
-    <string name="QuickToolCut">Schnitt</string>
-    <string name="QuickToolBoolean">Bool.</string>
-    <string name="QuickToolShape">Körper</string>
-    <string name="QuickToolDrill">Bohren</string>
-    <string name="QuickToolUndo">Zurück</string>
 
     <!-- CADslicebuilder: Upload zum Elegoo Centauri Carbon 2 -->
     <string name="ElegooCc2Uploaded">Als %1$s an den Drucker gesendet. Die Datei liegt bei den lokalen Dateien des Druckers.</string>
@@ -1880,4 +1852,9 @@
     <string name="PrintNotifyVideo">Zeitraffer gespeichert</string>
     <string name="PrintNotifyVideoWhere">Galerie, Ordner CADslicebuilder</string>
     <string name="PrintNotifyVideoFailed">Zeitraffer nicht erstellt: zu wenige Kamerabilder</string>
+    <string name="StepModel">Modell</string>
+    <string name="StepFilament">Filament</string>
+    <string name="StepEdit">Anpassen</string>
+    <string name="StepSlice">Slicen</string>
+    <string name="StepPrint">Drucken</string>
 </resources>

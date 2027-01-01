@@ -1,5 +1,15 @@
 # Changelog
 
+## CADslicebuilder 1.6.27-beta – 2027-01-01
+
+- **Neue Oberfläche mit fünf Schritten:** Modell, Filament, Anpassen, Slicen, Drucken. Das Bedienfeld liegt unter dem Modell und verdeckt es nicht mehr. Die Linie über den Schritten hat die Farbe des gewählten Filaments.
+- **Jedes Werkzeug an einer Stelle.** „Anpassen“ hat vier Gruppen: Platzieren, Formen, Bemalen, Objekte. Die Schnellleiste über dem Modell und die doppelten Menüs entfallen. Rückgängig steht immer oben, beim Anpassen auch Wiederholen.
+- **Filament-Slots als Spulen.** Antippen druckt das Modell mit diesem Slot, der Stift öffnet die Werte. Abgleich mit dem Drucker im selben Schritt.
+- **Online suchen:** MakerWorld, Printables und Thingiverse öffnen sich in der App, ein Download (STL, 3MF, STEP, OBJ, ZIP) landet auf der Druckplatte.
+- **Slicen** zeigt danach Druckzeit, Gewicht und Schichten. **Drucken** sendet, speichert oder teilt die Datei und öffnet das Druckerfenster.
+- Druckeinstellungen, Drucker und App stehen oben links im Menü. Die Maker-Werkzeuge sind jetzt unter „Modell“: „Selbst erstellen“ und „Aus einem Bild“.
+- Neues dunkles und helles Farbschema, neue Symbole.
+
 ## CADslicebuilder 1.6.26-beta – 2027-01-01
 
 - **Kombinierte Modelle ganz bemalen.** Der Pinsel malt jetzt auf jedem Teil einer Kombination und läuft über die Grenzen zwischen den Teilen hinweg. Das gilt für Stützen, Naht, Textur und Farbe, auch mit Höhenbereich und „Ganzes Modell“. „Fläche füllen“ füllt das angetippte Teil. Rückgängig nimmt den ganzen Strich zurück, auch wenn er über mehrere Teile ging.
