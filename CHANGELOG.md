@@ -1,5 +1,10 @@
 # Changelog
 
+## CADslicebuilder 1.6.28-beta – 2027-01-01
+
+- **Fix: Absturz im Querformat.** Die neuen Bedienfelder wurden beim Drehen einmal ohne feste Höhe gemessen, das beendete die App.
+- Das Menü oben links ist auch in schmalen Fenstern im Querformat erreichbar.
+
 ## CADslicebuilder 1.6.27-beta – 2027-01-01
 
 - **Neue Oberfläche mit fünf Schritten:** Modell, Filament, Anpassen, Slicen, Drucken. Das Bedienfeld liegt unter dem Modell und verdeckt es nicht mehr. Die Linie über den Schritten hat die Farbe des gewählten Filaments.

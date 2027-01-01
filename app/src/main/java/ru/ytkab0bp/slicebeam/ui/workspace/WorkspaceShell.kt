@@ -44,6 +44,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import ru.ytkab0bp.slicebeam.ui.OrkanUiTokens
 import ru.ytkab0bp.slicebeam.ui.LocalBeamLayoutFontScale
@@ -141,7 +143,7 @@ internal fun WorkspaceShell(
         }
     }
 
-    Box(Modifier.fillMaxSize().background(background)) {
+    Box(Modifier.boundedHeight(LocalConfiguration.current.screenHeightDp).fillMaxSize().background(background)) {
       if (portrait) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().heightIn(min = 0.dp).testTag("workspace-project-settings-area")) { projectSettingsContent() }
@@ -309,6 +311,14 @@ private fun WorkspaceBarHandle(open: Boolean, onToggle: () -> Unit) {
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+/** A parent view may ask for the size without giving a height; scrolling content needs a limit even then. */
+private fun Modifier.boundedHeight(screenHeightDp: Int): Modifier = layout { measurable, constraints ->
+    val limited = if (constraints.hasBoundedHeight) constraints
+        else constraints.copy(maxHeight = maxOf(constraints.minHeight, screenHeightDp.dp.roundToPx()))
+    val placeable = measurable.measure(limited)
+    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
 
 @Composable

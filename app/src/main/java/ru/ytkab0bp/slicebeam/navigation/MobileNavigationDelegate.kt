@@ -79,6 +79,8 @@ class MobileNavigationDelegate : DelegateSlotImpl() {
         navigationFontScale = configuration.fontScale
         selectedNavigationSlot = MobileNavigationPolicy.selectedDestination(currentSlot)
         rootLayout = navigationLayout
+        // Baseline alignment measures the weighted content once without a height, which scrolling panels refuse.
+        navigationLayout.isBaselineAligned = false
         navigationLayout.orientation = if (bottomNavigation) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
 
         if (bottomNavigation) {

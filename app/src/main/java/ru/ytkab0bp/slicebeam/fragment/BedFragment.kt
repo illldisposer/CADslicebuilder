@@ -2088,8 +2088,8 @@ private fun createWorkspaceContent(ctx: Context, portrait: Boolean): View {
                         )
                     },
                     menuButtonContent = {
-                        // In landscape the rail with the main screens stays visible.
-                        if (portrait) WorkspaceMenuButton { slot ->
+                        // Wide windows keep the rail with the main screens; only narrow ones hide the bar.
+                        if (AdaptiveNavigationPolicy.usesBottomNavigation(ctx.resources.configuration.screenWidthDp, portrait)) WorkspaceMenuButton { slot ->
                             ((getContext() as? ru.ytkab0bp.slicebeam.MainActivity)?.navigationDelegate
                                 as? ru.ytkab0bp.slicebeam.navigation.MobileNavigationDelegate)?.switchToSlot(slot)
                         }

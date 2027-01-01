@@ -1,16 +1,16 @@
 {
-  "version": "1.6.27-beta",
+  "version": "1.6.28-beta",
   "bild": "feuerwerk.jpg",
   "title": {
-    "de": "Neue Oberfläche mit fünf Schritten",
-    "en": "New interface in five steps",
-    "ru": "Новый интерфейс в пять шагов",
-    "tr": "Beş adımlı yeni arayüz"
+    "de": "Absturz im Querformat behoben",
+    "en": "Landscape crash fixed",
+    "ru": "Исправлен сбой в альбомном режиме",
+    "tr": "Yatay ekran çökmesi giderildi"
   },
   "text": {
-    "de": "• Modell, Filament, Anpassen, Slicen, Drucken: ein klarer Weg, jedes Werkzeug an einer Stelle\n• Filament-Slots als Spulen, Antippen genügt\n• Online suchen: MakerWorld, Printables und Thingiverse in der App, Download direkt auf die Platte\n• Druckeinstellungen, Drucker und App jetzt oben links im Menü\n• Feuerwerk bis 7. Januar",
-    "en": "• Model, filament, edit, slice, print: one clear path, every tool in one place\n• Filament slots as spools, one tap is enough\n• Search online: MakerWorld, Printables and Thingiverse in the app, downloads go straight to the plate\n• Print settings, printer and app are now in the menu at the top left\n• Fireworks until 7 January",
-    "ru": "• Модель, филамент, правка, нарезка, печать: понятный путь, каждый инструмент в одном месте\n• Слоты филамента в виде катушек, достаточно одного касания\n• Поиск в сети: MakerWorld, Printables и Thingiverse в приложении, загрузка сразу на стол\n• Настройки печати, принтер и приложение теперь в меню слева вверху\n• Фейерверк до 7 января",
-    "tr": "• Model, filament, düzenle, dilimle, yazdır: tek net yol, her araç tek yerde\n• Filament yuvaları makara olarak, tek dokunuş yeter\n• Çevrimiçi ara: MakerWorld, Printables ve Thingiverse uygulamada, indirilenler doğrudan tablaya\n• Baskı ayarları, yazıcı ve uygulama artık sol üstteki menüde\n• 7 Ocak’a kadar havai fişek"
+    "de": "• Die App stürzt beim Drehen ins Querformat nicht mehr ab\n• Modell, Filament, Anpassen, Slicen, Drucken: ein klarer Weg, jedes Werkzeug an einer Stelle\n• Filament-Slots als Spulen, Antippen genügt\n• Online suchen: MakerWorld, Printables und Thingiverse in der App, Download direkt auf die Platte\n• Druckeinstellungen, Drucker und App jetzt oben links im Menü\n• Feuerwerk bis 7. Januar",
+    "en": "• The app no longer crashes when turned to landscape\n• Model, filament, edit, slice, print: one clear path, every tool in one place\n• Filament slots as spools, one tap is enough\n• Search online: MakerWorld, Printables and Thingiverse in the app, downloads go straight to the plate\n• Print settings, printer and app are now in the menu at the top left\n• Fireworks until 7 January",
+    "ru": "• Приложение больше не закрывается при повороте в альбомный режим\n• Модель, филамент, правка, нарезка, печать: понятный путь, каждый инструмент в одном месте\n• Слоты филамента в виде катушек, достаточно одного касания\n• Поиск в сети: MakerWorld, Printables и Thingiverse в приложении, загрузка сразу на стол\n• Настройки печати, принтер и приложение теперь в меню слева вверху\n• Фейерверк до 7 января",
+    "tr": "• Uygulama yatay konuma çevrilince artık çökmüyor\n• Model, filament, düzenle, dilimle, yazdır: tek net yol, her araç tek yerde\n• Filament yuvaları makara olarak, tek dokunuş yeter\n• Çevrimiçi ara: MakerWorld, Printables ve Thingiverse uygulamada, indirilenler doğrudan tablaya\n• Baskı ayarları, yazıcı ve uygulama artık sol üstteki menüde\n• 7 Ocak’a kadar havai fişek"
   }
 }
