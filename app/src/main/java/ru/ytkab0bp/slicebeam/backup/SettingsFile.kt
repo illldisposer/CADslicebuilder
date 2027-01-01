@@ -71,7 +71,7 @@ internal object SettingsFile {
             val profile = profiles[section]
             when {
                 profile != null -> describe(key, section.values[key].orEmpty(),
-                    bundled[section.kind + ":" + section.name]?.get(key) ?: definitions[key]?.defaultValue)
+                    bundled[bundledKey(section.kind, section.name, profile["compatible_printers"])]?.get(key) ?: definitions[key]?.defaultValue)
                 section.kind == SettingsFileFormat.APP -> appSettings[key]?.let { it.label + " · " + it.hint }
                 section.kind == SettingsFileFormat.SLOTS && key == "T0" -> tr("Material | Farbe | Filamentprofil")
                 else -> null
@@ -111,6 +111,9 @@ internal object SettingsFile {
         else -> OrcaFilamentSettingsCatalog.categories().flatMap { it.sections }
     }.flatMap { it.keys }
 
+    private fun bundledKey(kind: String, title: String?, compatiblePrinters: String?) =
+        "$kind:$title" + if (kind == SettingsFileFormat.PRINT) ":" + SettingsDiff.variantOf(compatiblePrinters) else ""
+
     /** The profiles as shipped, to tell a changed value from the standard one. */
     private fun bundledProfiles(context: Context, config: Slic3rConfigWrapper): Map<String, ConfigObject> {
         val brands = groups(config).flatMap { it.second }.mapNotNull { it.title?.substringBefore(' ')?.lowercase() }.toSet() +
@@ -120,7 +123,7 @@ internal object SettingsFile {
             if (!file.endsWith(".ini") || file.removeSuffix(".ini").lowercase() !in brands) continue
             runCatching {
                 val bundle = context.assets.open("orca_profiles/$file").use { Slic3rConfigWrapper(it) }
-                groups(bundle).forEach { (kind, list) -> list.forEach { result[kind + ":" + it.title] = it } }
+                groups(bundle).forEach { (kind, list) -> list.forEach { result[bundledKey(kind, it.title, it["compatible_printers"])] = it } }
             }
         }
         return result
@@ -154,8 +157,16 @@ internal object SettingsFile {
         val newFilaments = sections.filter { it.kind == SettingsFileFormat.FILAMENT }.map { it.name }
         for (section in sections) when (section.kind) {
             SettingsFileFormat.PRINTER, SettingsFileFormat.PRINT, SettingsFileFormat.FILAMENT -> {
-                val stored = groups(config).first { it.first == section.kind }.second.firstOrNull { it.title == section.name }
-                changes += SettingsDiff.profile(section, stored, definitions, ::labelOf, ::issueText)
+                val named = groups(config).first { it.first == section.kind }.second.filter { it.title == section.name }
+                val place = SettingsDiff.occurrence(section, sections, named)
+                if (place == -1) changes += SettingsChange(section.kind, section.name, "", section.name, "", "",
+                    tr("Dieses Profil gibt es mehrfach. Die Zeile compatible_printers fehlt."))
+                else {
+                    val stored = place?.let(named::get)
+                    val variant = if (named.size > 1) SettingsDiff.variantOf(stored?.get("compatible_printers")) else ""
+                    changes += SettingsDiff.profile(section, stored, definitions, ::labelOf, ::issueText)
+                        .map { it.copy(occurrence = place ?: 0, variant = variant) }
+                }
             }
             SettingsFileFormat.SELECTION -> for ((key, label, list) in listOf(
                 Triple("printer", tr("Aktiver Drucker"), config.printerConfigs), Triple("print", tr("Aktives Druckprofil"), config.printConfigs))) {
@@ -229,7 +240,7 @@ internal object SettingsFile {
         for (change in usable) when (change.kind) {
             SettingsFileFormat.PRINTER, SettingsFileFormat.PRINT, SettingsFileFormat.FILAMENT -> {
                 val list = groups(config).first { it.first == change.kind }.second
-                val profile = list.firstOrNull { it.title == change.name } ?: ConfigObject(change.name).also {
+                val profile = list.filter { it.title == change.name }.getOrNull(change.occurrence) ?: ConfigObject(change.name).also {
                     it.profileListType = when (change.kind) {
                         SettingsFileFormat.PRINTER -> ConfigObject.PROFILE_LIST_PRINTER
                         SettingsFileFormat.PRINT -> ConfigObject.PROFILE_LIST_PRINT

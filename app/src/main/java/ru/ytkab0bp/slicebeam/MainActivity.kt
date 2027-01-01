@@ -247,8 +247,11 @@ val composeDialogHost = ComposeView(this).apply {
         if (changeLogDialog == null) {
             ru.ytkab0bp.slicebeam.ui.BeamComposeTheme {
                 ru.ytkab0bp.slicebeam.ui.components.PrinterOverlay()
-                ru.ytkab0bp.slicebeam.ui.components.UpdateDialog()
-                ru.ytkab0bp.slicebeam.ui.components.UpdateNoticeQuestion(this@MainActivity)
+                if (ru.ytkab0bp.slicebeam.ui.components.Firework.visible) ru.ytkab0bp.slicebeam.ui.components.FireworkOverlay()
+                else {
+                    ru.ytkab0bp.slicebeam.ui.components.UpdateDialog()
+                    ru.ytkab0bp.slicebeam.ui.components.UpdateNoticeQuestion(this@MainActivity)
+                }
             }
         }
     }
@@ -258,6 +261,7 @@ val composeDialogHost = ComposeView(this).apply {
     ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
 )
 setContentView(v)
+ru.ytkab0bp.slicebeam.ui.components.Firework.onAppStart(this)
 // Look for a new release on GitHub; the window appears only when there is one.
 ru.ytkab0bp.slicebeam.utils.GitHubUpdater.checkQuietly(applicationContext, opened = savedInstanceState == null)
 onBackPressedDispatcher.addCallback(this, object:OnBackPressedCallback(true) {

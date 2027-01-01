@@ -16,6 +16,9 @@ internal data class SettingsChange(
     val problem: String? = null,
     /** All values of a profile that the app does not have yet. */
     val newProfile: Map<String, String>? = null,
+    /** Which of several profiles with this name is meant, and the printer that tells them apart. */
+    val occurrence: Int = 0,
+    val variant: String = "",
 )
 
 /** Compares profile sections with the stored profiles; free of Android, so it can be tested. */
@@ -36,6 +39,24 @@ internal object SettingsDiff {
             result[key] = profile[key] ?: definitions[key]?.defaultValue ?: continue
         }
         return result
+    }
+
+    fun variantOf(compatiblePrinters: String?): String = compatiblePrinters.orEmpty().replace("\"", "").trim()
+
+    /**
+     * Print profiles share their name between nozzles, so the printer decides which one a section
+     * means. Returns its place among the profiles of that name, null when the app has none, and -1
+     * when it cannot be told.
+     */
+    fun occurrence(section: SettingsSection, sections: List<SettingsSection>, profiles: List<ConfigObject>): Int? {
+        val named = profiles.filter { it.title == section.name }
+        if (named.size <= 1) return if (named.isEmpty()) null else 0
+        val printers = section.values["compatible_printers"]
+        if (printers != null) named.indices.filter { variantOf(named[it]["compatible_printers"]) == variantOf(printers) }
+            .singleOrNull()?.let { return it }
+        // An untouched list still has the same order.
+        val same = sections.filter { it.kind == section.kind && it.name == section.name }
+        return if (same.size == named.size) same.indexOfFirst { it === section } else -1
     }
 
     fun profile(section: SettingsSection, stored: ConfigObject?, definitions: Map<String, ConfigOptionDef>,

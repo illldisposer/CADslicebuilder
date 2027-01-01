@@ -89,4 +89,21 @@ class SettingsFileTest {
         assertEquals("0.2", values!!.layerHeight)
         assertNull(SettingsFile.parseQuick(SettingsSection(SettingsFileFormat.QUICK, "x", LinkedHashMap(quick).apply { put("fuellung", "101") })))
     }
+
+    private fun nozzle(size: String, height: String) = ConfigObject("0.20mm Standard").apply {
+        put("compatible_printers", "\"CC2 $size nozzle\""); put("layer_height", height)
+    }
+
+    @Test fun profilesWithTheSameNameAreToldApartByTheirPrinter() {
+        val profiles = listOf(nozzle("0.4", "0.2"), nozzle("0.6", "0.3"), ConfigObject("Eigenes"))
+        fun print(vararg values: Pair<String, String>) = SettingsSection(SettingsFileFormat.PRINT, "0.20mm Standard", linkedMapOf(*values))
+        val second = print("compatible_printers" to "CC2 0.6 nozzle")
+        assertEquals(1, SettingsDiff.occurrence(second, listOf(second), profiles))
+        // Without the printer only a complete file keeps the order.
+        val a = print(); val b = print()
+        assertEquals(1, SettingsDiff.occurrence(b, listOf(a, b), profiles))
+        assertEquals(-1, SettingsDiff.occurrence(a, listOf(a), profiles))
+        assertEquals(0, SettingsDiff.occurrence(SettingsSection(SettingsFileFormat.PRINT, "Eigenes"), emptyList(), profiles))
+        assertNull(SettingsDiff.occurrence(SettingsSection(SettingsFileFormat.PRINT, "Neu"), emptyList(), profiles))
+    }
 }

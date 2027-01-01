@@ -1,5 +1,10 @@
 # Changelog
 
+## CADslicebuilder 1.6.22-beta – 2027-01-01
+
+- **500. Version.** Nach dem Update startet einmalig ein Feuerwerk. Antippen beendet es.
+- **Fix: Einstellungsdatei verwechselte gleichnamige Druckprofile.** „0.20mm Standard“ gibt es für mehrere Düsen. Beim Einlesen wurde immer das erste verglichen, so erschienen Änderungen, die keine waren. Jetzt entscheidet der Drucker, zu dem das Profil gehört, und er steht in der Liste dabei.
+
 ## CADslicebuilder 1.6.21-beta – 2026-12-31
 
 - **„Schnell slicen“ ist weg.** „Manuell slicen“ heißt jetzt „Slicen“. Dort stehen Filament mit Temperaturen, Schichthöhe, Füllung, Stützen und Brim. Das zuletzt benutzte Filament ist vorausgewählt.

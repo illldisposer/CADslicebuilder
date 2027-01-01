@@ -114,8 +114,9 @@ internal fun SettingsImportDialog(changes: List<SettingsChange>, onDismiss: () -
         text = {
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.65f)) {
                 itemsIndexed(changes) { index, change ->
-                    if (index == 0 || changes[index - 1].kind != change.kind || changes[index - 1].name != change.name) Text(
-                        change.kind + if (change.name.isEmpty()) "" else ": " + change.name,
+                    if (index == 0 || changes[index - 1].kind != change.kind || changes[index - 1].name != change.name ||
+                        changes[index - 1].occurrence != change.occurrence) Text(
+                        change.kind + if (change.name.isEmpty()) "" else ": " + change.name + if (change.variant.isEmpty()) "" else " · " + change.variant,
                         Modifier.padding(top = 12.dp),
                         color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall,
                     )

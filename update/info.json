@@ -1,16 +1,16 @@
 {
-  "version": "1.6.21-beta",
-  "bild": "",
+  "version": "1.6.22-beta",
+  "bild": "feuerwerk.jpg",
   "title": {
-    "de": "Slicen aufgeräumt",
-    "en": "Slicing tidied up",
-    "ru": "Нарезка упрощена",
-    "tr": "Dilimleme sadeleşti"
+    "de": "Die 500. Version!",
+    "en": "The 500th version!",
+    "ru": "500-я версия!",
+    "tr": "500. sürüm!"
   },
   "text": {
-    "de": "• „Schnell slicen“ ist weg, es gibt nur noch „Slicen“ und „Smart-Experte“\n• Beide fragen vorher nach dem Filament und zeigen dessen Temperaturen\n• Smart-Experte verändert dein Druckprofil nicht mehr\n• Smart-Experte lässt deinen Brim an und stellt den Vasenmodus richtig ein\n• Nach dem Slicen wird die Druckdatei mit deinen Werten verglichen",
-    "en": "• “Quick slice” is gone, there is only “Slice” and “Smart Expert”\n• Both ask for the filament first and show its temperatures\n• Smart Expert no longer changes your print profile\n• Smart Expert keeps your brim and sets vase mode correctly\n• After slicing, the print file is compared with your values",
-    "ru": "• «Быстрой нарезки» больше нет, остались «Нарезать» и «Smart Expert»\n• Оба сначала спрашивают филамент и показывают его температуры\n• Smart Expert больше не меняет ваш профиль печати\n• Smart Expert сохраняет вашу кайму и правильно настраивает режим вазы\n• После нарезки файл печати сверяется с вашими значениями",
-    "tr": "• “Hızlı dilimle” kaldırıldı, yalnızca “Dilimle” ve “Smart Expert” var\n• İkisi de önce filamenti sorar ve sıcaklıklarını gösterir\n• Smart Expert artık baskı profilinizi değiştirmez\n• Smart Expert kenarlığınızı korur ve vazo modunu doğru ayarlar\n• Dilimlemeden sonra baskı dosyası değerlerinizle karşılaştırılır"
+    "de": "• Danke, dass du dabei bist! Nach dem Update gibt es ein Feuerwerk\n• Einstellungsdatei: Gleichnamige Druckprofile werden beim Einlesen nicht mehr verwechselt",
+    "en": "• Thank you for being part of it! There are fireworks after the update\n• Settings file: print profiles with the same name are no longer mixed up when loading",
+    "ru": "• Спасибо, что вы с нами! После обновления будет фейерверк\n• Файл настроек: одноимённые профили печати больше не путаются при загрузке",
+    "tr": "• Bizimle olduğunuz için teşekkürler! Güncellemeden sonra havai fişek var\n• Ayar dosyası: aynı adlı baskı profilleri yüklenirken artık karışmıyor"
   }
 }

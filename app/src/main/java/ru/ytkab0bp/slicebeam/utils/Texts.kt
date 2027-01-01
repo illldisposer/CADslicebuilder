@@ -1303,6 +1303,21 @@ internal object Texts {
     }
 
     private fun part5(into: HashMap<String, Array<String>>) {
+        into["Das ist die 500. Version von CADslicebuilder."] = arrayOf(
+            "This is the 500th version of CADslicebuilder.",
+            "Это 500-я версия CADslicebuilder.",
+            "Bu, CADslicebuilder'ın 500. sürümü.",
+        )
+        into["Danke, dass du dabei bist!"] = arrayOf(
+            "Thank you for being part of it!",
+            "Спасибо, что вы с нами!",
+            "Bizimle olduğunuz için teşekkürler!",
+        )
+        into["Dieses Profil gibt es mehrfach. Die Zeile compatible_printers fehlt."] = arrayOf(
+            "There are several profiles with this name. The line compatible_printers is missing.",
+            "Профилей с таким именем несколько. Не хватает строки compatible_printers.",
+            "Bu adda birden fazla profil var. compatible_printers satırı eksik.",
+        )
         into["Werte für {0} merken"] = arrayOf(
             "Remember values for {0}",
             "Запомнить значения для {0}",
