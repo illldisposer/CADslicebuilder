@@ -40,10 +40,9 @@ internal fun EmbossModePanel(
     startInStandaloneMode: Boolean = false,
     onExit: () -> Unit,
 ) {
-    val initialText = stringResource(R.string.AppName)
     val initialSize = stringResource(R.string.EmbossDefaultFontSize)
     val initialDepth = stringResource(R.string.EmbossDefaultDepth)
-    var text by remember { mutableStateOf(initialText) }
+    var text by remember { mutableStateOf("") }
     var size by remember { mutableStateOf(initialSize) }
     var depth by remember { mutableStateOf(initialDepth) }
     var addMode by remember { mutableStateOf(true) }
@@ -137,8 +136,7 @@ internal fun EmbossModePanel(
             placeholder = { Text(stringResource(R.string.EmbossTextHint)) },
             singleLine = false,
             maxLines = 4,
-            isError = validation.error == EmbossTextInputValidator.Error.EMPTY_TEXT ||
-                validation.error == EmbossTextInputValidator.Error.TEXT_TOO_LONG,
+            isError = validation.error == EmbossTextInputValidator.Error.TEXT_TOO_LONG,
             modifier = Modifier.fillMaxWidth().testTag("emboss-text-input"),
         )
         OutlinedTextField(
@@ -157,7 +155,8 @@ internal fun EmbossModePanel(
             isError = validation.error == EmbossTextInputValidator.Error.INVALID_DEPTH,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (validation.error != null) {
+        // An empty field is the normal start and no mistake.
+        if (validation.error != null && validation.error != EmbossTextInputValidator.Error.EMPTY_TEXT) {
             Text(
                 stringResource(R.string.EmbossInvalidParameters),
                 color = MaterialTheme.colorScheme.error,

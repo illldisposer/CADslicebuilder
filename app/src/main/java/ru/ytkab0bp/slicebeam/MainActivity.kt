@@ -306,8 +306,10 @@ handleExternalModelOpen(intent)
 setIntent(null)
 }
 
-private fun handleExternalModelOpen(intent: Intent) {
-    val uris = ExternalModelOpenIntent.uris(intent)
+private fun handleExternalModelOpen(intent: Intent) = openModelFiles(ExternalModelOpenIntent.uris(intent))
+
+/** One model of any kind, or several STL files. */
+internal fun openModelFiles(uris: List<Uri>) {
     if (uris.isEmpty()) return
     if (uris.size == 1) {
         runInWorkspaceBed { loadFile(uris.single()) }

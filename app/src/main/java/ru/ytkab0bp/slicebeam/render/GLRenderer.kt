@@ -32,9 +32,8 @@ import ru.ytkab0bp.slicebeam.slic3r.ObjectDistributionAxis
 import ru.ytkab0bp.slicebeam.slic3r.ObjectGroupDistribution
 import ru.ytkab0bp.slicebeam.slic3r.ObjectPlacement
 import ru.ytkab0bp.slicebeam.slic3r.ObjectPlacementDelta
-import ru.ytkab0bp.slicebeam.slic3r.PaintSession
-import ru.ytkab0bp.slicebeam.slic3r.PaintSurface
-import ru.ytkab0bp.slicebeam.slic3r.PaintSurfaceReader
+import ru.ytkab0bp.slicebeam.slic3r.Native
+import ru.ytkab0bp.slicebeam.slic3r.PaintGroup
 import ru.ytkab0bp.slicebeam.slic3r.Slic3rUtils
 import ru.ytkab0bp.slicebeam.theme.ThemesRepo
 import ru.ytkab0bp.slicebeam.utils.DoubleMatrix
@@ -44,6 +43,7 @@ import ru.ytkab0bp.slicebeam.utils.FillBedPlanner
 import ru.ytkab0bp.slicebeam.utils.Prefs
 import ru.ytkab0bp.slicebeam.utils.PrimitiveStlWriter
 import ru.ytkab0bp.slicebeam.utils.Vec3d
+import ru.ytkab0bp.slicebeam.utils.tr
 import ru.ytkab0bp.slicebeam.utils.ViewUtils
 import ru.ytkab0bp.slicebeam.view.GLView
 
@@ -172,9 +172,10 @@ private var cutConnectorsVBO = -1
 private var cutConnectorsVAO = -1
 private var cutConnectorsVertexCount = 0
 private var cutConnectorsVertexBuffer: java.nio.FloatBuffer? = null
-private var paintSession: PaintSession? = null
-private var paintSurface: PaintSurface? = null
-private var paintMesh: FloatArray? = null
+private var paintGroup: PaintGroup? = null
+/** Live colors of each part and the parts that have to be drawn again. */
+private val paintPartOverlays = HashMap<Int, List<PaintOverlay>>()
+private val paintDirtyParts = HashSet<Int>()
 /** Position and normal of the last dab, so a slow swipe does not paint the same spot over and over. */
 private var lastPaintDab: GLModel.HitResult? = null
 @Volatile private var paintHistoryObserver: ((canUndo: Boolean, canRedo: Boolean) -> Unit)? = null
@@ -2694,14 +2695,13 @@ if (!glModels[objIdx].initForPaint(this.model!!, objIdx)) {
     return false
 }
 paintModeKind = mode
-paintSession = PaintSession(this.model!!, objIdx, mode)
-if (!paintSession!!.isValid()) {
-paintSession = null
+val group = PaintGroup.start(this.model!!, objIdx, mode)
+if (group == null) {
 Log.e("GLRenderer", "Could not start paint session for object=$objIdx mode=$mode")
 return false
 }
-paintSurface = PaintSurfaceReader.read(this.model!!, objIdx)
-paintMesh = null
+paintGroup = group
+paintDirtyParts.addAll(0 until group.size)
 lastPaintDab = null
 paintObject = objIdx
 isPaintMode = true
@@ -2722,25 +2722,27 @@ fun refreshPaintHistoryState() {
     notifyPaintHistoryChanged()
 }
 private fun notifyPaintHistoryChanged() {
-    val canUndo = paintSession?.canUndoStroke() == true
-    val canRedo = paintSession?.canRedoStroke() == true
+    val canUndo = paintGroup?.canUndo() == true
+    val canRedo = paintGroup?.canRedo() == true
     ViewUtils.postOnMainThread { paintHistoryObserver?.invoke(canUndo, canRedo) }
 }
 fun beginPaintStroke() {
     lastPaintDab = null
-    paintSession?.beginStroke()
+    paintGroup?.beginStroke(paintFilament)
 }
 fun endPaintStroke() {
-    paintSession?.endStroke()
+    paintGroup?.endStroke()
     if (paintOverlayRebuildPending) rebuildPaintOverlays(force = true)
     notifyPaintHistoryChanged()
 }
 fun undoPaintStroke() {
-    if (paintSession?.undoStroke() == true) rebuildPaintOverlays(force = true)
+    val parts = paintGroup?.undo().orEmpty()
+    if (parts.isNotEmpty()) { paintDirtyParts.addAll(parts); rebuildPaintOverlays(force = true) }
     notifyPaintHistoryChanged()
 }
 fun redoPaintStroke() {
-    if (paintSession?.redoStroke() == true) rebuildPaintOverlays(force = true)
+    val parts = paintGroup?.redo().orEmpty()
+    if (parts.isNotEmpty()) { paintDirtyParts.addAll(parts); rebuildPaintOverlays(force = true) }
     notifyPaintHistoryChanged()
 }
 /** Overlay color for a painted state in the current paint mode. */
@@ -2750,29 +2752,55 @@ if (paintModeKind == PAINT_MODE_COLOR)
 if (paintModeKind == PAINT_MODE_FUZZY) return -0xc07301 // fuzzy = blue
 return if (f == 2) -0x18b3c4 else -0xd1338f // block = red, enforce = green
 }
+/** Returns the new index of the object when it moved within the list, otherwise -1. */
+private fun commitPaint(group: PaintGroup): Int {
+    val old = paintObject
+    val layersLost = group.grouped && model?.hasAdaptiveLayerHeight(old) == true
+    val index = try {
+        group.commit()
+    } catch (error: Exception) {
+        Log.e("GLRenderer", "Paint could not be written into the model", error)
+        -1
+    }
+    val message = when {
+        index < 0 -> tr("Die Bemalung konnte nicht gespeichert werden. Das Modell ist unverändert.")
+        index != old && layersLost -> tr("Die variable Schichthöhe dieses Modells wurde zurückgesetzt. Wende sie bei Bedarf neu an.")
+        else -> null
+    }
+    if (message != null) ViewUtils.postOnMainThread {
+        SliceBeam.EVENT_BUS.fireEvent(ru.ytkab0bp.slicebeam.events.NeedSnackbarEvent(message))
+    }
+    return if (index == old) -1 else index
+}
 fun endPaint(commit:Boolean) {
 endPaintInternal(commit)
 }
 private fun endPaintInternal(commit:Boolean) {
 paintOverlayRefreshGeneration++
 paintOverlayRefreshScheduled = false
-if (paintSession != null)
+val group = paintGroup
+paintGroup = null
+var moved = -1
+if (group != null)
 {
-if (commit) {
-    paintSession!!.commit()
-    model?.markStateChanged()
+group.endStroke()
+if (commit) moved = commitPaint(group)
+group.end()
 }
-paintSession!!.endStroke()
-paintSession!!.end()
-paintSession = null
-}
-paintSurface = null
-paintMesh = null
+paintDirtyParts.clear()
+paintPartOverlays.clear()
 lastPaintDab = null
 for (o in paintOverlays) o.model.release()
 paintOverlays.clear()
 if (paintObject != -1) invalidateCommittedOverlays(paintObject) // rebuild persisted view from committed data
 paintObject = -1
+if (moved >= 0) {
+    // A painted group is put back together as a new entry at the end of the list.
+    resetGlModels()
+    setSelectedObject(moved)
+    SliceBeam.EVENT_BUS.fireEvent(ObjectsListChangedEvent())
+    SliceBeam.EVENT_BUS.fireEvent(SelectedObjectChangedEvent())
+}
 paintBaseFilamentPreview = null
 isPaintMode = false
 paintOverlayRebuildPending = false
@@ -2786,7 +2814,9 @@ invalidateCommittedOverlays(i)
 }
 fun setObjectUniformFilament(i: Int, filament: Int) {
 if (this.model == null) return
-this.model!!.setUniformFilament(i, filament)
+val group = paintGroup
+if (group != null && i == paintObject) group.setUniformFilament(filament)
+else this.model!!.setUniformFilament(i, filament)
 invalidateCommittedOverlays(i)
 }
 /** Applies a delayed per-object assignment only if its opening model/selection is unchanged. */
@@ -2804,18 +2834,20 @@ internal fun setObjectUniformFilamentIfCurrent(
 }
 /** Stage a uniform base filament for live rendering without mutating the model before Done. */
 fun previewPaintBaseFilament(filament: Int) {
-if (paintSession == null || paintObject < 0 || filament <= 0) return
+val group = paintGroup
+if (group == null || paintObject < 0 || filament <= 0) return
 if (paintBaseFilamentPreview == filament) return
 // A uniform base choice intentionally replaces any imported or newly painted facet
 // assignments in this draft. Clearing the session prevents commit from restoring them.
-paintSession!!.clear()
-paintSession!!.resetHistory()
+group.startOver()
+paintDirtyParts.addAll(0 until group.size)
 paintBaseFilamentPreview = filament
 rebuildPaintOverlays(force = true)
 notifyPaintHistoryChanged()
 }
 fun paintAt(x:Float, y:Float, rebuildPreview: Boolean = true) {
-if (paintSession == null || paintObject < 0 || paintObject >= glModels.size) return
+val group = paintGroup
+if (group == null || paintObject < 0 || paintObject >= glModels.size) return
 val gl = glModels.get(paintObject)
 gl.raycaster.raycast(this, raycastHits, x, y)
 val touched = preciseSurfaceHit() ?: return
@@ -2826,26 +2858,29 @@ val forward = camera.getDirForward()
 val eye = if (Prefs.isOrthoProjectionEnabled())
     doubleArrayOf(point.x - forward.x * 1000, point.y - forward.y * 1000, point.z - forward.z * 1000)
 else camera.position.asDoubleArray()
-var facet = -1
-var h = doubleArrayOf(point.x, point.y, point.z)
-var viewer = eye
-val surface = paintSurface
-if (surface != null) {
-    val target = surface.find(h, touched.normal.asDoubleArray(), eye) { start, direction -> paintSession!!.raycast(start, direction) }
-    if (target != null) {
-        facet = target.facet
-        h = target.hit
-        viewer = target.camera
-    } else if (paintTool != PAINT_TOOL_HEIGHT && model!!.getObjectPartCount(paintObject) > 1) {
-        warnOtherPart()
-        return
-    }
+val h = doubleArrayOf(point.x, point.y, point.z)
+val touch = group.find(h, touched.normal.asDoubleArray(), eye)
+if (touch == null && paintTool != PAINT_TOOL_HEIGHT) {
+    if (group.firstPartOnly) warnOtherPart()
+    if (group.firstPartOnly || group.grouped) return
 }
+// Without a known triangle the engine looks for one itself, as before.
+val part = touch?.part ?: 0
+val at = touch?.hit ?: h
+val facet = touch?.facet ?: -1
+val viewer = touch?.camera ?: eye
 when (paintTool) {
-    PAINT_TOOL_BUCKET -> paintSession!!.bucket(h, facet, paintFilament, true, bucketAngleThreshold)
-    PAINT_TOOL_HEIGHT -> paintHeightBand(h[2] - heightBandWidth / 2.0, h[2] + heightBandWidth / 2.0)
+    PAINT_TOOL_BUCKET -> {
+        group.touch(part)
+        group.session(part).bucket(at, facet, paintFilament, true, bucketAngleThreshold)
+        paintDirtyParts += part
+    }
+    PAINT_TOOL_HEIGHT -> for (index in 0 until group.size) paintHeightBand(group, index, at[2] - heightBandWidth / 2.0, at[2] + heightBandWidth / 2.0)
     else -> {
-        paintSession!!.brush(h, facet, paintBrushRadius, paintFilament, viewer, isBrushSphere)
+        group.touch(part)
+        group.session(part).brush(at, facet, paintBrushRadius, paintFilament, viewer, isBrushSphere)
+        paintDirtyParts += part
+        if (group.grouped) paintNeighbours(group, part, h, eye)
         lastPaintDab = touched
     }
 }
@@ -2863,11 +2898,35 @@ private fun repeatsLastDab(hit: GLModel.HitResult): Boolean {
     val sameSide = hit.normal.x * last.normal.x + hit.normal.y * last.normal.y + hit.normal.z * last.normal.z > 0.98
     return sameSide && x * x + y * y + z * z < limit * limit
 }
-/** Colours everything between two heights on the build plate. */
-private fun paintHeightBand(zMin: Double, zMax: Double) {
-    val session = paintSession ?: return
-    val surface = paintSurface
-    val mesh = if (surface == null) null else paintMesh ?: PaintSurfaceReader.mesh(model!!, paintObject, paintModeKind).also { paintMesh = it }
+/**
+ * Lets one brush stroke run across the parts of a group. Looks along the view direction at points
+ * inside the brush; where another part is in sight there, it gets the same dab.
+ */
+private fun paintNeighbours(group: PaintGroup, painted: Int, hit: DoubleArray, eye: DoubleArray) {
+    val radius = paintBrushRadius
+    val open = group.partsNear(hit[0], hit[1], hit[2], radius).filter { it != painted }.toMutableList()
+    if (open.isEmpty()) return
+    val pointer = glModels[paintObject].pointer
+    for (sample in PaintBrushSamples.around(hit, eye, radius)) {
+        val data = Native.glmodel_raycast_closest_hit(pointer, sample.origin, sample.direction)
+        if (data.size < 6 || !sample.reaches(data, hit, radius, isBrushSphere)) continue
+        val seen = doubleArrayOf(data[0], data[1], data[2])
+        val touch = group.find(seen, doubleArrayOf(data[3], data[4], data[5]), eye, open) ?: continue
+        group.touch(touch.part)
+        group.session(touch.part).brush(hit, touch.facet, radius, paintFilament, eye, isBrushSphere)
+        paintDirtyParts += touch.part
+        open -= touch.part
+        if (open.isEmpty()) return
+    }
+}
+/** Colours everything of one part between two heights on the build plate. */
+private fun paintHeightBand(group: PaintGroup, part: Int, zMin: Double, zMax: Double) {
+    if (group.grouped && !group.reachesHeight(part, zMin, zMax)) return
+    group.touch(part)
+    paintDirtyParts += part
+    val session = group.session(part)
+    val surface = group.surface(part)
+    val mesh = if (surface == null) null else group.mesh(part)
     if (surface == null || mesh == null) {
         session.height(zMin, zMax, paintFilament)
         return
@@ -2881,12 +2940,16 @@ private fun paintHeightBand(zMin: Double, zMax: Double) {
     for (dab in surface.band(mesh, zMin, zMax))
         session.brush(dab.center, dab.facet, dab.radius, paintFilament, dab.camera, false)
 }
-/** Colours the whole painted part, for example with a surface texture. */
+/** Colours the whole model, for example with a surface texture. */
 fun paintEverything() {
-    val session = paintSession ?: return
-    session.beginStroke()
-    session.height(-1e9, 1e9, paintFilament)
-    session.endStroke()
+    val group = paintGroup ?: return
+    group.beginStroke(paintFilament)
+    for (part in 0 until group.size) {
+        group.touch(part)
+        group.session(part).height(-1e9, 1e9, paintFilament)
+        paintDirtyParts += part
+    }
+    group.endStroke()
     rebuildPaintOverlays(force = true)
     notifyPaintHistoryChanged()
 }
@@ -2914,10 +2977,9 @@ android.widget.Toast.makeText(SliceBeam.INSTANCE, R.string.LargeModelPreciseSurf
 return null
 }
 fun clearPaint() {
-if (paintSession == null) return
-paintSession!!.beginStroke()
-paintSession!!.clear()
-paintSession!!.endStroke()
+val group = paintGroup ?: return
+group.clear()
+paintDirtyParts.addAll(0 until group.size)
 rebuildPaintOverlays()
 notifyPaintHistoryChanged()
 }
@@ -2930,24 +2992,31 @@ if (!force && now - lastPaintOverlayRebuildAtMs < PAINT_OVERLAY_PREVIEW_INTERVAL
 }
 lastPaintOverlayRebuildAtMs = now
 paintOverlayRebuildPending = false
-for (o in paintOverlays) o.model.release()
-paintOverlays.clear()
-if (paintSession == null) return
+val group = paintGroup
+if (group == null) {
+    for (o in paintOverlays) o.model.release()
+    paintOverlays.clear()
+    return
+}
 // Color mode covers the full filament palette; enforce/block modes only use states 1 and 2.
 val n = if (paintModeKind == PAINT_MODE_COLOR) Math.max(paintPalette.size, 1) else 2
-val overlays = Array(n) { GLModel() }
-val triangleCounts = paintSession!!.buildOverlays(overlays, paintBaseFilamentPreview ?: 0)
-for (index in overlays.indices) {
-    val gl = overlays[index]
-    if (triangleCounts.getOrElse(index) { 0 } > 0) {
-        val overlay = PaintOverlay()
-        overlay.model = gl
-        overlay.color = paintStateColor(index + 1)
-        paintOverlays.add(overlay)
-    } else {
-        gl.release()
+for (part in paintDirtyParts.toList()) {
+    paintPartOverlays.remove(part)?.forEach { it.model.release() }
+    val overlays = Array(n) { GLModel() }
+    val triangleCounts = group.session(part).buildOverlays(overlays, paintBaseFilamentPreview ?: 0)
+    paintPartOverlays[part] = overlays.mapIndexedNotNull { index, gl ->
+        if (triangleCounts.getOrElse(index) { 0 } > 0) PaintOverlay().apply {
+            model = gl
+            color = paintStateColor(index + 1)
+        } else {
+            gl.release()
+            null
+        }
     }
 }
+paintDirtyParts.clear()
+paintOverlays.clear()
+for (part in 0 until group.size) paintPartOverlays[part]?.let(paintOverlays::addAll)
 }
 /** Refresh a throttled paint draft even when the user pauses mid-stroke. */
 private fun schedulePaintOverlayRefresh(delayMs: Long) {
@@ -2959,7 +3028,7 @@ private fun schedulePaintOverlayRefresh(delayMs: Long) {
         view.queueEvent {
             if (generation != paintOverlayRefreshGeneration) return@queueEvent
             paintOverlayRefreshScheduled = false
-            if (paintOverlayRebuildPending && paintSession != null) {
+            if (paintOverlayRebuildPending && paintGroup != null) {
                 rebuildPaintOverlays(force = true)
                 view.requestRender()
             }

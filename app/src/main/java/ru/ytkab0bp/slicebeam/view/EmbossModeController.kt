@@ -17,10 +17,9 @@ internal class EmbossModeController(
     private val onModelChanged: () -> Unit = {},
     initialStandaloneMode: Boolean = false,
 ) {
-    private val initialText = context.getString(R.string.AppName)
     @Volatile private var options = EmbossModeOptions.create(
         parameters = EmbossTextInputValidator.validate(
-            initialText,
+            "",
             context.getString(R.string.EmbossDefaultFontSize),
             context.getString(R.string.EmbossDefaultDepth),
         ),
@@ -75,7 +74,10 @@ internal class EmbossModeController(
         val editOptions = options
         val validParameters = editOptions.parameters
         if (validParameters.value == null) {
-            SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.EmbossInvalidParameters))
+            SliceBeam.EVENT_BUS.fireEvent(
+                if (validParameters.error == EmbossTextInputValidator.Error.EMPTY_TEXT) NeedSnackbarEvent(tr("Gib zuerst einen Text ein."))
+                else NeedSnackbarEvent(R.string.EmbossInvalidParameters),
+            )
             return
         }
         // The bridge runs on the EventBus worker thread. The clicked object index is

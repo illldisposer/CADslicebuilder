@@ -107,21 +107,82 @@ class PaintSurfaceTest {
         assertNull(surface.find(doubleArrayOf(10.0, -4.0, 20.0), doubleArrayOf(0.0, -1.0, 0.0), eye, ::raycast))
     }
 
+    private val config = """<?xml version="1.0"?>
+ <object id="1" instances_count="2">
+  <metadata type="object" key="name" value="Katze"/>
+  <volume firstid="0" lastid="11">
+   <metadata type="volume" key="volume_type" value="normal_part"/>
+   <metadata type="volume" key="matrix" value="1 0 0 5 0 1 0 6 0 0 1 7 0 0 0 1"/>
+  </volume>
+  <volume firstid="12" lastid="23">
+   <metadata type="volume" key="volume_type" value="negative_part"/>
+   <metadata type="volume" key="matrix" value="9 0 0 5 0 9 0 6 0 0 9 7 0 0 0 1"/>
+  </volume>
+ </object>
+ <object id="3" instances_count="1">
+  <volume firstid="0" lastid="11">
+   <metadata type="volume" key="volume_type" value="normal_part"/>
+   <metadata type="volume" key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>
+  </volume>
+ </object>"""
+
     @Test fun readsThePlacementFromTheProjectExport() {
-        val part = PaintSurface.partMatrix(
-            """<metadata type="volume" key="volume_type" value="ModelPart"/>
-               <metadata type="volume" key="matrix" value="1 0 0 5 0 1 0 6 0 0 1 7 0 0 0 1"/>
-               <metadata type="volume" key="matrix" value="9 0 0 5 0 9 0 6 0 0 9 7 0 0 0 1"/>""".byteInputStream())
-        val items = PaintSurface.itemMatrices(
+        val places = PaintExport.places(
             """<vertex x="1" y="2" z="3"/>
               <item objectid="1" transform="0 1 0 -1 0 0 0 0 1 100 50 0" printable="1"/>
-              <item objectid="2" transform="1 0 0 0 1 0 0 0 1 10 20 30" printable="1"/>""".byteInputStream())
-        assertEquals(2, items.size)
+              <item objectid="2" transform="1 0 0 0 1 0 0 0 1 10 20 30" printable="1"/>
+              <item objectid="3" transform="1 0 0 0 1 0 0 0 1 1 1 1" printable="0"/>""".byteInputStream())
+        val export = PaintExport.parse(config.byteInputStream(), places)
+        assertEquals(listOf(2, 1), export.objects.map { it.parts.size })
+        assertEquals(listOf(2, 1), export.objects.map { it.copies.size })
+        assertEquals(listOf(true, false), export.objects[0].parts.map { it.printed })
         // Turned by 90 degrees: x becomes y.
-        val p = (items[0] * part).point(1.0, 0.0, 0.0)
+        val p = (export.objects[0].copies[0] * export.objects[0].parts[0].matrix).point(1.0, 0.0, 0.0)
         assertEquals(94.0, p[0], 1e-9); assertEquals(56.0, p[1], 1e-9); assertEquals(7.0, p[2], 1e-9)
+        assertEquals(1.0, export.objects[1].copies[0][0, 3], 1e-9)
         assertNull(Affine.fromItem("1 2 3"))
         assertNull(Affine.fromRows("x"))
+    }
+
+    @Test fun touchedPartOfAGroupIsFound() {
+        // Two boxes side by side, 0.1 mm apart.
+        val places = listOf(Affine.IDENTITY, Affine(doubleArrayOf(1.0, 0.0, 0.0, 40.1, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)))
+        val parts = places.map { PaintSurface(listOf(it)) }
+        fun part(x: Double, y: Double, nx: Double, ny: Double) = PaintSurface.nearest(parts.indices, {
+            parts[it].find(doubleArrayOf(x, y, 20.0), doubleArrayOf(nx, ny, 0.0), eye, ::raycast)
+        }) { index, target -> index to target.facet }
+        assertEquals(0 to 1, part(20.0, 0.0, 0.0, -1.0)?.let { it.first to (if (it.second < 2) 1 else 0) })
+        assertEquals(1, part(60.1, 0.0, 0.0, -1.0)?.first)
+        // In the gap both sides are within reach; the face under the finger wins.
+        assertEquals(0, part(40.0, 15.0, 1.0, 0.0)?.first)
+        assertEquals(1, part(40.1, 15.0, -1.0, 0.0)?.first)
+        assertNull(part(20.0, -5.0, 0.0, -1.0))
+    }
+
+    @Test fun undoKnowsTheChangedParts() {
+        val strokes = PaintStrokes(limit = 3)
+        strokes.finished(listOf(0, 2))
+        strokes.finished(emptyList())
+        strokes.finished(listOf(1))
+        assertEquals(listOf(1), strokes.next)
+        strokes.undo()
+        assertEquals(listOf(0, 2), strokes.next)
+        assertEquals(listOf(1), strokes.nextRedo)
+        strokes.redo()
+        assertEquals(listOf(1), strokes.next)
+        strokes.undo()
+        strokes.finished(listOf(4))
+        assertNull(strokes.nextRedo)
+        repeat(5) { strokes.finished(listOf(it)) }
+        repeat(3) { strokes.undo() }
+        assertNull(strokes.next)
+    }
+
+    @Test fun fingerprintIgnoresTheOrderButNotTheShape() {
+        val turned = box.copyOfRange(9, box.size) + box.copyOfRange(0, 9)
+        assertEquals(PaintStrokes.fingerprint(box), PaintStrokes.fingerprint(turned))
+        assertFalse(PaintStrokes.fingerprint(box) == PaintStrokes.fingerprint(box.copyOfRange(9, box.size)))
+        assertFalse(PaintStrokes.fingerprint(box) == PaintStrokes.fingerprint(box.copyOf().also { it[4] += 0.5f }))
     }
 
     @Test fun inverseLeadsBack() {

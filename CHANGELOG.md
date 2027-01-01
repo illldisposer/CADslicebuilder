@@ -1,5 +1,12 @@
 # Changelog
 
+## CADslicebuilder 1.6.26-beta – 2027-01-01
+
+- **Kombinierte Modelle ganz bemalen.** Der Pinsel malt jetzt auf jedem Teil einer Kombination und läuft über die Grenzen zwischen den Teilen hinweg. Das gilt für Stützen, Naht, Textur und Farbe, auch mit Höhenbereich und „Ganzes Modell“. „Fläche füllen“ füllt das angetippte Teil. Rückgängig nimmt den ganzen Strich zurück, auch wenn er über mehrere Teile ging.
+- **Datei-Explorer zeigt STL und 3MF** aus dem Handy-Ordner, mit Vorschaubild. „Auf die Druckplatte“ lädt sie, mehrere STL auch zusammen.
+- **Beschriften startet mit leerem Textfeld.** Ohne Text setzt Antippen nichts mehr auf die Platte.
+- Nach dem Bemalen einer Kombination steht sie am Ende der Objektliste. Eine variable Schichthöhe wird dabei zurückgesetzt, die App sagt das dann.
+
 ## CADslicebuilder 1.6.25-beta – 2027-01-01
 
 - **Fix: Der Pinsel malte nur Punkte.** Er suchte sein Startdreieck über den nächsten Mittelpunkt statt unter dem Finger. Auf großen glatten Flächen blieb er deshalb an vielen Stellen ohne Wirkung. Jetzt malt Wischen durchgehend, bei Stützen, Naht, Textur und Farbe. „Fläche füllen“ trifft ebenfalls die berührte Fläche.

@@ -72,6 +72,7 @@ import ru.ytkab0bp.slicebeam.printer.Cc2Explorer.Side
 import ru.ytkab0bp.slicebeam.printer.Cc2Monitor
 import ru.ytkab0bp.slicebeam.printer.Cc2Storage
 import ru.ytkab0bp.slicebeam.printer.FilePreviews
+import ru.ytkab0bp.slicebeam.printer.PhoneFolder
 import ru.ytkab0bp.slicebeam.ui.FittingText
 import ru.ytkab0bp.slicebeam.utils.AppLanguage
 import ru.ytkab0bp.slicebeam.utils.tr
@@ -277,7 +278,8 @@ private fun FileList(query: String, tiles: Boolean, modifier: Modifier) {
     if (entries.isEmpty()) {
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             if (Cc2Explorer.loading) Text(stringResource(R.string.FilesLoading))
-            else if (onPrinter || Cc2Explorer.folder != null) Text(stringResource(R.string.FilesEmpty))
+            else if (onPrinter) Text(stringResource(R.string.FilesEmpty))
+            else if (Cc2Explorer.folder != null) Text(tr("Hier sind keine Druckdateien oder Modelle."))
         }
         return
     }
@@ -358,14 +360,21 @@ private fun Actions(onCopyToPhone: () -> Unit, onDelete: () -> Unit) {
     if (selected.isEmpty()) return
     val onPrinter = Cc2Explorer.side == Side.PRINTER
     val ready = !Cc2Explorer.loading
+    val models = Cc2Explorer.chosenModels()
+    val printFiles = onPrinter || Cc2Explorer.items.none { it.id in selected && PhoneFolder.isModel(it.name) }
+    // Several files can be loaded together only when all of them are STL.
+    val loadable = models.size == 1 || models.isNotEmpty() && Cc2Explorer.items.all { it.id !in selected || it.name.endsWith(".stl", ignoreCase = true) }
     val locked = onPrinter && selected.all(Cc2Explorer::printing)
     val tall = Modifier.heightIn(min = 48.dp)
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.FilesSelected, selected.size), style = MaterialTheme.typography.labelLarge)
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (printFiles) Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.FilesMove), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             Switch(checked = Cc2Explorer.deleteAfter, onCheckedChange = { Cc2Explorer.deleteAfter = it })
         }
+        if (!printFiles && !loadable) Text(
+            tr("Druckdateien und Modelle bitte getrennt auswählen, 3MF-Dateien einzeln."), style = MaterialTheme.typography.bodySmall,
+        )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (onPrinter) {
                 Button(onClick = onCopyToPhone, enabled = ready, modifier = tall) { Text(stringResource(R.string.FilesToPhone)) }
@@ -373,7 +382,15 @@ private fun Actions(onCopyToPhone: () -> Unit, onDelete: () -> Unit) {
                     onClick = { Cc2Explorer.print(context) },
                     enabled = ready && Cc2Monitor.status?.phase?.active != true, modifier = tall,
                 ) { Text(stringResource(R.string.FilesPrint)) }
-            } else {
+            } else if (loadable) {
+                Button(
+                    onClick = {
+                        Cc2Explorer.close()
+                        (context.activity() as? ru.ytkab0bp.slicebeam.MainActivity)?.openModelFiles(models)
+                    },
+                    enabled = ready, modifier = tall,
+                ) { Text(tr("Auf die Druckplatte")) }
+            } else if (printFiles) {
                 Button(onClick = { Cc2Explorer.copyToPrinter(context) }, enabled = ready, modifier = tall) {
                     Text(stringResource(R.string.FilesToPrinter))
                 }
@@ -383,6 +400,12 @@ private fun Actions(onCopyToPhone: () -> Unit, onDelete: () -> Unit) {
             }
         }
     }
+}
+
+private tailrec fun android.content.Context.activity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.activity()
+    else -> null
 }
 
 @Composable

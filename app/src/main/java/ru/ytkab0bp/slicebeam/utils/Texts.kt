@@ -1303,6 +1303,12 @@ internal object Texts {
     }
 
     private fun part5(into: HashMap<String, Array<String>>) {
+        into["Hier sind keine Druckdateien oder Modelle."] = arrayOf("There are no print files or models here.", "Здесь нет файлов печати или моделей.", "Burada baskı dosyası veya model yok.")
+        into["Druckdateien und Modelle bitte getrennt auswählen, 3MF-Dateien einzeln."] = arrayOf("Please select print files and models separately, 3MF files one at a time.", "Выбирайте файлы печати и модели отдельно, файлы 3MF по одному.", "Baskı dosyalarını ve modelleri ayrı seçin, 3MF dosyalarını tek tek.")
+        into["Auf die Druckplatte"] = arrayOf("Onto the build plate", "На печатную платформу", "Tablaya yerleştir")
+        into["Gib zuerst einen Text ein."] = arrayOf("Enter a text first.", "Сначала введите текст.", "Önce bir metin girin.")
+        into["Die Bemalung konnte nicht gespeichert werden. Das Modell ist unverändert."] = arrayOf("The paint could not be saved. The model is unchanged.", "Не удалось сохранить раскраску. Модель не изменена.", "Boyama kaydedilemedi. Model değişmedi.")
+        into["Die variable Schichthöhe dieses Modells wurde zurückgesetzt. Wende sie bei Bedarf neu an."] = arrayOf("The variable layer height of this model was reset. Apply it again if you need it.", "Переменная высота слоя этой модели сброшена. При необходимости примените её снова.", "Bu modelin değişken katman yüksekliği sıfırlandı. Gerekirse yeniden uygulayın.")
         into["Stützen sind ausgeschaltet"] = arrayOf("Supports are switched off", "Поддержки выключены", "Destekler kapalı")
         into["Gemalte Stützen werden nur gedruckt, wenn Stützen eingeschaltet sind. Jetzt einschalten, nur für die bemalten Stellen? Das ändert dein Druckprofil."] = arrayOf("Painted supports are only printed while supports are switched on. Switch them on now, only for the painted areas? This changes your print profile.", "Нарисованные поддержки печатаются, только если поддержки включены. Включить их сейчас только для раскрашенных мест? Это изменит ваш профиль печати.", "Boyanan destekler yalnızca destekler açıkken basılır. Şimdi yalnızca boyanan yerler için açılsın mı? Bu, baskı profilinizi değiştirir.")
         into["Einschalten"] = arrayOf("Switch on", "Включить", "Aç")

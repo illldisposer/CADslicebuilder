@@ -1822,7 +1822,7 @@
     <string name="FilesSelected">%1$d ausgewählt</string>
     <string name="FilesChooseFolder">Ordner auswählen</string>
     <string name="FilesChangeFolder">Anderer Ordner</string>
-    <string name="FilesNoFolder">Wähle einmal den Ordner auf dem Handy, in dem deine Druckdateien liegen. Die App merkt ihn sich.</string>
+    <string name="FilesNoFolder">Wähle einmal den Ordner auf dem Handy, in dem deine Druckdateien und Modelle liegen. Die App merkt ihn sich.</string>
     <string name="FilesFolderLost">Der Ordner ist nicht mehr erreichbar. Wähle ihn neu aus.</string>
     <string name="FilesTransfer">Datei %1$d von %2$d: %3$s</string>
     <string name="FilesPreparing">%1$s wird für den Druck geprüft…</string>

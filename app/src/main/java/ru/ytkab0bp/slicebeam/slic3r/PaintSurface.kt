@@ -75,7 +75,7 @@ internal class Affine(private val m: DoubleArray) {
  */
 internal class PaintSurface(placements: List<Affine>) {
     /** World values belong to the first copy, because the engine paints with its placement. */
-    class Target(val facet: Int, val hit: DoubleArray, val camera: DoubleArray)
+    class Target(val facet: Int, val hit: DoubleArray, val camera: DoubleArray, val distance: Double = 0.0)
 
     /** One brush dab of the height tool. */
     class Dab(val facet: Int, val center: DoubleArray, val camera: DoubleArray, val radius: Double)
@@ -100,9 +100,10 @@ internal class PaintSurface(placements: List<Affine>) {
                 val inward = copy.toMesh.direction(-normal[0], -normal[1], -normal[2])
                 val found = raycast(start, inward)?.takeIf { it.size >= 4 && it[0] >= 0 } ?: continue
                 val back = copy.toWorld.point(found[1], found[2], found[3])
-                if (distance(back, hit) > REACH) continue
+                val gap = distance(back, hit)
+                if (gap > REACH) continue
                 val first = copies[0].toWorld * copy.toMesh
-                return Target(found[0].toInt(), first.point(hit), first.point(camera))
+                return Target(found[0].toInt(), first.point(hit), first.point(camera), gap)
             }
         }
         return null
@@ -202,44 +203,88 @@ internal class PaintSurface(placements: List<Affine>) {
             return DoubleArray(3) { n[it] / length }
         }
 
-        /** Reads the placement of the painted part (the first one) from the engine's own 3MF export. */
-        fun from3mf(file: File): PaintSurface? = runCatching {
-            ZipFile(file).use { zip ->
-                val part = zip.getInputStream(zip.getEntry("Metadata/Slic3r_PE_model.config")).use(::partMatrix)
-                val items = zip.getInputStream(zip.getEntry("3D/3dmodel.model")).use(::itemMatrices)
-                PaintSurface(items.map { it * part })
+        /** The touched part of a group: where several lie against each other, the one closest to the finger. */
+        fun <T : Any> nearest(parts: Iterable<Int>, find: (Int) -> Target?, pack: (Int, Target) -> T): T? {
+            var best: Pair<Int, Target>? = null
+            for (part in parts) {
+                val target = find(part) ?: continue
+                if (best == null || target.distance < best.second.distance) best = part to target
             }
-        }.getOrNull()
+            return best?.let { pack(it.first, it.second) }
+        }
+    }
+}
 
+/** What the engine's own project export says about the placement of objects and their parts. */
+internal class PaintExport(val objects: List<Item>) {
+    class Part(val type: String, val matrix: Affine) {
+        val printed: Boolean get() = type == "normal_part"
+    }
+
+    /** One object with its parts; [copies] are the places where it stands. */
+    class Item(val parts: List<Part>, val copies: List<Affine>) {
+        fun surface(part: Int = 0): PaintSurface = PaintSurface(copies.map { it * parts[part].matrix })
+    }
+
+    companion object {
+        private val ID = Regex("\\sid=\"(\\d+)\"")
+        private val OBJECT_ID = Regex("objectid=\"(\\d+)\"")
+        private val INSTANCES = Regex("instances_count=\"(\\d+)\"")
         private val MATRIX = Regex("key=\"matrix\"\\s+value=\"([^\"]+)\"")
+        private val TYPE = Regex("key=\"volume_type\"\\s+value=\"([^\"]+)\"")
         private val TRANSFORM = Regex("transform=\"([^\"]+)\"")
 
-        internal fun partMatrix(input: InputStream): Affine = input.bufferedReader().useLines { lines ->
-            lines.firstNotNullOf { line -> MATRIX.find(line)?.groupValues?.get(1)?.let(Affine::fromRows) }
+        fun read(file: File): PaintExport = ZipFile(file).use { zip ->
+            val places = zip.getInputStream(zip.getEntry("3D/3dmodel.model")).use(::places)
+            zip.getInputStream(zip.getEntry("Metadata/Slic3r_PE_model.config")).use { parse(it, places) }
         }
 
-        internal fun itemMatrices(input: InputStream): List<Affine> = input.bufferedReader().useLines { lines ->
-            lines.filter { it.contains("<item ") }.map { Affine.fromItem(TRANSFORM.find(it)!!.groupValues[1])!! }.toList()
+        /** Build items by id. Every copy of an object has an id of its own, counted up from the object's. */
+        internal fun places(input: InputStream): Map<Int, Affine> = input.bufferedReader().useLines { lines ->
+            lines.filter { it.contains("<item ") }.associate { line ->
+                OBJECT_ID.find(line)!!.groupValues[1].toInt() to Affine.fromItem(TRANSFORM.find(line)!!.groupValues[1])!!
+            }
+        }
+
+        internal fun parse(config: InputStream, places: Map<Int, Affine>): PaintExport {
+            val found = java.util.TreeMap<Int, Item>()
+            config.bufferedReader().useLines { lines ->
+                var id = -1
+                var count = 1
+                var type = ""
+                var parts = ArrayList<Part>()
+                for (line in lines) {
+                    if (line.contains("<object ")) {
+                        id = ID.find(line)!!.groupValues[1].toInt()
+                        count = INSTANCES.find(line)?.groupValues?.get(1)?.toInt() ?: 1
+                        parts = ArrayList()
+                    }
+                    TYPE.find(line)?.let { type = it.groupValues[1] }
+                    MATRIX.find(line)?.let { parts.add(Part(type, Affine.fromRows(it.groupValues[1])!!)) }
+                    if (line.contains("</object>")) found[id] = Item(parts, (id until id + count).map(places::getValue))
+                }
+            }
+            return PaintExport(found.values.toList())
         }
     }
 }
 
 /** Gets the data of [PaintSurface] out of the engine. Call on the GL thread. */
 internal object PaintSurfaceReader {
-    /** The engine only names the placement of a part in its project export, so a copy of the object goes there. */
-    fun read(model: Model, objectIndex: Int): PaintSurface? {
+    /** The engine only names the placement of a part in its project export. Reads [objectIndex] or all objects. */
+    fun read(model: Model, objectIndex: Int? = null): PaintExport? {
         val app = ru.ytkab0bp.slicebeam.SliceBeam.INSTANCE ?: return null
         val file = File(app.cacheDir, "paint_surface.3mf")
-        val copy = Model()
+        val copy = if (objectIndex == null) null else Model()
         return try {
-            copy.addObject(model, objectIndex)
-            copy.export3mf(ru.ytkab0bp.slicebeam.SliceBeam.getCurrentConfigFile().absolutePath, file.absolutePath)
-            PaintSurface.from3mf(file)
+            copy?.addObject(model, objectIndex!!)
+            (copy ?: model).export3mf(ru.ytkab0bp.slicebeam.SliceBeam.getCurrentConfigFile().absolutePath, file.absolutePath)
+            PaintExport.read(file)
         } catch (error: Exception) {
             android.util.Log.w("PaintSurface", "Placement of the painted part is unknown", error)
             null
         } finally {
-            copy.release()
+            copy?.release()
             file.delete()
         }
     }

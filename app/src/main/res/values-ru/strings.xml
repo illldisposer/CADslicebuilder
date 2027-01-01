@@ -1801,7 +1801,7 @@
     <string name="FilesSelected">Выбрано: %1$d</string>
     <string name="FilesChooseFolder">Выбрать папку</string>
     <string name="FilesChangeFolder">Другая папка</string>
-    <string name="FilesNoFolder">Один раз выберите папку на телефоне с файлами печати. Приложение её запомнит.</string>
+    <string name="FilesNoFolder">Один раз выберите папку на телефоне с файлами печати и моделями. Приложение её запомнит.</string>
     <string name="FilesFolderLost">Папка больше недоступна. Выберите её снова.</string>
     <string name="FilesTransfer">Файл %1$d из %2$d: %3$s</string>
     <string name="FilesPreparing">Проверка %1$s перед печатью…</string>

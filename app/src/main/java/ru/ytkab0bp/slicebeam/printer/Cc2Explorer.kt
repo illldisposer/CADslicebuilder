@@ -208,11 +208,18 @@ internal object Cc2Explorer {
         }
     }
 
+    /** Chosen STL and 3MF files, empty as soon as something else is chosen too. */
+    fun chosenModels(): List<Uri> {
+        val from = folder ?: return emptyList()
+        val chosen = items.filter { it.id in selected }
+        return if (side != Side.PHONE || chosen.any { !PhoneFolder.isModel(it.name) }) emptyList() else chosen.map { from.uri(it.id) }
+    }
+
     /** Phone to the printer's internal storage; the printer takes no uploads to the USB stick. */
     fun copyToPrinter(context: Context) {
         val from = folder ?: return
         val app = context.applicationContext
-        val chosen = items.filter { !it.folder && it.id in selected }
+        val chosen = items.filter { !it.folder && it.id in selected && PhoneFolder.isGCode(it.name) }
         val move = deleteAfter
         transfer(context, chosen, { it.name }) { item, progress ->
             val access = waitForAccess() ?: throw IOException()

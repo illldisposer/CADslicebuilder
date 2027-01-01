@@ -49,6 +49,9 @@ open class PaintSession(model: Model, objIdx: Int, mode: Int) {
     /** Write the painting back into the model so it slices to multi-color gcode. */
     open fun commit() = Native.paint_commit(ptr)
 
+    /** All facets with the given state, 9 numbers each. */
+    open fun facets(filamentIdx: Int): FloatArray = Native.paint_get_mesh(ptr, filamentIdx)
+
     /** Fill a GLModel with the facets of the given filament; returns triangle count. */
     open fun buildOverlay(gl: GLModel, filamentIdx: Int, baseFilamentPreview: Int = 0): Int =
         gl.initFromPaint(ptr, filamentIdx, baseFilamentPreview)

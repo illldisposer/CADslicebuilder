@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import ru.ytkab0bp.slicebeam.utils.GCodePicture
 import ru.ytkab0bp.slicebeam.utils.GCodeTopView
+import ru.ytkab0bp.slicebeam.utils.MeshPicture
 import ru.ytkab0bp.slicebeam.utils.Prefs
 import java.io.File
 import java.io.IOException
@@ -23,6 +24,9 @@ internal object FilePreviews {
     private const val SIZE = 320
     private const val KEEP = 400
     private const val DRAW_LIMIT = 80L * 1024 * 1024
+    private const val MODEL_LIMIT = 250L * 1024 * 1024
+    /** Without a stored picture the whole mesh has to be unpacked. */
+    private const val MESH_3MF_LIMIT = 15L * 1024 * 1024
     private val memory = LruCache<String, Bitmap>(60)
     private val without = HashSet<String>()
     private val turn = Mutex()
@@ -49,6 +53,7 @@ internal object FilePreviews {
     suspend fun ofPhone(context: Context, folder: PhoneFolder, item: PhoneFolder.Item): Bitmap? = load(context, key(item)) {
         val resolver = context.contentResolver
         val uri = folder.uri(item.id)
+        if (PhoneFolder.isModel(item.name)) return@load ofModel(context, item) { resolver.openInputStream(uri) ?: throw IOException() }
         val stored = (resolver.openInputStream(uri) ?: throw IOException()).use(GCodePicture::read)?.let(::decode)
         if (stored != null || item.size > DRAW_LIMIT) return@load stored
         // No picture inside: draw the print lines from above.
@@ -56,6 +61,26 @@ internal object FilePreviews {
         try {
             (resolver.openInputStream(uri) ?: throw IOException()).use { input -> copy.outputStream().use { input.copyTo(it) } }
             GCodeTopView.render(copy, SIZE)
+        } finally {
+            copy.delete()
+        }
+    }
+
+    private fun ofModel(context: Context, item: PhoneFolder.Item, open: () -> java.io.InputStream): Bitmap? {
+        if (item.size > MODEL_LIMIT) return null
+        val copy = File(context.cacheDir, "file_preview.model")
+        return try {
+            open().use { input -> copy.outputStream().use { input.copyTo(it) } }
+            if (item.name.endsWith(".stl", ignoreCase = true)) MeshPicture.stl(copy, SIZE)
+            else MeshPicture.stored3mf(copy)?.let(::decode)
+                ?: if (copy.length() > MESH_3MF_LIMIT) null else MeshPicture.mesh3mf(copy, SIZE)
+        } catch (error: IOException) {
+            throw error
+        } catch (error: Exception) {
+            Log.w("FilePreviews", "Model could not be drawn", error)
+            null
+        } catch (error: OutOfMemoryError) {
+            null
         } finally {
             copy.delete()
         }

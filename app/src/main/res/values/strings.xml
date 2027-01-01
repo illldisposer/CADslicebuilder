@@ -1720,7 +1720,7 @@
     <string name="FilesSelected">%1$d selected</string>
     <string name="FilesChooseFolder">Choose folder</string>
     <string name="FilesChangeFolder">Other folder</string>
-    <string name="FilesNoFolder">Choose the phone folder with your print files once. The app remembers it.</string>
+    <string name="FilesNoFolder">Choose the phone folder with your print files and models once. The app remembers it.</string>
     <string name="FilesFolderLost">The folder is no longer available. Choose it again.</string>
     <string name="FilesTransfer">File %1$d of %2$d: %3$s</string>
     <string name="FilesPreparing">Checking %1$s for printing…</string>

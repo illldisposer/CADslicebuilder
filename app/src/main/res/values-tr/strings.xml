@@ -1782,7 +1782,7 @@
     <string name="FilesSelected">%1$d seçildi</string>
     <string name="FilesChooseFolder">Klasör seç</string>
     <string name="FilesChangeFolder">Başka klasör</string>
-    <string name="FilesNoFolder">Telefonda baskı dosyalarınızın klasörünü bir kez seçin. Uygulama hatırlar.</string>
+    <string name="FilesNoFolder">Telefonda baskı dosyalarınızın ve modellerinizin klasörünü bir kez seçin. Uygulama hatırlar.</string>
     <string name="FilesFolderLost">Klasöre artık ulaşılamıyor. Yeniden seçin.</string>
     <string name="FilesTransfer">Dosya %1$d / %2$d: %3$s</string>
     <string name="FilesPreparing">%1$s baskı için denetleniyor…</string>

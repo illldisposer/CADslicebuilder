@@ -1,16 +1,16 @@
 {
-  "version": "1.6.25-beta",
+  "version": "1.6.26-beta",
   "bild": "feuerwerk.jpg",
   "title": {
-    "de": "Pinsel, Texturen, Vorschaubilder",
-    "en": "Brush, textures, previews",
-    "ru": "Кисть, текстуры, миниатюры",
-    "tr": "Fırça, dokular, önizlemeler"
+    "de": "Kombinationen bemalen, STL im Explorer",
+    "en": "Paint combined models, STL in the explorer",
+    "ru": "Раскраска групп, STL в проводнике",
+    "tr": "Grupları boyama, gezginde STL"
   },
   "text": {
-    "de": "• Pinsel malt beim Wischen durchgehend, nicht nur Punkte\n• Textur: Wolle, Strick, Leder, Stein und mehr, auch fürs ganze Modell\n• Datei-Explorer mit Vorschaubildern als Liste oder Kacheln\n• Messen, schräg Schneiden, Größe ändern und Höhenbereich repariert\n• Feuerwerk bis 7. Januar",
-    "en": "• The brush paints continuously when you swipe, not just dots\n• Texture: wool, knit, leather, stone and more, also for the whole model\n• File explorer with previews as a list or tiles\n• Measuring, tilted cuts, scaling and height range repaired\n• Fireworks until 7 January",
-    "ru": "• Кисть рисует непрерывно при проведении, а не точками\n• Текстура: шерсть, вязка, кожа, камень и другие, в том числе для всей модели\n• Проводник с миниатюрами списком или плиткой\n• Исправлены измерение, наклонный разрез, масштаб и полоса по высоте\n• Фейерверк до 7 января",
-    "tr": "• Fırça kaydırınca kesintisiz boyar, yalnızca nokta bırakmaz\n• Doku: yün, örgü, deri, taş ve daha fazlası, tüm model için de\n• Önizlemeli dosya gezgini, liste veya kutular\n• Ölçme, eğik kesim, ölçekleme ve yükseklik bandı düzeltildi\n• 7 Ocak’a kadar havai fişek"
+    "de": "• Pinsel malt auf allen Teilen einer Kombination, auch über die Grenzen hinweg\n• Datei-Explorer zeigt STL und 3MF mit Vorschaubild und lädt sie auf die Platte\n• Beschriften startet mit leerem Textfeld\n• Feuerwerk bis 7. Januar",
+    "en": "• The brush paints on all parts of a combined model, also across their borders\n• The file explorer shows STL and 3MF with previews and loads them onto the plate\n• Text starts with an empty field\n• Fireworks until 7 January",
+    "ru": "• Кисть рисует на всех частях группы, в том числе через границы\n• Проводник показывает STL и 3MF с миниатюрами и загружает их на платформу\n• Поле текста теперь пустое в начале\n• Фейерверк до 7 января",
+    "tr": "• Fırça, birleştirilmiş modelin tüm parçalarını, sınırların üzerinden de boyar\n• Dosya gezgini STL ve 3MF dosyalarını önizlemeyle gösterir ve tablaya yükler\n• Metin alanı boş başlar\n• 7 Ocak’a kadar havai fişek"
   }
 }
