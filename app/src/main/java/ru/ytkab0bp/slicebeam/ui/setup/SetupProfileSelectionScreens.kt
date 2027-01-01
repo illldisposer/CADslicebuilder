@@ -18,6 +18,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -111,6 +112,7 @@ internal fun SetupFilamentSelectionScreen(
     onToggle: (String, Boolean) -> Unit,
     onSelectAll: () -> Unit,
     onDeselectAll: () -> Unit,
+    onOtherBrand: () -> Unit,
     onContinue: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
@@ -139,6 +141,11 @@ internal fun SetupFilamentSelectionScreen(
                         TextButton(onClick = onDeselectAll, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                             Text(text = stringResource(R.string.IntroFilamentsDeselectAll))
                         }
+                    }
+                }
+                item(key = "filament_other_brand") {
+                    OutlinedButton(onClick = onOtherBrand, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Text(ru.ytkab0bp.slicebeam.utils.tr("Filament eines anderen Herstellers hinzufügen"))
                     }
                 }
                 sections.forEach { section ->

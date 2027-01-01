@@ -40,6 +40,9 @@ internal class PrinterProfiles(private val open: (String) -> String?) {
         return base !in known || base in brands[brand]?.filaments.orEmpty()
     }
 
+    /** As above; a filament the user picked from the manufacturer list fits every printer. */
+    fun fits(brand: String?, profile: ConfigObject): Boolean = FilamentCatalog.isChosen(profile) || fits(brand, profile.title)
+
     /** Values of this printer that differ from the bundled profile; null when nothing is known. */
     fun filament(printer: ConfigObject, title: String): Map<String, String>? = values(printer, "filament", title)
 
@@ -111,7 +114,7 @@ internal class PrinterProfiles(private val open: (String) -> String?) {
     /** The profile to start with on a printer: its own default if the material fits, else the plainest of its brand. */
     fun choose(profiles: List<ConfigObject>, printer: ConfigObject?, material: String?): ConfigObject? {
         val brand = brandOf(printer)
-        val fitting = profiles.filter { fits(brand, it.title) && SlotFilamentProfiles.materialOf(it).equals(material?.trim(), ignoreCase = true) }
+        val fitting = profiles.filter { fits(brand, it) && SlotFilamentProfiles.materialOf(it).equals(material?.trim(), ignoreCase = true) }
         val model = modelOf(printer)
         fitting.filter { it.title.orEmpty().endsWith(SEPARATOR + model) }.minByOrNull { it.title!!.length }?.let { return it }
         val default = printer?.get("default_filament_profile").orEmpty().trim('"', ' ').substringBefore(" @")
@@ -145,7 +148,7 @@ internal class PrinterProfiles(private val open: (String) -> String?) {
         fun filaments(config: Slic3rConfigWrapper): List<ConfigObject> {
             val profiles = runCatching { get() }.getOrNull() ?: return config.filamentConfigs
             val brand = profiles.brandOf(activePrinter(config)) ?: return config.filamentConfigs
-            return config.filamentConfigs.partition { profiles.fits(brand, it.title) }.let { it.first + it.second }
+            return config.filamentConfigs.partition { profiles.fits(brand, it) }.let { it.first + it.second }
         }
 
         internal fun onePerModel(printers: List<ConfigObject>): List<ConfigObject> =

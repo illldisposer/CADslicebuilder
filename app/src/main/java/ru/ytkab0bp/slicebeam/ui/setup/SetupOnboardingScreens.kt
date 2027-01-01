@@ -35,8 +35,9 @@ import ru.ytkab0bp.slicebeam.utils.AppLanguage
 
 @Composable
 internal fun SetupIntroScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onNext: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Bottom) {
-        Spacer(modifier = Modifier.weight(1f))
+    // Scrolls when a large font needs more room than the screen has; the start button stays reachable.
+    Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState(), reverseScrolling = true), verticalArrangement = Arrangement.Bottom) {
         Text(
             text = stringResource(R.string.SetupOrcaCoreVersion),
             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
@@ -45,6 +46,7 @@ internal fun SetupIntroScreen(language: AppLanguage, onLanguage: (AppLanguage) -
             textAlign = TextAlign.Center,
         )
         LanguageChoice(language, onLanguage)
+        }
         Spacer(modifier = Modifier.height(16.dp))
         SetupPrimaryButton(labelRes = R.string.IntroStart, onClick = onNext)
         Spacer(modifier = Modifier.height(16.dp))

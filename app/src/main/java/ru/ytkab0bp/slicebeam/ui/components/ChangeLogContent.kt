@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -82,7 +82,7 @@ internal fun ChangeLogContent(
             .fillMaxWidth()
             .heightIn(max = (sheetHeight * 0.92f).coerceAtLeast(220.dp))
             .background(dialogColor, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-            .navigationBarsPadding()
+            .windowInsetsPadding(ru.ytkab0bp.slicebeam.ui.safeNavigationBars())
             .padding(top = 12.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

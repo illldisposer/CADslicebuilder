@@ -1303,6 +1303,18 @@ internal object Texts {
     }
 
     private fun part5(into: HashMap<String, Array<String>>) {
+        into["Hersteller wählen"] = arrayOf("Choose the manufacturer", "Выберите производителя", "Üretici seçin")
+        into["Suchen oder eigene Marke eingeben"] = arrayOf("Search or enter your own brand", "Найдите или введите свою марку", "Arayın veya kendi markanızı girin")
+        into["Temperaturen vom Hersteller, Lüfter und Fluss von deinem Drucker."] = arrayOf("Temperatures from the manufacturer, fans and flow from your printer.", "Температуры от производителя, обдув и поток от вашего принтера.", "Sıcaklıklar üreticiden, fan ve akış yazıcınızdan.")
+        into["Diese Marke steht nicht in der Liste. Die Temperaturen sind übliche Werte, vergleiche sie mit der Rolle."] = arrayOf("This brand is not in the list. The temperatures are common values, compare them with the spool.", "Этой марки нет в списке. Температуры — обычные значения, сверьте их с катушкой.", "Bu marka listede yok. Sıcaklıklar genel değerlerdir, makarayla karşılaştırın.")
+        into["Eigene Marke: {0}"] = arrayOf("Own brand: {0}", "Своя марка: {0}", "Kendi markam: {0}")
+        into["{0} Filamente"] = arrayOf("{0} filaments", "Филаментов: {0}", "{0} filament")
+        into["{0} · Düse {1} °C · Bett {2} °C"] = arrayOf("{0} · Nozzle {1} °C · Bed {2} °C", "{0} · Сопло {1} °C · Стол {2} °C", "{0} · Nozul {1} °C · Tabla {2} °C")
+        into["Anderer Hersteller"] = arrayOf("Other manufacturer", "Другой производитель", "Başka üretici")
+        into["Hersteller: {0}"] = arrayOf("Manufacturer: {0}", "Производитель: {0}", "Üretici: {0}")
+        into["Ändern"] = arrayOf("Change", "Изменить", "Değiştir")
+        into["Filament eines anderen Herstellers hinzufügen"] = arrayOf("Add a filament of another manufacturer", "Добавить филамент другого производителя", "Başka üreticinin filamentini ekle")
+        into["Hinzugefügt"] = arrayOf("Added", "Добавлено", "Eklenenler")
         into["Interne Versionsnummer {0} von CADslicebuilder."] = arrayOf(
             "Internal version number {0} of CADslicebuilder.",
             "Внутренний номер версии CADslicebuilder: {0}.",

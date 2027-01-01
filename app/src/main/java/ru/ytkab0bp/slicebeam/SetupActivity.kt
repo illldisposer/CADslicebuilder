@@ -1196,6 +1196,7 @@ private val currentFilaments = ArrayList<ConfigObject>()
 private val filamentByKey = LinkedHashMap<String, ConfigObject>()
 private var sections by mutableStateOf<List<SetupProfileSection>>(emptyList())
 private var hasFilaments by mutableStateOf(false)
+private var choosingBrand by mutableStateOf(false)
 private var builtFor:String? = null
 
 @Composable
@@ -1207,8 +1208,38 @@ overlayAlpha = 1f,
 onToggle = ::toggleFilament,
 onSelectAll = ::selectAll,
 onDeselectAll = ::deselectAll,
+onOtherBrand = { choosingBrand = true },
 onContinue = { scrollToNext() },
 )
+if (choosingBrand) ru.ytkab0bp.slicebeam.ui.settings.FilamentBrandDialog(onDismiss = { choosingBrand = false }) { entry ->
+choosingBrand = false
+addBrandFilament(entry)
+}
+}
+
+/** Adds a filament of any manufacturer, based on the values of the chosen printer. */
+private fun addBrandFilament(entry: ru.ytkab0bp.slicebeam.config.FilamentCatalog.Entry) {
+val existing = filamentByKey.entries.firstOrNull { it.value.title == entry.name }
+if (existing != null) {
+if (!enabledFilaments.contains(existing.value)) enabledFilaments.add(existing.value)
+refreshSelectionState()
+return
+}
+val known = ru.ytkab0bp.slicebeam.config.PrinterProfiles.get()
+val wrapper = profilesMap.values.flatten().firstOrNull { w -> w.printerModels.any { enabledPrinters.contains(it) } } ?: return
+val model = enabledPrinters.first { wrapper.printerModels.contains(it) }.title
+val printers = wrapper.printerConfigs.filter { it.get("printer_model") == model }
+val printer = printers.firstOrNull { it.get("printer_variant") == "0.4" } ?: printers.firstOrNull() ?: return
+val base = wrapper.filamentConfigs.map { known.filamentsFor(it, listOf(printer)).single() }
+val profile = ru.ytkab0bp.slicebeam.config.FilamentCatalog.create(entry, base, printer, known)
+val key = "filament_${currentFilaments.size}"
+currentFilaments.add(profile)
+filamentByKey[key] = profile
+enabledFilaments.add(profile)
+val option = SetupProfileOption(key = key, title = entry.name, thumbnailUrl = null, selected = true)
+val added = sections.firstOrNull { it.key == "other_brands" }
+sections = listOf(SetupProfileSection("other_brands", ru.ytkab0bp.slicebeam.utils.tr("Hinzugefügt"), listOf(option) + added?.options.orEmpty())) +
+sections.filter { it.key != "other_brands" }
 }
 
 override fun onPageCreated() {

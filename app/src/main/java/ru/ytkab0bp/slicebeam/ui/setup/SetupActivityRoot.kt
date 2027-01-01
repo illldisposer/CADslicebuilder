@@ -101,6 +101,7 @@ internal fun SetupActivityRoot(
         bottom = contentInsets.calculateBottomPadding(),
     )
     val pageInsets = hostInsets.union(WindowInsets.systemBars).union(WindowInsets.displayCutout)
+        .union(ru.ytkab0bp.slicebeam.ui.safeNavigationBars())
 
     Box(
         modifier = Modifier

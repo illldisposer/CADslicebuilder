@@ -1,16 +1,16 @@
 {
-  "version": "1.6.23-beta",
+  "version": "1.6.24-beta",
   "bild": "feuerwerk.jpg",
   "title": {
-    "de": "Filamente passend zum Drucker",
-    "en": "Filaments that match your printer",
-    "ru": "Филаменты для вашего принтера",
-    "tr": "Yazıcınıza uygun filamentler"
+    "de": "Filament jedes Herstellers",
+    "en": "Filament of any manufacturer",
+    "ru": "Филамент любого производителя",
+    "tr": "Her üreticinin filamenti"
   },
   "text": {
-    "de": "• Filamente und Druckprofile des aktiven Druckers stehen oben\n• Jeder Drucker merkt sich seine eigenen Filamentplätze\n• Viele Drucker hatten Werte eines anderen Modells, das ist berichtigt. Selbst geänderte Profile bleiben, wie sie sind\n• Richtige Spültemperatur beim Farbwechsel\n• Feuerwerk bis 7. Januar",
-    "en": "• Filaments and print profiles of the active printer come first\n• Every printer remembers its own filament slots\n• Many printers had the values of another model, this is corrected. Profiles you changed stay as they are\n• Correct flush temperature when the color changes\n• Fireworks until 7 January",
-    "ru": "• Филаменты и профили печати активного принтера — вверху списка\n• Каждый принтер запоминает свои слоты филаментов\n• У многих принтеров были значения другой модели, это исправлено. Изменённые вами профили не тронуты\n• Правильная температура прочистки при смене цвета\n• Фейерверк до 7 января",
-    "tr": "• Etkin yazıcının filamentleri ve baskı profilleri en üstte\n• Her yazıcı kendi filament yuvalarını hatırlar\n• Birçok yazıcıda başka bir modelin değerleri vardı, düzeltildi. Değiştirdiğiniz profiller aynı kalır\n• Renk değişiminde doğru temizleme sıcaklığı\n• 7 Ocak’a kadar havai fişek"
+    "de": "• Filamentmenü: Hersteller je Platz wählen, 70 Marken mit Suche, unabhängig vom Drucker\n• Fehlende Marken selbst eintippen\n• Auch bei der Ersteinrichtung möglich\n• Unterer Rand bei Einrichtung und Änderungsfenster freier\n• Feuerwerk bis 7. Januar",
+    "en": "• Filament menu: choose the manufacturer for each slot, 70 brands with search, whatever printer you use\n• Type in brands that are missing\n• Also available during setup\n• More room at the bottom of setup and change log\n• Fireworks until 7 January",
+    "ru": "• Меню филаментов: выбор производителя для каждого слота, 70 марок с поиском, для любого принтера\n• Недостающие марки можно ввести самому\n• Доступно и при первой настройке\n• Больше места внизу экрана настройки и окна изменений\n• Фейерверк до 7 января",
+    "tr": "• Filament menüsü: her yuva için üretici seçimi, aramalı 70 marka, yazıcıdan bağımsız\n• Eksik markaları kendiniz yazın\n• İlk kurulumda da kullanılabilir\n• Kurulum ve değişiklik penceresinin altında daha fazla yer\n• 7 Ocak’a kadar havai fişek"
   }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## CADslicebuilder 1.6.24-beta – 2027-01-01
+
+- **Filament jedes Herstellers, egal welcher Drucker.** Im Filamentmenü steht je Platz „Hersteller“ mit „Ändern“. Dort gibt es 70 Marken mit über 1100 Filamenten und eine Suche, z. B. Anycubic PLA oder eSUN PLA+ auf dem Centauri Carbon 2. Temperaturen kommen vom Filament, Lüfter, Fluss und G-Code vom eigenen Drucker.
+- **Eigene Marke.** Fehlt ein Hersteller, den Namen eintippen und das Material wählen.
+- **Auch bei der Ersteinrichtung** lassen sich Filamente anderer Hersteller hinzufügen.
+- **Abgeschnittener unterer Rand:** Einrichtung und Änderungsfenster fragen den Platz der Android-Tasten zusätzlich direkt beim Fenster ab. Bei großer Schrift lässt sich die Startseite scrollen, der Knopf bleibt sichtbar.
+
 ## CADslicebuilder 1.6.23-beta – 2027-01-01
 
 - **Filamente passend zum Drucker.** In der Filamentauswahl stehen zuerst die Filamente des aktiven Druckers, Generic und eigene Profile, alle anderen darunter unter „Für andere Drucker“. Bei den Druckprofilen ebenso.

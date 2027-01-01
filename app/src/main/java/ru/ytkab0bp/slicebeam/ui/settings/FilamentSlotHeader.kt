@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,10 +31,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ru.ytkab0bp.slicebeam.R
 import ru.ytkab0bp.slicebeam.components.ColorChooserDialog
+import ru.ytkab0bp.slicebeam.SliceBeam
+import ru.ytkab0bp.slicebeam.config.FilamentCatalog
 import ru.ytkab0bp.slicebeam.config.FilamentSlots
 import ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles
 import ru.ytkab0bp.slicebeam.config.TemporaryProjectSettings
 import ru.ytkab0bp.slicebeam.utils.Prefs
+import ru.ytkab0bp.slicebeam.utils.tr
 
 @Composable
 fun FilamentColorDot(color: Int, size: Int = 16) {
@@ -43,7 +47,7 @@ fun FilamentColorDot(color: Int, size: Int = 16) {
 
 /** Which slot the filament screen edits, with its color and "remove". The profile follows below. */
 @Composable
-fun FilamentSlotHeader(onSelect: (Int) -> Unit, onRemoved: () -> Unit) {
+internal fun FilamentSlotHeader(onSelect: (Int) -> Unit, onRemoved: () -> Unit, onBrandFilament: (FilamentCatalog.Entry) -> Unit) {
     val revision = FilamentSlots.revision
     val slots = remember(revision) { Prefs.getFilamentSlots() }
     val imported = TemporaryProjectSettings.importsFilamentSettings
@@ -52,6 +56,8 @@ fun FilamentSlotHeader(onSelect: (Int) -> Unit, onRemoved: () -> Unit) {
             .coerceIn(0, slots.lastIndex.coerceAtLeast(0))
     }
     var choosingColor by remember { mutableStateOf(false) }
+    var choosingBrand by remember { mutableStateOf(false) }
+    val brand = remember(revision) { SliceBeam.CONFIG?.let { FilamentCatalog.brandOf(it.findFilament(SlotFilamentProfiles.currentTitle(it))) } }
     val slot = slots.getOrNull(selected) ?: return
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -76,6 +82,14 @@ fun FilamentSlotHeader(onSelect: (Int) -> Unit, onRemoved: () -> Unit) {
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) { Text(stringResource(R.string.RemoveFilament)) }
         }
+        if (!imported && brand != null) OutlinedButton(
+            onClick = { choosingBrand = true },
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).heightIn(min = 48.dp),
+        ) { Text(tr("Hersteller: {0}", brand), Modifier.weight(1f)); Text(tr("Ändern")) }
+    }
+    if (choosingBrand) FilamentBrandDialog(onDismiss = { choosingBrand = false }) {
+        choosingBrand = false
+        onBrandFilament(it)
     }
     if (choosingColor) ColorChooserDialog(
         initialColor = slot.color,

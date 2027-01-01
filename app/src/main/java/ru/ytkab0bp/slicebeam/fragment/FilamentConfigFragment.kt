@@ -8,6 +8,7 @@ import ru.ytkab0bp.slicebeam.config.FilamentSliceDefaults
 import ru.ytkab0bp.slicebeam.ui.settings.FilamentSlotHeader
 import ru.ytkab0bp.slicebeam.SliceBeam
 import ru.ytkab0bp.slicebeam.config.ConfigObject
+import ru.ytkab0bp.slicebeam.config.FilamentCatalog
 import ru.ytkab0bp.slicebeam.config.PrinterProfiles
 import ru.ytkab0bp.slicebeam.slic3r.Slic3rUtils
 import ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles
@@ -26,7 +27,22 @@ class FilamentConfigFragment : ProfileListFragment() {
 
     @Composable
     override fun SlotHeaderContent() {
-        FilamentSlotHeader(onSelect = ::selectSlot, onRemoved = ::showSelectedSlot)
+        FilamentSlotHeader(onSelect = ::selectSlot, onRemoved = ::showSelectedSlot, onBrandFilament = ::useCatalogFilament)
+    }
+
+    /** Takes a filament of any manufacturer into the own profiles and prints this slot with it. */
+    private fun useCatalogFilament(entry: FilamentCatalog.Entry) {
+        val config = SliceBeam.requireConfig()
+        val profile = FilamentCatalog.profileFor(entry, config)
+        val added = config.findFilament(profile.title) == null
+        if (added) config.filamentConfigs.add(profile)
+        if (!selectItem(profile)) {
+            if (added) config.filamentConfigs.remove(profile)
+            return
+        }
+        // Also saved when the slot belongs to an open 3MF and the own selection stays as it is.
+        if (added && !SliceBeam.saveConfig()) getContext()?.let { Toast.makeText(it, R.string.ConfigSaveFailed, Toast.LENGTH_LONG).show() }
+        showSelectedSlot()
     }
 
     private fun selectSlot(index: Int) {
@@ -106,7 +122,7 @@ class FilamentConfigFragment : ProfileListFragment() {
 
         val known = PrinterProfiles.get()
         val brand = known.brandOf(printerConfig)
-        val (own, others) = compatible.partition { known.fits(brand, it.title) }
+        val (own, others) = compatible.partition { (it as? ConfigObject)?.let { profile -> known.fits(brand, profile) } ?: true }
         compatible.clear()
         compatible += own + others
         othersFrom = if (others.isEmpty()) -1 else own.size

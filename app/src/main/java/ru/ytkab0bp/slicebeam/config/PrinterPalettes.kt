@@ -43,7 +43,7 @@ internal object PrinterPalettes {
         return slots.mapIndexed { index, slot ->
             val current = profiles.firstOrNull { it.title == titles.getOrNull(index) }
             val own = known.choose(profiles, printer, slot.type ?: SlotFilamentProfiles.materialOf(current))
-            val keeps = current != null && known.fits(brand, current.title) &&
+            val keeps = current != null && known.fits(brand, current) &&
                 own?.title?.endsWith(PrinterProfiles.SEPARATOR + PrinterProfiles.modelOf(printer)) != true
             if (keeps) current?.title else own?.title ?: current?.title
         }
