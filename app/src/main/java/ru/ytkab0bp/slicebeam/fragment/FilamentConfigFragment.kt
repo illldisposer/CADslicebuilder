@@ -8,6 +8,7 @@ import ru.ytkab0bp.slicebeam.config.FilamentSliceDefaults
 import ru.ytkab0bp.slicebeam.ui.settings.FilamentSlotHeader
 import ru.ytkab0bp.slicebeam.SliceBeam
 import ru.ytkab0bp.slicebeam.config.ConfigObject
+import ru.ytkab0bp.slicebeam.config.PrinterProfiles
 import ru.ytkab0bp.slicebeam.slic3r.Slic3rUtils
 import ru.ytkab0bp.slicebeam.config.SlotFilamentProfiles
 import ru.ytkab0bp.slicebeam.config.TemporaryProjectSettings
@@ -103,6 +104,12 @@ class FilamentConfigFragment : ProfileListFragment() {
             printerChecker?.release()
         }
 
+        val known = PrinterProfiles.get()
+        val brand = known.brandOf(printerConfig)
+        val (own, others) = compatible.partition { known.fits(brand, it.title) }
+        compatible.clear()
+        compatible += own + others
+        othersFrom = if (others.isEmpty()) -1 else own.size
         lastPrinter = printer
         lastPrint = print
         lastUid = SliceBeam.CONFIG_UID

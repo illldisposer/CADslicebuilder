@@ -433,11 +433,15 @@ abstract class ProfileListFragment : Fragment() {
         dropdownTitle = title
     }
 
+    /** Where the list of [getItems] goes over to profiles of other printers. */
+    protected var othersFrom = -1
+
     private fun openProfileMenu() {
         dropdownItemsSnapshot = getItems(true)
         dropdownMenu = ProfileDropdownMenuPolicy.create(
             dropdownItemsSnapshot.map { it.title },
             dropdownItemsSnapshot.indexOfFirst { it.isSelected() },
+            othersFrom,
         )
         dropdownMenuTitle = title
         dropdownExpanded = true

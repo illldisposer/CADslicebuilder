@@ -213,6 +213,9 @@ open class SliceBeam : Application() {
                 persist = ::saveConfig,
             )
             if (!applied) return false
+            if (!TemporaryProjectSettings.active && previousPrinter != presets["printer"] && !Prefs.isMmuSyncedPrinter(presets["printer"]) &&
+                ru.ytkab0bp.slicebeam.config.PrinterPalettes.switch(config, config.findPrinter(previousPrinter),
+                    config.findPrinter(presets["printer"]), previousFilament)) saveConfig()
             if (!TemporaryProjectSettings.active && !ensurePrinterScopedProcess()) return false
             if (previousPrinter != presets["printer"]) TemporaryProjectSettings.physicalPrinterChanged()
             // The active filament preset always belongs to the selected slot.

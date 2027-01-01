@@ -77,9 +77,16 @@ class PrintConfigFragment : ProfileListFragment() {
         val checker = printerConfig?.let { Slic3rUtils.ConfigChecker(it.serialize()) }
         val seenTitles = HashSet<String>()
         val compatible = ArrayList<ProfileListItem>(profiles.size)
+        var ownCount = -1
 
         try {
-            for (profile in profiles) {
+            // Same name for several printers: the one of this printer has to be seen first.
+            val (own, others) = profiles.partition {
+                val printers = Slic3rUtils.parseStringList(it.get("compatible_printers"))
+                printers.isEmpty() || printer in printers
+            }
+            for (profile in own + others) {
+                if (profile === others.firstOrNull()) ownCount = compatible.size
                 if ((Slic3rUtils.isPrinterCompatible(
                         profile.title,
                         profile.get("compatible_printers").orEmpty(),
@@ -100,6 +107,7 @@ class PrintConfigFragment : ProfileListFragment() {
             checker?.release()
         }
 
+        othersFrom = ownCount
         lastPrinter = printer
         lastUid = SliceBeam.CONFIG_UID
         compatItems = compatible

@@ -27,24 +27,35 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import ru.ytkab0bp.slicebeam.BuildConfig
 import ru.ytkab0bp.slicebeam.utils.tr
 
-/** The firework for the 500th version: once for everybody who updates, never after a fresh installation. */
+/**
+ * The firework for the 500th version. In the first week of 2027 every version shows it once, also
+ * after a fresh installation; later only those see it who update from a version before it.
+ */
 internal object Firework {
     private const val PREFS = "firework"
     private const val KEY_DONE = "version_500"
+    private const val KEY_SHOWN = "shown_in"
+    /** 8 January 2027, 0:00 in Germany. */
+    private const val PARTY_ENDS = 1_799_362_800_000L
 
     var visible by mutableStateOf(false)
         private set
 
     fun onAppStart(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (prefs.getBoolean(KEY_DONE, false)) return
-        prefs.edit().putBoolean(KEY_DONE, true).apply()
-        visible = runCatching {
+        val shown = prefs.getInt(KEY_SHOWN, if (prefs.getBoolean(KEY_DONE, false)) 500 else 0)
+        if (shown == BuildConfig.VERSION_CODE) return
+        prefs.edit().putInt(KEY_SHOWN, BuildConfig.VERSION_CODE).apply()
+        val updated = runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).let { it.lastUpdateTime > it.firstInstallTime }
         }.getOrDefault(false)
+        visible = shouldShow(shown, updated, System.currentTimeMillis())
     }
+
+    internal fun shouldShow(shownIn: Int, updated: Boolean, now: Long): Boolean = now < PARTY_ENDS || (shownIn == 0 && updated)
 
     fun close() {
         visible = false
@@ -80,8 +91,8 @@ internal fun FireworkOverlay() {
             }
         }
         Column(Modifier.padding(horizontal = 24.dp, vertical = 72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("500", color = Color.White, fontSize = 96.sp, lineHeight = 100.sp, fontWeight = FontWeight.Bold)
-            Text(tr("Das ist die 500. Version von CADslicebuilder."), color = Color.White, fontSize = 20.sp,
+            Text(BuildConfig.VERSION_CODE.toString(), color = Color.White, fontSize = 96.sp, lineHeight = 100.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Interne Versionsnummer {0} von CADslicebuilder.", BuildConfig.VERSION_CODE), color = Color.White, fontSize = 20.sp,
                 lineHeight = 26.sp, textAlign = TextAlign.Center)
             Text(tr("Danke, dass du dabei bist!"), color = Color(0xFF2BD4DC), fontSize = 20.sp, lineHeight = 26.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))

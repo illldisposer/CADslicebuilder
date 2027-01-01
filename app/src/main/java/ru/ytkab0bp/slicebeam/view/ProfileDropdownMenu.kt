@@ -37,16 +37,19 @@ internal data class ProfileDropdownMenuModel(
     val titles: List<String>,
     val selectedIndex: Int,
     val canDelete: Boolean,
+    /** From here on the profiles belong to other printers; -1 without such a part. */
+    val othersFrom: Int = -1,
 )
 
 /** Keeps menu boundaries safe when profile lists change between display and selection. */
 internal object ProfileDropdownMenuPolicy {
-    fun create(titles: List<String?>, selectedIndex: Int): ProfileDropdownMenuModel {
+    fun create(titles: List<String?>, selectedIndex: Int, othersFrom: Int = -1): ProfileDropdownMenuModel {
         val safeTitles = titles.map { it.orEmpty() }
         return ProfileDropdownMenuModel(
             titles = safeTitles,
             selectedIndex = selectedIndex.takeIf { it in safeTitles.indices } ?: -1,
             canDelete = safeTitles.size > 1,
+            othersFrom = othersFrom.takeIf { it in 1 until safeTitles.size } ?: -1,
         )
     }
 
@@ -115,6 +118,15 @@ internal fun ProfileDropdownContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             menu.titles.forEachIndexed { index, profileTitle ->
+                if (index == menu.othersFrom) {
+                    HorizontalDivider()
+                    Text(
+                        text = ru.ytkab0bp.slicebeam.utils.tr("Für andere Drucker"),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 DropdownMenuItem(
                     text = {
                         Text(

@@ -35,6 +35,7 @@ open class LoadSlic3rConfigTask : BootTask(Runnable {
                 Log.w("LoadSlic3rConfigTask", warning.toString())
             }
             ensureKobra3V2Available()
+            ru.ytkab0bp.slicebeam.config.PrinterProfileRepair.onConfigLoaded()
         } catch (e: IOException) {
             throw RuntimeException(e)
         }

@@ -43,7 +43,7 @@ internal object FilamentPrinterSync {
         val titles = ArrayList<String?>()
         for (index in 0 until count) {
             val tray = loaded.firstOrNull { it.tray == index }
-            val title = tray?.let { profileFor(config.filamentConfigs, it, SlotFilamentProfiles.storedProfileTitle(config, index)) }
+            val title = tray?.let { profileFor(ru.ytkab0bp.slicebeam.config.PrinterProfiles.filaments(config), it, SlotFilamentProfiles.storedProfileTitle(config, index)) }
             slots += FilamentSlot(tray?.color ?: previous.getOrNull(index)?.color ?: EMPTY_COLOR,
                 tray?.let { SlotFilamentProfiles.materialOf(config.findFilament(title)) ?: it.type.ifBlank { "PLA" } })
             titles += title

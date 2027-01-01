@@ -101,12 +101,12 @@ object SlotFilamentProfiles {
             val stored = Prefs.getStoredFilamentSlots()
             val index = slot.coerceAtMost(stored.lastIndex)
             val storedSelected = Prefs.getPrefs()?.getInt(KEY_SELECTED, 0) ?: 0
-            return projectProfile(config.filamentConfigs, if (index == storedSelected) own else storedTitle(index),
+            return projectProfile(PrinterProfiles.filaments(config), if (index == storedSelected) own else storedTitle(index),
                 own, slots().getOrNull(slot)?.type)
         }
         val synced = Prefs.isMmuSyncedPrinter(config.presets?.get("printer").orEmpty())
         val selected = slot == selectedSlot
-        return resolveProfile(config.filamentConfigs, if (selected) currentTitle else titleFor(slot, null),
+        return resolveProfile(PrinterProfiles.filaments(config), if (selected) currentTitle else titleFor(slot, null),
             currentTitle, Prefs.getStoredFilamentSlots().getOrNull(slot)?.type, visible = selected && !synced)
     }
 
@@ -146,7 +146,7 @@ object SlotFilamentProfiles {
             val selected = index == selectedSlot
             val title = if (selected) currentTitle else titleFor(index, null)
             if (slot.type.equals(materialOf(config.findFilament(title)), ignoreCase = true)) continue
-            val match = OwnFilamentTemperatureProfiles.choose(config.filamentConfigs, title, currentTitle, slot.type)
+            val match = OwnFilamentTemperatureProfiles.choose(PrinterProfiles.filaments(config), title, currentTitle, slot.type)
                 ?.title ?: continue
             if (selected) ru.ytkab0bp.slicebeam.SliceBeam.applyProfileSelection(filament = match) else assign(index, match)
         }
@@ -162,7 +162,7 @@ object SlotFilamentProfiles {
     fun storedProfileTitle(config: Slic3rConfigWrapper, slot: Int): String? {
         val own = config.presets?.get("filament")
         val material = Prefs.getStoredFilamentSlots().getOrNull(slot)?.type
-        return resolveProfile(config.filamentConfigs, if (slot == storedSelectedSlot) own else storedTitle(slot),
+        return resolveProfile(PrinterProfiles.filaments(config), if (slot == storedSelectedSlot) own else storedTitle(slot),
             own, material, visible = slot == storedSelectedSlot)?.title
     }
 
@@ -186,6 +186,8 @@ object SlotFilamentProfiles {
 
     fun titleFor(slot: Int, fallback: String?): String? =
         if (project) TemporaryProjectSettings.profileTitle(slot) ?: fallback else storedTitle(slot) ?: fallback
+
+    internal fun storedTitleAt(slot: Int): String? = storedTitle(slot)
 
     private fun storedTitle(slot: Int): String? {
         val fallback: String? = null

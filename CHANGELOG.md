@@ -1,5 +1,15 @@
 # Changelog
 
+## CADslicebuilder 1.6.23-beta – 2027-01-01
+
+- **Filamente passend zum Drucker.** In der Filamentauswahl stehen zuerst die Filamente des aktiven Druckers, Generic und eigene Profile, alle anderen darunter unter „Für andere Drucker“. Bei den Druckprofilen ebenso.
+- **Jeder Drucker merkt sich seine Filamentplätze.** Beim ersten Wechsel bleiben Material und Farbe, das Profil kommt vom neuen Drucker, z. B. „Bambu PLA Basic“ statt „Elegoo PLA“.
+- **Fix: falsche Werte bei vielen Druckern.** Die mitgelieferten Profile hatten je Hersteller nur eine Fassung für alle Modelle. Jetzt kommen Temperaturen, Lüfter, Fluss, Tempo und Beschleunigung aus OrcaSlicer für genau dieses Modell. Schon eingerichtete Drucker werden einmalig berichtigt, selbst geänderte Profile bleiben unangetastet.
+- **Fix: gleichnamige Druckprofile mehrerer Hersteller.** „0.20mm Standard“ konnte vom falschen Drucker kommen.
+- **Fix: Spültemperatur beim Farbwechsel.** Sie lag ohne Angabe für jedes Material bei 240 °C, jetzt richtet sie sich nach dem Material.
+- Düsen ohne mitgeliefertes Druckprofil bekommen ein einfaches Standardprofil.
+- Das Feuerwerk läuft bis 7. Januar 2027 einmal in jeder neuen Version, auch nach einer Neuinstallation.
+
 ## CADslicebuilder 1.6.22-beta – 2027-01-01
 
 - **500. Version.** Nach dem Update startet einmalig ein Feuerwerk. Antippen beendet es.

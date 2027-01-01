@@ -1,16 +1,16 @@
 {
-  "version": "1.6.22-beta",
+  "version": "1.6.23-beta",
   "bild": "feuerwerk.jpg",
   "title": {
-    "de": "Die 500. Version!",
-    "en": "The 500th version!",
-    "ru": "500-я версия!",
-    "tr": "500. sürüm!"
+    "de": "Filamente passend zum Drucker",
+    "en": "Filaments that match your printer",
+    "ru": "Филаменты для вашего принтера",
+    "tr": "Yazıcınıza uygun filamentler"
   },
   "text": {
-    "de": "• Danke, dass du dabei bist! Nach dem Update gibt es ein Feuerwerk\n• Einstellungsdatei: Gleichnamige Druckprofile werden beim Einlesen nicht mehr verwechselt",
-    "en": "• Thank you for being part of it! There are fireworks after the update\n• Settings file: print profiles with the same name are no longer mixed up when loading",
-    "ru": "• Спасибо, что вы с нами! После обновления будет фейерверк\n• Файл настроек: одноимённые профили печати больше не путаются при загрузке",
-    "tr": "• Bizimle olduğunuz için teşekkürler! Güncellemeden sonra havai fişek var\n• Ayar dosyası: aynı adlı baskı profilleri yüklenirken artık karışmıyor"
+    "de": "• Filamente und Druckprofile des aktiven Druckers stehen oben\n• Jeder Drucker merkt sich seine eigenen Filamentplätze\n• Viele Drucker hatten Werte eines anderen Modells, das ist berichtigt. Selbst geänderte Profile bleiben, wie sie sind\n• Richtige Spültemperatur beim Farbwechsel\n• Feuerwerk bis 7. Januar",
+    "en": "• Filaments and print profiles of the active printer come first\n• Every printer remembers its own filament slots\n• Many printers had the values of another model, this is corrected. Profiles you changed stay as they are\n• Correct flush temperature when the color changes\n• Fireworks until 7 January",
+    "ru": "• Филаменты и профили печати активного принтера — вверху списка\n• Каждый принтер запоминает свои слоты филаментов\n• У многих принтеров были значения другой модели, это исправлено. Изменённые вами профили не тронуты\n• Правильная температура прочистки при смене цвета\n• Фейерверк до 7 января",
+    "tr": "• Etkin yazıcının filamentleri ve baskı profilleri en üstte\n• Her yazıcı kendi filament yuvalarını hatırlar\n• Birçok yazıcıda başka bir modelin değerleri vardı, düzeltildi. Değiştirdiğiniz profiller aynı kalır\n• Renk değişiminde doğru temizleme sıcaklığı\n• 7 Ocak’a kadar havai fişek"
   }
 }

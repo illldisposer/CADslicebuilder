@@ -1343,6 +1343,7 @@ cfg.presets!!.put("filament", genericFilament.title)
 }
 else
 {
+val known = ru.ytkab0bp.slicebeam.config.PrinterProfiles.get()
 for (printerModel in enabledPrinters)
 {
 val model = printerModel.title
@@ -1363,23 +1364,7 @@ val checker = Slic3rUtils.ConfigChecker(obj.serialize())
 val printerName = obj.title
 var nozzle = obj.get("printer_variant")
 if (nozzle == null) nozzle = Slic3rUtils.firstNozzleDiameter(obj.get("nozzle_diameter"))
-for (printConfig in w.printConfigs)
-{
-val printTitle = printConfig.title ?: continue
-if (printTitle.startsWith("*") && printTitle.endsWith("*")) continue
-if (!checker.checkCompatibility(printConfig.get("compatible_printers_condition"))) continue
-// The bundled profiles carry no per-printer link, so only keep processes whose
- // nozzle (inferred from layer height + line width) matches this printer variant,
- // and tag each with the printer it belongs to so the app can filter per-printer.
- if ((!Slic3rUtils.layerHeightFitsNozzle(printConfig.get("layer_height"), nozzle) || !Slic3rUtils.lineWidthFitsNozzle(printConfig.get("line_width"), nozzle)))
-continue
-val tagged = ConfigObject(printConfig)
-if (android.text.TextUtils.isEmpty(tagged.get("compatible_printers")))
-{
-tagged.put("compatible_printers", printerName)
-}
-cfg.printConfigs.add(tagged)
-}
+cfg.printConfigs.addAll(known.printsFor(w.printConfigs, obj, nozzle) { checker.checkCompatibility(it.get("compatible_printers_condition")) })
 checker.release()
 }
 }
@@ -1405,9 +1390,19 @@ if (obj != null) cfg.filamentConfigs.add(obj)
 }
 for (fil in enabledFilaments)
 {
-if (cfg.findFilament(fil.title) == null)
+val source = profilesMap.values.flatten().firstOrNull { w -> w.filamentConfigs.any { it === fil } }
+val brand = known.brandOf(source?.printerConfigs?.firstOrNull())
+val printers = cfg.printerConfigs.filter { known.brandOf(it) == brand }
+for (profile in known.filamentsFor(fil, printers))
 {
-cfg.filamentConfigs.add(fil)
+val same = cfg.findFilament(profile.title)
+if (same == null) cfg.filamentConfigs.add(profile)
+else if (same.values != profile.values && printers.isNotEmpty())
+{
+// Two brands can use one name, e.g. "Generic PLA", for different values.
+profile.setTitle(fil.title + ru.ytkab0bp.slicebeam.config.PrinterProfiles.SEPARATOR + ru.ytkab0bp.slicebeam.config.PrinterProfiles.modelOf(printers.first()))
+if (cfg.findFilament(profile.title) == null) cfg.filamentConfigs.add(profile)
+}
 }
 }
 cfg.presets = ConfigObject()
@@ -1432,9 +1427,10 @@ val defPrinter = if (cfg.printerConfigs.isEmpty()) null else cfg.findPrinter(cfg
 if (defPrinter != null)
 {
 val checker = Slic3rUtils.ConfigChecker(defPrinter.serialize())
-if (defPrinter.get("default_print_profile") != null && cfg.findPrint(defPrinter.get("default_print_profile")) != null)
+val defaultPrint = defPrinter.get("default_print_profile")?.trim('"', ' ')?.substringBefore(" @")
+if (defaultPrint != null && cfg.findPrint(defaultPrint) != null)
 {
-cfg.presets!!.put("print", defPrinter.get("default_print_profile"))
+cfg.presets!!.put("print", defaultPrint)
 }
 else
 {
@@ -1443,7 +1439,7 @@ if (!cfg.printConfigs.isEmpty())
 var foundDefault = false
 for (obj in cfg.printConfigs)
 {
-if (obj.get("layer_height") != null && checker.checkCompatibility(obj.get("compatible_printers_condition")) && java.lang.Float.parseFloat(obj.get("layer_height")) == 0.2f)
+if (defPrinter.title in Slic3rUtils.parseStringList(obj.get("compatible_printers")) && obj.get("layer_height") != null && checker.checkCompatibility(obj.get("compatible_printers_condition")) && java.lang.Float.parseFloat(obj.get("layer_height")) == 0.2f)
 {
 foundDefault = true
 cfg.presets!!.put("print", obj.title)
@@ -1456,9 +1452,10 @@ cfg.presets!!.put("print", cfg.printConfigs.get(0).title)
 }
 }
 }
-if (defPrinter.get("default_filament_profile") != null && cfg.findFilament(defPrinter.get("default_filament_profile")) != null)
+val defaultFilament = known.choose(cfg.filamentConfigs, defPrinter, "PLA")
+if (defaultFilament != null)
 {
-cfg.presets!!.put("filament", defPrinter.get("default_filament_profile"))
+cfg.presets!!.put("filament", defaultFilament.title)
 }
 else
 {
@@ -1501,10 +1498,27 @@ else if (Prefs.getCloudAPIToken() == null)
  // newly selected presets into what the user already has instead of wiping it.
  val existing = SliceBeam.CONFIG
 val snapshot = ProfileConfigSnapshot(existing!!)
+val known = ru.ytkab0bp.slicebeam.config.PrinterProfiles.get()
+val oldPrinter = existing!!.findPrinter(existing!!.presets?.get("printer"))
+val oldFilament = existing!!.presets?.get("filament")
+val newModels = cfg.printerConfigs.filter { p -> existing!!.printerConfigs.none { ru.ytkab0bp.slicebeam.config.PrinterProfiles.modelOf(it) == ru.ytkab0bp.slicebeam.config.PrinterProfiles.modelOf(p) } }
 for (p in cfg.printerConfigs)
     if (existing!!.findPrinter(p.title) == null) existing!!.printerConfigs.add(p)
 for (f in cfg.filamentConfigs)
-    if (existing!!.findFilament(f.title) == null) existing!!.filamentConfigs.add(f)
+{
+val same = existing!!.findFilament(f.title)
+if (same == null) existing!!.filamentConfigs.add(f)
+else
+{
+// The name is taken, maybe by another printer or with own values: the new printer gets its own copy.
+val printer = newModels.firstOrNull { known.fits(known.brandOf(it), f.title) } ?: continue
+if (ru.ytkab0bp.slicebeam.config.PrinterProfileRepair.untouched(same, f)) continue
+val title = f.title
+f.setTitle(title + ru.ytkab0bp.slicebeam.config.PrinterProfiles.SEPARATOR + ru.ytkab0bp.slicebeam.config.PrinterProfiles.modelOf(printer))
+if (cfg.presets?.get("filament") == title) cfg.presets!!.put("filament", f.title)
+if (existing!!.findFilament(f.title) == null) existing!!.filamentConfigs.add(f)
+}
+}
 // Processes are tagged per-printer (compatible_printers), so a same-named process
  // for a different printer is NOT a duplicate â€” key on title + compatible_printers.
  for (pr in cfg.printConfigs)
@@ -1534,6 +1548,7 @@ if (!SliceBeam.saveConfig()) {
 snapshot.restore()
 throw IOException("Could not save the selected printer profiles")
 }
+if (ru.ytkab0bp.slicebeam.config.PrinterPalettes.switch(existing!!, oldPrinter, existing!!.findPrinter(existing!!.presets?.get("printer")), oldFilament)) SliceBeam.saveConfig()
 }
 // The active selection just changed â€” drop any stale unsaved edits.
  SliceBeam.clearLiveDiffs()

@@ -1303,11 +1303,12 @@ internal object Texts {
     }
 
     private fun part5(into: HashMap<String, Array<String>>) {
-        into["Das ist die 500. Version von CADslicebuilder."] = arrayOf(
-            "This is the 500th version of CADslicebuilder.",
-            "Это 500-я версия CADslicebuilder.",
-            "Bu, CADslicebuilder'ın 500. sürümü.",
+        into["Interne Versionsnummer {0} von CADslicebuilder."] = arrayOf(
+            "Internal version number {0} of CADslicebuilder.",
+            "Внутренний номер версии CADslicebuilder: {0}.",
+            "CADslicebuilder iç sürüm numarası {0}.",
         )
+        into["Für andere Drucker"] = arrayOf("For other printers", "Для других принтеров", "Diğer yazıcılar için")
         into["Danke, dass du dabei bist!"] = arrayOf(
             "Thank you for being part of it!",
             "Спасибо, что вы с нами!",

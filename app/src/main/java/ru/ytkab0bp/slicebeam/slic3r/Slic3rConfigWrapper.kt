@@ -509,7 +509,13 @@ open class Slic3rConfigWrapper {
     open fun findPrinterVariant(model: String?, variant: String?): ConfigObject? =
         printerConfigs.firstOrNull { it["printer_model"] == model && it["printer_variant"] == variant }
 
-    open fun findPrint(key: String?): ConfigObject? = printConfigs.firstOrNull { it.title == key }
+    /** Brands share names such as "0.20mm Standard", so the one made for the active printer wins. */
+    open fun findPrint(key: String?): ConfigObject? {
+        val named = printConfigs.filter { it.title == key }
+        if (named.size <= 1) return named.firstOrNull()
+        val printer = presets?.get("printer")
+        return named.firstOrNull { printer != null && printer in Slic3rUtils.parseStringList(it["compatible_printers"]) } ?: named.first()
+    }
 
     open fun findPrinter(key: String?): ConfigObject? = printerConfigs.firstOrNull { it.title == key }
 
