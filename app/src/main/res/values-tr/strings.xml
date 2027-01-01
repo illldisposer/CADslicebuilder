@@ -889,7 +889,7 @@
     <string name="MenuToolbarRotate">Döndür</string>
     <string name="MenuToolbarSupportPaint">Destek\nboyama</string>
     <string name="MenuToolbarSeamPaint">Dikiş\nboyama</string>
-    <string name="MenuToolbarFuzzyPaint">Pürüzlü\nyüzey</string>
+    <string name="MenuToolbarFuzzyPaint">Doku\nboya</string>
     <string name="MenuToolbarColorPaint">Renk\nboyama</string>
     <string name="MenuToolbarEmboss">Kabartma</string>
     <string name="MenuToolbarMeasure">Ölç</string>
@@ -1226,7 +1226,8 @@
     <string name="PaintWith">Boya:</string>
     <string name="PaintColorTitle">Renk boyama</string>
     <string name="PaintModeStartFailed">Bu model için boyama başlatılamadı.</string>
-    <string name="PaintFuzzy">Pürüzlü</string>
+    <string name="PaintOtherPart">Bu parça bir gruba ait. Yalnızca ilk parça boyanabilir. Bu parçayı boyamak için önce grubu ayırın.</string>
+    <string name="PaintFuzzy">Doku</string>
     <string name="PaintEnforce">Zorla</string>
     <string name="PaintBlock">Engelle</string>
     <string name="PaintErase">Sil</string>

@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.ytkab0bp.slicebeam.R
+import ru.ytkab0bp.slicebeam.ui.FittingText
 import ru.ytkab0bp.slicebeam.ui.OrkanUiTokens
 
 data class WorkspaceNavigationItem(
@@ -168,7 +169,7 @@ private fun Destination(
                     stateDescription = if (panelOpen) panelOpenDescription else panelClosedDescription
                 }
             }
-            .padding(horizontal = 2.dp, vertical = 5.dp),
+            .padding(horizontal = 2.dp, vertical = 3.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
@@ -202,11 +203,11 @@ private fun Destination(
                 }
             }
         }
-        Text(
+        FittingText(
             if (compactRail) item.compactLabel ?: item.label else bottomLabel,
-            maxLines = 1,
-            softWrap = false, overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center, fontSize = navigationLabelSize,
+            maxLines = 1, fontSize = navigationLabelSize,
+            // Without this the large default line height cuts off the lower part of p and j.
+            lineHeight = (17f / displayFontScale).sp,
             modifier = Modifier.fillMaxWidth(),
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,

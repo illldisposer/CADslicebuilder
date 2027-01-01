@@ -1,16 +1,16 @@
 {
-  "version": "1.6.24-beta",
+  "version": "1.6.25-beta",
   "bild": "feuerwerk.jpg",
   "title": {
-    "de": "Filament jedes Herstellers",
-    "en": "Filament of any manufacturer",
-    "ru": "Филамент любого производителя",
-    "tr": "Her üreticinin filamenti"
+    "de": "Pinsel, Texturen, Vorschaubilder",
+    "en": "Brush, textures, previews",
+    "ru": "Кисть, текстуры, миниатюры",
+    "tr": "Fırça, dokular, önizlemeler"
   },
   "text": {
-    "de": "• Filamentmenü: Hersteller je Platz wählen, 70 Marken mit Suche, unabhängig vom Drucker\n• Fehlende Marken selbst eintippen\n• Auch bei der Ersteinrichtung möglich\n• Unterer Rand bei Einrichtung und Änderungsfenster freier\n• Feuerwerk bis 7. Januar",
-    "en": "• Filament menu: choose the manufacturer for each slot, 70 brands with search, whatever printer you use\n• Type in brands that are missing\n• Also available during setup\n• More room at the bottom of setup and change log\n• Fireworks until 7 January",
-    "ru": "• Меню филаментов: выбор производителя для каждого слота, 70 марок с поиском, для любого принтера\n• Недостающие марки можно ввести самому\n• Доступно и при первой настройке\n• Больше места внизу экрана настройки и окна изменений\n• Фейерверк до 7 января",
-    "tr": "• Filament menüsü: her yuva için üretici seçimi, aramalı 70 marka, yazıcıdan bağımsız\n• Eksik markaları kendiniz yazın\n• İlk kurulumda da kullanılabilir\n• Kurulum ve değişiklik penceresinin altında daha fazla yer\n• 7 Ocak’a kadar havai fişek"
+    "de": "• Pinsel malt beim Wischen durchgehend, nicht nur Punkte\n• Textur: Wolle, Strick, Leder, Stein und mehr, auch fürs ganze Modell\n• Datei-Explorer mit Vorschaubildern als Liste oder Kacheln\n• Messen, schräg Schneiden, Größe ändern und Höhenbereich repariert\n• Feuerwerk bis 7. Januar",
+    "en": "• The brush paints continuously when you swipe, not just dots\n• Texture: wool, knit, leather, stone and more, also for the whole model\n• File explorer with previews as a list or tiles\n• Measuring, tilted cuts, scaling and height range repaired\n• Fireworks until 7 January",
+    "ru": "• Кисть рисует непрерывно при проведении, а не точками\n• Текстура: шерсть, вязка, кожа, камень и другие, в том числе для всей модели\n• Проводник с миниатюрами списком или плиткой\n• Исправлены измерение, наклонный разрез, масштаб и полоса по высоте\n• Фейерверк до 7 января",
+    "tr": "• Fırça kaydırınca kesintisiz boyar, yalnızca nokta bırakmaz\n• Doku: yün, örgü, deri, taş ve daha fazlası, tüm model için de\n• Önizlemeli dosya gezgini, liste veya kutular\n• Ölçme, eğik kesim, ölçekleme ve yükseklik bandı düzeltildi\n• 7 Ocak’a kadar havai fişek"
   }
 }

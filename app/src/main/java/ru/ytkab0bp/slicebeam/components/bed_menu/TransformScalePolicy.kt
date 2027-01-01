@@ -1,7 +1,11 @@
 package ru.ytkab0bp.slicebeam.components.bed_menu
 
+import ru.ytkab0bp.slicebeam.utils.Vec3d
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.sin
 
 internal enum class TransformScaleAxis { X, Y, Z }
 
@@ -15,6 +19,37 @@ internal data class TransformScaleRulerDrag(val value: Int, val progress: Float)
 internal object TransformScalePolicy {
     const val MIN_PERCENT = 1
     const val PIXELS_PER_PERCENT_DP = 10f
+
+    /**
+     * The engine scales along the axes of the model itself. For a model turned in steps of 90 degrees
+     * this gives the model axis that lies along each bed axis. Null for every other rotation: then the
+     * three values stay those of the model, so that scaling evenly never distorts it.
+     */
+    internal fun modelAxes(rotation: Vec3d): IntArray? {
+        val (sx, cx) = sin(rotation.x) to cos(rotation.x)
+        val (sy, cy) = sin(rotation.y) to cos(rotation.y)
+        val (sz, cz) = sin(rotation.z) to cos(rotation.z)
+        // Rz * Ry * Rx as used by the engine.
+        val rows = arrayOf(
+            doubleArrayOf(cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx),
+            doubleArrayOf(sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx),
+            doubleArrayOf(-sy, cy * sx, cy * cx),
+        )
+        return IntArray(3) { row -> (0..2).firstOrNull { abs(rows[row][it]) > 0.99999 } ?: return null }
+    }
+
+    fun toBedAxes(own: Vec3d, rotation: Vec3d): Vec3d {
+        val axes = modelAxes(rotation) ?: return Vec3d(own)
+        val values = doubleArrayOf(own.x, own.y, own.z)
+        return Vec3d(values[axes[0]], values[axes[1]], values[axes[2]])
+    }
+
+    fun toModelAxes(shown: Vec3d, rotation: Vec3d): Vec3d {
+        val axes = modelAxes(rotation) ?: return Vec3d(shown)
+        val values = DoubleArray(3)
+        values[axes[0]] = shown.x; values[axes[1]] = shown.y; values[axes[2]] = shown.z
+        return Vec3d(values[0], values[1], values[2])
+    }
 
     fun linkOffsets(values: TransformScaleRulerValues) = TransformScaleLinkOffsets(
         yFromX = values.y.toLong() - values.x,

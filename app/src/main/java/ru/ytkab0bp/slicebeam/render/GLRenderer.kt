@@ -33,6 +33,8 @@ import ru.ytkab0bp.slicebeam.slic3r.ObjectGroupDistribution
 import ru.ytkab0bp.slicebeam.slic3r.ObjectPlacement
 import ru.ytkab0bp.slicebeam.slic3r.ObjectPlacementDelta
 import ru.ytkab0bp.slicebeam.slic3r.PaintSession
+import ru.ytkab0bp.slicebeam.slic3r.PaintSurface
+import ru.ytkab0bp.slicebeam.slic3r.PaintSurfaceReader
 import ru.ytkab0bp.slicebeam.slic3r.Slic3rUtils
 import ru.ytkab0bp.slicebeam.theme.ThemesRepo
 import ru.ytkab0bp.slicebeam.utils.DoubleMatrix
@@ -171,6 +173,10 @@ private var cutConnectorsVAO = -1
 private var cutConnectorsVertexCount = 0
 private var cutConnectorsVertexBuffer: java.nio.FloatBuffer? = null
 private var paintSession: PaintSession? = null
+private var paintSurface: PaintSurface? = null
+private var paintMesh: FloatArray? = null
+/** Position and normal of the last dab, so a slow swipe does not paint the same spot over and over. */
+private var lastPaintDab: GLModel.HitResult? = null
 @Volatile private var paintHistoryObserver: ((canUndo: Boolean, canRedo: Boolean) -> Unit)? = null
 var paintObject = -1
 /** Render-only base material preview while a color-paint session is still staged. */
@@ -2115,7 +2121,7 @@ if (!Prefs.isOrthoProjectionEnabled())
 {
 direction = point.clone().add(camera.position.clone().negate()).normalize()
 }
-val planePoint = Vec3d(0.0, 0.0, (z).toDouble())
+val planePoint = Vec3d((min.x + max.x) / 2, (min.y + max.y) / 2, (z).toDouble())
 val normal = rotatedCutPlaneVector(0.0, 0.0, 1.0, rotX.toDouble(), rotY.toDouble())
 val denom = normal.x * direction.x + normal.y * direction.y + normal.z * direction.z
 if (Math.abs(denom) < 1e-8) return null
@@ -2126,17 +2132,24 @@ val cutMatrix = DoubleArray(16)
 val inverse = DoubleArray(16)
 val local = DoubleArray(4)
 DoubleMatrix.setIdentityM(cutMatrix, 0)
-DoubleMatrix.translateM(cutMatrix, 0, 0.0, 0.0, (z).toDouble())
+DoubleMatrix.translateM(cutMatrix, 0, planePoint.x, planePoint.y, planePoint.z)
 DoubleMatrix.rotateM(cutMatrix, 0, Math.toDegrees((rotY).toDouble()), 0.0, 1.0, 0.0)
 DoubleMatrix.rotateM(cutMatrix, 0, Math.toDegrees((rotX).toDouble()), 1.0, 0.0, 0.0)
 if (!DoubleMatrix.invertM(inverse, 0, cutMatrix, 0)) return null
 DoubleMatrix.multiplyMV(local, 0, inverse, 0, doubleArrayOf(hit.x, hit.y, hit.z, 1.0), 0)
-val padding = 20.0
-if (local[0] < min.x - padding || local[0] > max.x + padding || local[1] < min.y - padding || local[1] > max.y + padding)
-{
-return null
-}
+val half = cutPlaneHalfSize(min, max, rotX, rotY)
+if (Math.abs(local[0]) > half[0] || Math.abs(local[1]) > half[1]) return null
 return hit
+}
+/** Half width and depth of the shown plane around the middle of the object, in mm. */
+private fun cutPlaneHalfSize(min: Vec3d, max: Vec3d, rotX: Float, rotY: Float): DoubleArray {
+    val padding = 20.0
+    val width = max.x - min.x
+    val depth = max.y - min.y
+    if (rotX == 0f && rotY == 0f) return doubleArrayOf(width / 2 + padding, depth / 2 + padding)
+    val height = max.z - min.z
+    val half = Math.sqrt(width * width + depth * depth + height * height) / 2 + padding
+    return doubleArrayOf(half, half)
 }
 private fun tryAddCutConnector(x:Float, y:Float):Boolean {
 val enabled:Boolean
@@ -2300,11 +2313,11 @@ cutPlaneDirty = false
 }
 if (dirty || cutPlaneVBO == -1 || cutPlaneVAO == -1)
 {
-val padding = 20.0f // mm
-val minX = (min.x).toFloat() - padding
-val maxX = (max.x).toFloat() + padding
-val minY = (min.y).toFloat() - padding
-val maxY = (max.y).toFloat() + padding
+val half = cutPlaneHalfSize(min, max, rotX, rotY)
+val minX = -half[0].toFloat()
+val maxX = half[0].toFloat()
+val minY = -half[1].toFloat()
+val maxY = half[1].toFloat()
 val vertices = floatArrayOf(minX, minY, 0.0f, maxX, minY, 0.0f, maxX, maxY, 0.0f, minX, maxY, 0.0f)
 if (cutPlaneVertexBuffer == null)
 {
@@ -2342,7 +2355,8 @@ glBindBuffer(GL_ARRAY_BUFFER, 0)
 val flat = shadersManager!!.get(GLShadersManager.SHADER_FLAT)
 flat.startUsing()
 System.arraycopy(modelMatrix, 0, cutPlaneModelMatrix, 0, 16)
-DoubleMatrix.translateM(cutPlaneModelMatrix, 0, 0.0, 0.0, (z).toDouble())
+// The plane turns around the middle of the object, exactly like the cut in Model.cutAround.
+DoubleMatrix.translateM(cutPlaneModelMatrix, 0, (min.x + max.x) / 2, (min.y + max.y) / 2, (z).toDouble())
 DoubleMatrix.rotateM(cutPlaneModelMatrix, 0, Math.toDegrees((rotY).toDouble()), 0.0, 1.0, 0.0)
 DoubleMatrix.rotateM(cutPlaneModelMatrix, 0, Math.toDegrees((rotX).toDouble()), 1.0, 0.0, 0.0)
 val viewMatrix = camera.getViewModelMatrix()
@@ -2686,6 +2700,9 @@ paintSession = null
 Log.e("GLRenderer", "Could not start paint session for object=$objIdx mode=$mode")
 return false
 }
+paintSurface = PaintSurfaceReader.read(this.model!!, objIdx)
+paintMesh = null
+lastPaintDab = null
 paintObject = objIdx
 isPaintMode = true
 paintBaseFilamentPreview = null
@@ -2710,6 +2727,7 @@ private fun notifyPaintHistoryChanged() {
     ViewUtils.postOnMainThread { paintHistoryObserver?.invoke(canUndo, canRedo) }
 }
 fun beginPaintStroke() {
+    lastPaintDab = null
     paintSession?.beginStroke()
 }
 fun endPaintStroke() {
@@ -2748,6 +2766,9 @@ paintSession!!.endStroke()
 paintSession!!.end()
 paintSession = null
 }
+paintSurface = null
+paintMesh = null
+lastPaintDab = null
 for (o in paintOverlays) o.model.release()
 paintOverlays.clear()
 if (paintObject != -1) invalidateCommittedOverlays(paintObject) // rebuild persisted view from committed data
@@ -2797,25 +2818,87 @@ fun paintAt(x:Float, y:Float, rebuildPreview: Boolean = true) {
 if (paintSession == null || paintObject < 0 || paintObject >= glModels.size) return
 val gl = glModels.get(paintObject)
 gl.raycaster.raycast(this, raycastHits, x, y)
-val hit = preciseSurfaceHit()?.position ?: return
-val h = doubleArrayOf(hit.x, hit.y, hit.z)
-if (paintTool == PAINT_TOOL_BUCKET)
-{
-paintSession!!.bucket(h, -1, paintFilament, true, bucketAngleThreshold)
+val touched = preciseSurfaceHit() ?: return
+if (paintTool == PAINT_TOOL_BRUSH && repeatsLastDab(touched)) return
+val point = touched.position
+val forward = camera.getDirForward()
+// The round brush works along the view direction; without perspective that is the same everywhere.
+val eye = if (Prefs.isOrthoProjectionEnabled())
+    doubleArrayOf(point.x - forward.x * 1000, point.y - forward.y * 1000, point.z - forward.z * 1000)
+else camera.position.asDoubleArray()
+var facet = -1
+var h = doubleArrayOf(point.x, point.y, point.z)
+var viewer = eye
+val surface = paintSurface
+if (surface != null) {
+    val target = surface.find(h, touched.normal.asDoubleArray(), eye) { start, direction -> paintSession!!.raycast(start, direction) }
+    if (target != null) {
+        facet = target.facet
+        h = target.hit
+        viewer = target.camera
+    } else if (paintTool != PAINT_TOOL_HEIGHT && model!!.getObjectPartCount(paintObject) > 1) {
+        warnOtherPart()
+        return
+    }
 }
-else if (paintTool == PAINT_TOOL_HEIGHT)
-{
-val halfW = heightBandWidth / 2.0
-paintSession!!.height(hit.z - halfW, hit.z + halfW, paintFilament)
-}
-else
-{
-paintSession!!.brush(h, -1, paintBrushRadius, paintFilament, camera.position.asDoubleArray(), isBrushSphere)
+when (paintTool) {
+    PAINT_TOOL_BUCKET -> paintSession!!.bucket(h, facet, paintFilament, true, bucketAngleThreshold)
+    PAINT_TOOL_HEIGHT -> paintHeightBand(h[2] - heightBandWidth / 2.0, h[2] + heightBandWidth / 2.0)
+    else -> {
+        paintSession!!.brush(h, facet, paintBrushRadius, paintFilament, viewer, isBrushSphere)
+        lastPaintDab = touched
+    }
 }
 // Keep the native draft live while avoiding a full palette rebuild for every interpolated
 // point of a coalesced touch segment. Stroke completion always forces one final refresh.
 if (rebuildPreview) rebuildPaintOverlays(force = false) else paintOverlayRebuildPending = true
 }
+/** A quarter of the radius between two dabs still leaves a straight edge. */
+private fun repeatsLastDab(hit: GLModel.HitResult): Boolean {
+    val last = lastPaintDab ?: return false
+    val limit = paintBrushRadius * 0.25
+    val x = hit.position.x - last.position.x
+    val y = hit.position.y - last.position.y
+    val z = hit.position.z - last.position.z
+    val sameSide = hit.normal.x * last.normal.x + hit.normal.y * last.normal.y + hit.normal.z * last.normal.z > 0.98
+    return sameSide && x * x + y * y + z * z < limit * limit
+}
+/** Colours everything between two heights on the build plate. */
+private fun paintHeightBand(zMin: Double, zMax: Double) {
+    val session = paintSession ?: return
+    val surface = paintSurface
+    val mesh = if (surface == null) null else paintMesh ?: PaintSurfaceReader.mesh(model!!, paintObject, paintModeKind).also { paintMesh = it }
+    if (surface == null || mesh == null) {
+        session.height(zMin, zMax, paintFilament)
+        return
+    }
+    val level = surface.bandInPart(zMin, zMax)
+    // Fine and upright models: the engine picks whole triangles quickly and that is exact enough.
+    if (level != null && !surface.coarseInBand(mesh, zMin, zMax)) {
+        session.height(level.first, level.second, paintFilament)
+        return
+    }
+    for (dab in surface.band(mesh, zMin, zMax))
+        session.brush(dab.center, dab.facet, dab.radius, paintFilament, dab.camera, false)
+}
+/** Colours the whole painted part, for example with a surface texture. */
+fun paintEverything() {
+    val session = paintSession ?: return
+    session.beginStroke()
+    session.height(-1e9, 1e9, paintFilament)
+    session.endStroke()
+    rebuildPaintOverlays(force = true)
+    notifyPaintHistoryChanged()
+}
+private fun warnOtherPart() {
+    val now = android.os.SystemClock.elapsedRealtime()
+    if (lastOtherPartWarningAt != 0L && now - lastOtherPartWarningAt < 5_000L) return
+    lastOtherPartWarningAt = now
+    ViewUtils.postOnMainThread {
+        android.widget.Toast.makeText(SliceBeam.INSTANCE, R.string.PaintOtherPart, android.widget.Toast.LENGTH_LONG).show()
+    }
+}
+private var lastOtherPartWarningAt = 0L
 /** A bounding-box hit can select an object, but must never place paint or a surface tool. */
 private fun preciseSurfaceHit(): GLModel.HitResult? {
 val hit = raycastHits.firstOrNull() ?: return null
@@ -2829,14 +2912,6 @@ android.widget.Toast.makeText(SliceBeam.INSTANCE, R.string.LargeModelPreciseSurf
 }
 }
 return null
-}
-fun heightPaint(zMin:Double, zMax:Double) {
-if (paintSession == null) return
-paintSession!!.beginStroke()
-paintSession!!.height(zMin, zMax, paintFilament)
-paintSession!!.endStroke()
-    rebuildPaintOverlays(force = true)
-notifyPaintHistoryChanged()
 }
 fun clearPaint() {
 if (paintSession == null) return
@@ -3047,11 +3122,8 @@ return false
 }
 if (this.isInMeasureMode)
 {
-var targetObj = selectedObject
-if (targetObj == -1)
-{
-targetObj = raycastObjectIndex(x, y)
-}
+// Any model can be measured, also from one to another.
+val targetObj = raycastObjectIndex(x, y)
 if (targetObj != -1 && targetObj < glModels.size)
 {
 val glModel = glModels.get(targetObj)

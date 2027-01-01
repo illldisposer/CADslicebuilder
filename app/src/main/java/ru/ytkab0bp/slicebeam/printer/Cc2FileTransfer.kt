@@ -118,5 +118,23 @@ internal object Cc2FileTransfer {
         }
     }
 
+    /** Only the beginning of a file, where slicers put the picture. Null when there is none. */
+    @Throws(IOException::class)
+    fun picture(host: String, code: String?, storage: Cc2Storage, name: String, port: Int = 80): ByteArray? {
+        val token = code?.trim()?.takeIf { it.isNotEmpty() } ?: "123456"
+        val connection = URL("http", host, port, downloadPath(storage, name, token)).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 5_000
+            connection.readTimeout = 8_000
+            connection.setRequestProperty("X-Token", token)
+            connection.setRequestProperty("Accept-Encoding", "identity")
+            if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
+            return ru.ytkab0bp.slicebeam.utils.GCodePicture.read(connection.inputStream)
+        } finally {
+            // Ends the transfer; the rest of the file stays on the printer.
+            connection.disconnect()
+        }
+    }
+
     class Stopped : IOException("stopped by the user")
 }

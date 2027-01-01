@@ -925,7 +925,7 @@
     <string name="MenuToolbarRotate">Rotate</string>
     <string name="MenuToolbarSupportPaint">Support\npaint</string>
     <string name="MenuToolbarSeamPaint">Seam\npaint</string>
-    <string name="MenuToolbarFuzzyPaint">Fuzzy\nskin</string>
+    <string name="MenuToolbarFuzzyPaint">Paint\ntexture</string>
     <string name="MenuToolbarColorPaint">Color\npaint</string>
     <string name="MenuToolbarEmboss">Emboss</string>
     <string name="MenuToolbarMeasure">Measure</string>
@@ -1293,7 +1293,8 @@
     <string name="PaintWith">Paint with</string>
     <string name="PaintColorTitle">Color painting</string>
     <string name="PaintModeStartFailed">Could not start painting for this model.</string>
-    <string name="PaintFuzzy">Fuzzy</string>
+    <string name="PaintOtherPart">This part belongs to a group. Only the first part of a group can be painted. Split the group first to paint this part.</string>
+    <string name="PaintFuzzy">Texture</string>
     <string name="PaintEnforce">Enforce</string>
     <string name="PaintBlock">Block</string>
     <string name="PaintErase">Erase</string>

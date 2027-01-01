@@ -915,7 +915,7 @@
     <string name="MenuToolbarRotate">Drehen</string>
     <string name="MenuToolbarSupportPaint">Stützen\nmalen</string>
     <string name="MenuToolbarSeamPaint">Naht\nmalen</string>
-    <string name="MenuToolbarFuzzyPaint">Fuzzy Skin\nmalen</string>
+    <string name="MenuToolbarFuzzyPaint">Textur\nmalen</string>
     <string name="MenuToolbarColorPaint">Farbe\nmalen</string>
     <string name="MenuToolbarEmboss">Prägung</string>
     <string name="MenuToolbarMeasure">Messen</string>
@@ -1274,7 +1274,8 @@
     <string name="PaintWith">Bemalen mit</string>
     <string name="PaintColorTitle">Farbmalen</string>
     <string name="PaintModeStartFailed">Der Malmodus konnte für dieses Modell nicht gestartet werden.</string>
-    <string name="PaintFuzzy">Fuzzy Skin</string>
+    <string name="PaintOtherPart">Dieses Teil gehört zu einer Gruppe. Bemalen geht nur beim ersten Teil. Trenne die Gruppe vorher, um dieses Teil zu bemalen.</string>
+    <string name="PaintFuzzy">Textur</string>
     <string name="PaintEnforce">Erzwingen</string>
     <string name="PaintBlock">Blockieren</string>
     <string name="PaintErase">Löschen</string>

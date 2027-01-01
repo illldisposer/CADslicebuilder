@@ -4,19 +4,29 @@ import android.net.Uri
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,7 +35,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -37,11 +49,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -55,7 +71,11 @@ import ru.ytkab0bp.slicebeam.printer.Cc2Explorer
 import ru.ytkab0bp.slicebeam.printer.Cc2Explorer.Side
 import ru.ytkab0bp.slicebeam.printer.Cc2Monitor
 import ru.ytkab0bp.slicebeam.printer.Cc2Storage
+import ru.ytkab0bp.slicebeam.printer.FilePreviews
+import ru.ytkab0bp.slicebeam.ui.FittingText
 import ru.ytkab0bp.slicebeam.utils.AppLanguage
+import ru.ytkab0bp.slicebeam.utils.tr
+import android.graphics.Bitmap
 import java.text.DateFormat
 import java.util.Date
 
@@ -67,6 +87,7 @@ internal fun FileExplorer() {
     var query by rememberSaveable { mutableStateOf("") }
     var askDelete by remember { mutableStateOf(false) }
     var copyAfterChoice by remember { mutableStateOf(false) }
+    var tiles by remember { mutableStateOf(FilePreviews.tiles) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
         if (uri != null) {
             Cc2Explorer.folderChosen(context, uri)
@@ -90,6 +111,12 @@ internal fun FileExplorer() {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.MenuFiles), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    IconButton(onClick = { tiles = !tiles; FilePreviews.tiles = tiles }) {
+                        Icon(
+                            painterResource(if (tiles) R.drawable.list_outline_28 else R.drawable.grid_layout_outline_28),
+                            tr(if (tiles) "Als Liste anzeigen" else "Große Vorschaubilder anzeigen"),
+                        )
+                    }
                     TextButton(onClick = Cc2Explorer::close, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.PrinterClose))
                     }
@@ -103,7 +130,7 @@ internal fun FileExplorer() {
                     value = query, onValueChange = { query = it }, singleLine = true,
                     label = { Text(stringResource(R.string.FilesSearch)) }, modifier = Modifier.fillMaxWidth(),
                 )
-                FileList(query.trim(), Modifier.weight(1f))
+                FileList(query.trim(), tiles, Modifier.weight(1f))
                 Cc2Explorer.message?.let { MessageText(it) }
                 val transfer = Cc2Explorer.transfer
                 if (transfer != null) {
@@ -144,9 +171,15 @@ internal fun FileExplorer() {
 @Composable
 private fun RowScope.Choice(label: Int, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val modifier = Modifier.weight(1f).heightIn(min = 48.dp)
-    if (selected) Button(onClick = onClick, enabled = enabled, modifier = modifier) { Text(stringResource(label), maxLines = 1) }
-    else OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier) { Text(stringResource(label), maxLines = 1) }
+    if (selected) Button(onClick = onClick, enabled = enabled, modifier = modifier) { ChoiceLabel(label) }
+    else OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier) { ChoiceLabel(label) }
 }
+
+@Composable
+private fun ChoiceLabel(label: Int) = FittingText(
+    stringResource(label), LocalContentColor.current, MaterialTheme.typography.labelLarge.fontSize,
+    MaterialTheme.typography.labelLarge.lineHeight, maxLines = 1, fontWeight = MaterialTheme.typography.labelLarge.fontWeight,
+)
 
 @Composable
 private fun PrinterPlaces(busy: Boolean) {
@@ -200,66 +233,121 @@ private fun ReloadButton(busy: Boolean) {
     ) { Text(stringResource(R.string.FilesReload)) }
 }
 
+/** One line or tile of the list. [load] gets its picture; folders have none. */
+private class Entry(
+    val key: String, val name: String, val details: String, val folder: Boolean, val selected: Boolean,
+    val onClick: () -> Unit, val picture: Bitmap? = null, val load: (suspend () -> Bitmap?)? = null,
+)
+
 @Composable
-private fun FileList(query: String, modifier: Modifier) {
+private fun FileList(query: String, tiles: Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val date = remember(AppLanguage.current) { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, AppLanguage.current.locale) }
     val onPrinter = Cc2Explorer.side == Side.PRINTER
-    val files = Cc2Explorer.files.filter { it.name.contains(query, ignoreCase = true) }
-    val items = Cc2Explorer.items.filter { it.name.contains(query, ignoreCase = true) }
-    val empty = if (onPrinter) files.isEmpty() else items.isEmpty()
-    if (empty) {
+    val storage = Cc2Explorer.storage
+    val app = context.applicationContext
+    val layers = stringResource(R.string.FilesLayers)
+    val now = stringResource(R.string.FilesPrintingNow)
+    val entries = if (onPrinter) Cc2Explorer.files.filter { it.name.contains(query, ignoreCase = true) }.map { file ->
+        val details = buildList {
+            if (Cc2Explorer.printing(file.name)) add(now)
+            if (file.size > 0) add(Formatter.formatShortFileSize(context, file.size))
+            if (file.printSeconds > 0) add(duration(file.printSeconds))
+            if (file.layers > 0) add("${file.layers} $layers")
+            if (file.created > 0) add(date.format(Date(file.created * 1000)))
+        }
+        Entry(
+            file.name, file.name, details.joinToString(" · "), false, file.name in Cc2Explorer.selected, { Cc2Explorer.toggle(file.name) },
+            FilePreviews.ready(FilePreviews.key(storage, file)),
+        ) { FilePreviews.ofPrinter(app, storage, file) }
+    } else Cc2Explorer.items.filter { it.name.contains(query, ignoreCase = true) }.map { item ->
+        if (item.folder) Entry(item.id, item.name, "", true, false, { Cc2Explorer.enter(context, item) })
+        else {
+            val details = buildList {
+                if (item.size > 0) add(Formatter.formatShortFileSize(context, item.size))
+                if (item.modified > 0) add(date.format(Date(item.modified)))
+            }
+            val folder = Cc2Explorer.folder
+            Entry(
+                item.id, item.name, details.joinToString(" · "), false, item.id in Cc2Explorer.selected, { Cc2Explorer.toggle(item.id) },
+                FilePreviews.ready(FilePreviews.key(item)), folder?.let { { FilePreviews.ofPhone(app, it, item) } },
+            )
+        }
+    }
+    if (entries.isEmpty()) {
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             if (Cc2Explorer.loading) Text(stringResource(R.string.FilesLoading))
             else if (onPrinter || Cc2Explorer.folder != null) Text(stringResource(R.string.FilesEmpty))
         }
         return
     }
-    LazyColumn(modifier.fillMaxWidth()) {
-        if (onPrinter) items(files, key = { it.name }) { file ->
-            val printing = Cc2Explorer.printing(file.name)
-            val details = buildList {
-                if (printing) add(stringResource(R.string.FilesPrintingNow))
-                if (file.size > 0) add(size(file.size))
-                if (file.printSeconds > 0) add(duration(file.printSeconds))
-                if (file.layers > 0) add("${file.layers} " + stringResource(R.string.FilesLayers))
-                if (file.created > 0) add(date.format(Date(file.created * 1000)))
-            }
-            FileRow(file.name, details.joinToString(" · "), file.name in Cc2Explorer.selected) { Cc2Explorer.toggle(file.name) }
-        } else items(items, key = { it.id }) { item ->
-            if (item.folder) {
-                Row(
-                    Modifier.fillMaxWidth().clickable { Cc2Explorer.enter(context, item) }.heightIn(min = 56.dp).padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(painterResource(R.drawable.folder_simple_outline_28), null, tint = MaterialTheme.colorScheme.primary)
-                    Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                HorizontalDivider()
-            } else {
-                val details = buildList {
-                    if (item.size > 0) add(size(item.size))
-                    if (item.modified > 0) add(date.format(Date(item.modified)))
-                }
-                FileRow(item.name, details.joinToString(" · "), item.id in Cc2Explorer.selected) { Cc2Explorer.toggle(item.id) }
-            }
-        }
+    if (tiles) LazyVerticalGrid(
+        GridCells.Adaptive(136.dp), modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) { items(entries, key = { it.key }) { FileTile(it) } }
+    else LazyColumn(modifier.fillMaxWidth()) { items(entries, key = { it.key }) { FileRow(it) } }
+}
+
+private fun Modifier.entry(entry: Entry): Modifier =
+    if (entry.folder) clickable(onClick = entry.onClick)
+    else toggleable(value = entry.selected, role = Role.Checkbox) { entry.onClick() }
+
+@Composable
+private fun Picture(entry: Entry, modifier: Modifier) {
+    val image by produceState(entry.picture, entry.key) { if (value == null) value = entry.load?.invoke() }
+    Box(
+        modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center,
+    ) {
+        val shown = image
+        if (shown != null) Image(shown.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Icon(
+            painterResource(if (entry.folder) R.drawable.folder_simple_outline_28 else R.drawable.view_in_ar_24), null,
+            tint = if (entry.folder) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
 @Composable
-private fun FileRow(name: String, details: String, selected: Boolean, onToggle: () -> Unit) {
+private fun FileRow(entry: Entry) {
     Row(
-        Modifier.fillMaxWidth().toggleable(value = selected, role = Role.Checkbox) { onToggle() }.heightIn(min = 56.dp).padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier.fillMaxWidth().entry(entry).heightIn(min = 64.dp).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Checkbox(checked = selected, onCheckedChange = null, modifier = Modifier.padding(12.dp))
+        Picture(entry, Modifier.size(56.dp))
         Column(Modifier.weight(1f)) {
-            Text(name, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (details.isNotEmpty()) Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(entry.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (entry.details.isNotEmpty()) Text(entry.details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (!entry.folder) Checkbox(checked = entry.selected, onCheckedChange = null, modifier = Modifier.padding(8.dp))
     }
     HorizontalDivider()
+}
+
+@Composable
+private fun FileTile(entry: Entry) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(2.dp, if (entry.selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape)
+            .entry(entry).padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box {
+            Picture(entry, Modifier.fillMaxWidth().aspectRatio(1f))
+            if (!entry.folder) Checkbox(
+                checked = entry.selected, onCheckedChange = null,
+                modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f), RoundedCornerShape(6.dp)),
+            )
+        }
+        // The ending is the same everywhere and would only take room here.
+        Text(entry.name.removeSuffix(".gcode"), style = MaterialTheme.typography.bodyMedium, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (entry.details.isNotEmpty()) Text(
+            entry.details, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -278,7 +366,7 @@ private fun Actions(onCopyToPhone: () -> Unit, onDelete: () -> Unit) {
             Text(stringResource(R.string.FilesMove), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             Switch(checked = Cc2Explorer.deleteAfter, onCheckedChange = { Cc2Explorer.deleteAfter = it })
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (onPrinter) {
                 Button(onClick = onCopyToPhone, enabled = ready, modifier = tall) { Text(stringResource(R.string.FilesToPhone)) }
                 if (selected.size == 1) OutlinedButton(

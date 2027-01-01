@@ -72,6 +72,7 @@ object TemporaryProjectSettings {
             },
             filamentTypes = LinkedHashMap(source.filamentTypes), filamentTitles = source.filamentTitles.toList(),
         ) }
+        data?.let { SurfaceTexture.projectOpened(it.process) }
         processEdits.clear()
         filamentEdits.clear()
         data?.filaments?.forEach { _ -> filamentEdits.add(LinkedHashMap()) }

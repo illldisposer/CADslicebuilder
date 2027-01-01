@@ -44,6 +44,7 @@ import ru.ytkab0bp.slicebeam.render.ModelSelectionSnapshot
 import ru.ytkab0bp.slicebeam.ui.BeamComposeTheme
 import ru.ytkab0bp.slicebeam.ui.ThemeAwareComposeView
 import ru.ytkab0bp.slicebeam.utils.Vec3d
+import ru.ytkab0bp.slicebeam.utils.tr
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspacePanelDimension
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspacePanelSize
 import ru.ytkab0bp.slicebeam.utils.ViewUtils
@@ -279,18 +280,17 @@ class TransformCutMenu(private val bed: BedFragment) : WorkspaceComposeToolRoute
                 val model = renderer.model ?: return@queueEvent
                 val connectorCountBeforeCommit = model.getCutConnectorCount(objectIndex)
                 renderer.commitCutConnectorsForObject(objectIndex)
-                val applied = model.cutPreservingConnectorsOnFailure(
-                    objectIndex,
-                    connectorCountBeforeCommit,
-                    z,
-                    rotX,
-                    rotY,
-                    true,
-                    true,
+                val pieces = model.cutAround(
+                    objectIndex, connectorCountBeforeCommit,
+                    (tempMin.x + tempMax.x) / 2, (tempMin.y + tempMax.y) / 2, z, rotX, rotY,
                 )
                 renderer.clearAllCutConnectorPreviews()
                 ViewUtils.postOnMainThread {
-                    if (applied) bed.updateModel()
+                    if (pieces > 0) bed.updateModel()
+                    if (pieces < 2) SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(
+                        if (pieces == 0) tr("Der Schnitt hat nicht geklappt. Das Modell ist unverändert.")
+                        else tr("Die Schnittebene trifft das Modell nicht."),
+                    ))
                     if (isAttachedToWorkspace) dismiss()
                 }
             }

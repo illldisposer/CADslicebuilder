@@ -2,6 +2,7 @@ package ru.ytkab0bp.slicebeam.ui.workspace
 
 import android.graphics.Color as AndroidColor
 import androidx.core.graphics.ColorUtils
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,14 +10,19 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -36,18 +42,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import ru.ytkab0bp.slicebeam.R
+import ru.ytkab0bp.slicebeam.config.SurfaceTexture
 import ru.ytkab0bp.slicebeam.render.GLRenderer
 import ru.ytkab0bp.slicebeam.utils.FilamentSlot
 import ru.ytkab0bp.slicebeam.utils.Prefs
+import ru.ytkab0bp.slicebeam.utils.tr
 import ru.ytkab0bp.slicebeam.view.GLView
 
 /** Compose controls for paint sessions. All renderer mutations are queued on the GL thread. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PaintModePanel(
     glView: GLView,
@@ -57,6 +68,8 @@ internal fun PaintModePanel(
 ) {
     val slots = remember { Prefs.getFilamentSlots() }
     val colorMode = mode == GLRenderer.PAINT_MODE_COLOR
+    val textureMode = mode == GLRenderer.PAINT_MODE_FUZZY
+    var texture by remember { mutableStateOf(SurfaceTexture.chosen ?: SurfaceTexture.WOOL) }
     var selectedFilament by remember { mutableIntStateOf(if (colorMode && slots.size >= 2) 2 else 1) }
     var selectedBaseFilament by remember { mutableIntStateOf(0) }
     var selectingBaseFilament by remember { mutableStateOf(false) }
@@ -137,23 +150,24 @@ internal fun PaintModePanel(
                 }
             }
         }
+        if (textureMode) TexturePicker(texture) { texture = it }
         Column(
             Modifier.fillMaxWidth()
                 .then(
-                    if (colorMode) Modifier.weight(1f).verticalScroll(rememberScrollState())
+                    if (colorMode || textureMode) Modifier.weight(1f).verticalScroll(rememberScrollState())
                     else Modifier.heightIn(max = 640.dp).verticalScroll(rememberScrollState()),
                 )
                 .testTag("paint-controls-scroll"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (!colorMode) {
-                Text(stringResource(R.string.PaintWith), style = MaterialTheme.typography.titleMedium)
+                if (!textureMode) Text(stringResource(R.string.PaintWith), style = MaterialTheme.typography.titleMedium)
                 val states = buildList {
-                    add(1 to if (mode == GLRenderer.PAINT_MODE_FUZZY) R.string.PaintFuzzy else R.string.PaintEnforce)
-                    if (mode != GLRenderer.PAINT_MODE_FUZZY) add(2 to R.string.PaintBlock)
+                    add(1 to if (textureMode) R.string.PaintFuzzy else R.string.PaintEnforce)
+                    if (!textureMode) add(2 to R.string.PaintBlock)
                     add(0 to R.string.PaintErase)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     states.forEach { (value, label) ->
                         FilterChip(
                             selected = selectedFilament == value,
@@ -161,9 +175,12 @@ internal fun PaintModePanel(
                             label = { Text(stringResource(label)) },
                         )
                     }
+                    if (textureMode) OutlinedButton(onClick = { onGl { glView.renderer.paintEverything() } }) {
+                        Text(tr(if (selectedFilament == 0) "Überall entfernen" else "Ganzes Modell"))
+                    }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     GLRenderer.PAINT_TOOL_BRUSH to R.string.PaintBrush,
                     GLRenderer.PAINT_TOOL_BUCKET to R.string.PaintBucket,
@@ -224,11 +241,45 @@ internal fun PaintModePanel(
                     Text(stringResource(android.R.string.cancel))
                 }
                 Button(
-                    onClick = { onCommit(selectedBaseFilament.takeIf { it > 0 }) },
+                    onClick = {
+                        if (textureMode) SurfaceTexture.chosen = texture
+                        onCommit(selectedBaseFilament.takeIf { it > 0 })
+                    },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 ) {
                     Text(stringResource(R.string.ActionDone))
                 }
+            }
+            if (textureMode) Text(
+                tr("Die Textur entsteht an den Seitenflächen, nicht oben und unten. Zu sehen ist sie nach dem Slicen. Alle bemalten Modelle bekommen dieselbe Art."),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TexturePicker(selected: SurfaceTexture, onSelect: (SurfaceTexture) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("paint-texture-row"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        SurfaceTexture.entries.forEach { item ->
+            val active = item == selected
+            val shape = RoundedCornerShape(10.dp)
+            Column(
+                Modifier.selectable(active, role = Role.RadioButton) { onSelect(item) }.widthIn(min = 64.dp),
+                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+            ) {
+                Image(
+                    painterResource(item.picture), null,
+                    Modifier.size(64.dp).clip(shape)
+                        .border(3.dp, if (active) MaterialTheme.colorScheme.primary else Color.Transparent, shape),
+                )
+                Text(
+                    tr(item.title), maxLines = 1, style = MaterialTheme.typography.labelMedium,
+                    color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                )
             }
         }
     }

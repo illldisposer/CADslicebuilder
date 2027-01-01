@@ -1345,8 +1345,30 @@ private fun requestPaintMode(expectedObjectIndex: Int?, mode: Int) {
         }
     }
 }
-private fun showPaintModePanel(currentGlView: GLView, mode: Int) {
+private var activePaintMode = -1
+/** The engine prints painted supports only while supports are switched on in the print profile. */
+private fun offerPaintedSupports() {
     val ctx = getContext() ?: return
+    val config = SliceBeam.buildCurrentConfigObjectOrNull() ?: return
+    if (config["enable_support"] == "1") return
+    val kind = if (config["support_type"].orEmpty().startsWith("tree")) "tree(manual)" else "normal(manual)"
+    showWorkspaceMessageDialog(
+        tr("Stützen sind ausgeschaltet"),
+        tr("Gemalte Stützen werden nur gedruckt, wenn Stützen eingeschaltet sind. Jetzt einschalten, nur für die bemalten Stellen? Das ändert dein Druckprofil."),
+        tr("Einschalten"),
+        ctx.getString(android.R.string.cancel),
+    ) {
+        ProfileSettingsRepository.setPendingValues(
+            ru.ytkab0bp.slicebeam.config.ConfigObject.PROFILE_LIST_PRINT, mapOf("enable_support" to "1", "support_type" to kind),
+        )
+        SliceBeam.savePendingProfileSettings()
+    }
+}
+private fun showPaintModePanel(currentGlView: GLView, mode: Int) {
+    activePaintMode = mode
+    val ctx = getContext() ?: return
+    // Row of texture pictures above the controls.
+    val texturePictures = if (mode == GLRenderer.PAINT_MODE_FUZZY) 88f else 0f
     showWorkspaceModePanel(
         "paint-mode",
         ::cancelPaintMode,
@@ -1356,9 +1378,9 @@ private fun showPaintModePanel(currentGlView: GLView, mode: Int) {
                 // height to keep it visible, then let secondary brush controls scroll. A
                 // large 30–32% dock made the plate feel cropped on short phones even though
                 // the renderer technically retained 60% of its viewport.
-                fraction = if (ctx.resources.configuration.fontScale >= 1.3f) 0.26f else 0.24f,
-                minDp = 72f,
-                maxDp = if (ctx.resources.configuration.fontScale >= 1.3f) 148f else 136f,
+                fraction = (if (ctx.resources.configuration.fontScale >= 1.3f) 0.26f else 0.24f) + texturePictures / 800f,
+                minDp = 72f + texturePictures,
+                maxDp = (if (ctx.resources.configuration.fontScale >= 1.3f) 148f else 136f) + texturePictures,
             ),
             landscape = WorkspacePanelDimension.Fixed(280f),
         ),
@@ -1380,6 +1402,7 @@ private fun finishPaintMode(commit: Boolean, uniformFilament: Int? = null) {
         return
     }
     currentGlView.isPaintBrushActive = false
+    val supportPainted = activePaintMode == GLRenderer.PAINT_MODE_SUPPORT
     currentGlView.queueEvent {
         if (commit && uniformFilament != null) {
             val objectIndex = currentGlView.renderer.paintObject
@@ -1393,7 +1416,10 @@ private fun finishPaintMode(commit: Boolean, uniformFilament: Int? = null) {
             // Closing it before this callback let the global filament shortcut return while
             // the paint renderer was still active and resized the bed during that transition.
             exitPaintMode()
-            if (commit) updateModel()
+            if (commit) {
+                updateModel()
+                if (supportPainted) offerPaintedSupports()
+            }
         }
     }
 }
@@ -1412,7 +1438,14 @@ currentGlView.queueEvent {
 currentGlView.renderer.isInMeasureMode = true
 currentGlView.requestRender()
 }
-showWorkspaceModePanel("measure-mode", ::exitMeasureMode) {
+showWorkspaceModePanel(
+    "measure-mode", ::exitMeasureMode,
+    // The model stays visible and can be tapped above the values.
+    WorkspacePanelSize(
+        portrait = WorkspacePanelDimension.ClampedFraction(0.38f, minDp = 220f, maxDp = 340f),
+        landscape = WorkspacePanelDimension.Fixed(300f),
+    ),
+) {
     MeasureModePanel(glView = currentGlView, onExit = ::exitMeasureMode)
 }
 }
@@ -2055,7 +2088,7 @@ private fun createWorkspaceContent(ctx: Context, portrait: Boolean): View {
                     modePanelSize = workspaceController.activeToolPanelSize,
                     modePanelDocked = workspaceController.activeToolPanelDocked,
                     modePanelAllowsBackgroundInteraction = workspaceController.activeToolAllowsBackgroundInteraction ||
-                        workspaceController.activeToolId == "paint-mode",
+                        workspaceController.activeToolId in setOf("paint-mode", "measure-mode"),
                     onModePanelDismiss = { workspaceController.dismissActivePanel() },
                     transientPanelContent = workspaceController.activePanelContent,
                     snackbarController = snackbarController,

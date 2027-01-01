@@ -68,6 +68,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import ru.ytkab0bp.slicebeam.R
+import ru.ytkab0bp.slicebeam.ui.FittingText
 import ru.ytkab0bp.slicebeam.ui.OrkanUiTokens
 import ru.ytkab0bp.slicebeam.ui.workspace.WorkspaceShellLayoutPolicy
 import androidx.compose.ui.text.style.TextAlign
@@ -558,14 +559,12 @@ private fun BedMenuActionTile(
                         modifier = Modifier.size(OrkanUiTokens.menuIconSize),
                     )
                 }
-                Text(
+                FittingText(
                     text = stringResource(compactLabel),
                     color = foreground,
                     fontSize = OrkanUiTokens.menuLabelSize,
                     lineHeight = 16.sp,
-                    textAlign = TextAlign.Center,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                 )
             }
@@ -581,14 +580,12 @@ private fun BedMenuActionTile(
                     colorFilter = ColorFilter.tint(foreground),
                     modifier = Modifier.size(OrkanUiTokens.menuIconSize),
                 )
-                Text(
+                FittingText(
                     text = stringResource(compactLabel),
                     color = foreground,
                     fontSize = OrkanUiTokens.menuLabelSize,
                     lineHeight = 16.sp,
-                    textAlign = TextAlign.Center,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
                 )
             }

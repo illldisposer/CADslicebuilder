@@ -168,7 +168,10 @@ open class Model private constructor(@JvmField var pointer: Long) {
 
     open fun scale(i: Int, x: Double, y: Double, z: Double) {
         if (!hasObject(i) || !x.isFinite() || !y.isFinite() || !z.isFinite()) return
+        // The engine drops the mirroring when it sets a new scale; put it back afterwards.
+        val mirror = Native.model_get_mirror(pointer, i)
         Native.model_scale(pointer, i, x, y, z)
+        for (axis in 0..2) if (mirror.getOrElse(axis) { 1.0 } < 0) Native.model_mirror(pointer, i, axis)
         resetBoundingBox()
     }
 
@@ -336,6 +339,28 @@ open class Model private constructor(@JvmField var pointer: Long) {
             }
         }
         return applied
+    }
+
+    /**
+     * Cuts with a plane that turns around [centerX], [centerY]. The engine always turns it around the
+     * corner of the bed, where a tilted plane misses the object, so the object goes there for the cut.
+     * Returns the number of pieces; 0 when the cut failed, 1 when the plane does not touch the object.
+     */
+    open fun cutAround(
+        objectIndex: Int, connectorCountBeforeCommit: Int, centerX: Double, centerY: Double,
+        zHeight: Double, rotX: Double, rotY: Double,
+    ): Int {
+        val before = objectsCount
+        val tilted = rotX != 0.0 || rotY != 0.0
+        if (tilted) translate(objectIndex, -centerX, -centerY, 0.0)
+        if (!cutPreservingConnectorsOnFailure(objectIndex, connectorCountBeforeCommit, zHeight, rotX, rotY, true, true)) {
+            if (tilted) translate(objectIndex, centerX, centerY, 0.0)
+            return 0
+        }
+        // The engine removes the object and appends its pieces.
+        val pieces = objectsCount - before + 1
+        if (tilted) for (index in objectsCount - pieces until objectsCount) translate(index, centerX, centerY, 0.0)
+        return pieces
     }
 
     open fun getCutConnectorCount(objectIndex: Int): Int =

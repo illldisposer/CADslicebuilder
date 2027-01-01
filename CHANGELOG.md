@@ -1,5 +1,18 @@
 # Changelog
 
+## CADslicebuilder 1.6.25-beta – 2027-01-01
+
+- **Fix: Der Pinsel malte nur Punkte.** Er suchte sein Startdreieck über den nächsten Mittelpunkt statt unter dem Finger. Auf großen glatten Flächen blieb er deshalb an vielen Stellen ohne Wirkung. Jetzt malt Wischen durchgehend, bei Stützen, Naht, Textur und Farbe. „Fläche füllen“ trifft ebenfalls die berührte Fläche.
+- **Textur mit acht Oberflächen:** Wolle, Strick, Leder, Stein, Mosaik, Gehämmert, Rau und Samt, jeweils mit Vorschaubild. „Ganzes Modell“ belegt alles auf einmal.
+- **Fix: Gemalte Textur kam nie im Druck an,** weil die Engine sie im Druckprofil ab Werk abgeschaltet hat.
+- **Datei-Explorer mit Vorschaubildern,** als Liste oder als große Kacheln, für Dateien auf dem Drucker und auf dem Handy. Fehlt ein Bild in der Datei, zeichnet die App bei Handy-Dateien die Druckbahnen von oben.
+- **Fix: Höhenbereich** färbte verschobene Modelle an der falschen Stelle und große Dreiecke ganz oder gar nicht.
+- **Fix: Messen** schloss sich beim Antippen des Modells. Messen geht jetzt auch von einem Modell zum anderen.
+- **Fix: Schräg schneiden.** Die Ebene drehte sich um die Ecke der Druckplatte und verfehlte das Modell. Jetzt dreht sie sich um die Mitte des Modells, auch senkrechte Schnitte gehen. Trifft die Ebene nichts, sagt die App das.
+- **Fix: Größe ändern** verzerrte schräg gedrehte Modelle und blieb bei gespiegelten ohne Wirkung.
+- **Gemalte Stützen:** Sind Stützen im Druckprofil aus, fragt die App nach dem Malen, ob sie eingeschaltet werden sollen.
+- Beschriftungen in Menüs werden etwas kleiner, statt mitten im Wort umzubrechen oder abgeschnitten zu werden.
+
 ## CADslicebuilder 1.6.24-beta – 2027-01-01
 
 - **Filament jedes Herstellers, egal welcher Drucker.** Im Filamentmenü steht je Platz „Hersteller“ mit „Ändern“. Dort gibt es 70 Marken mit über 1100 Filamenten und eine Suche, z. B. Anycubic PLA oder eSUN PLA+ auf dem Centauri Carbon 2. Temperaturen kommen vom Filament, Lüfter, Fluss und G-Code vom eigenen Drucker.

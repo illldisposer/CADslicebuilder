@@ -1096,7 +1096,7 @@
     <string name="MenuToolbarRotate">Поворот</string>
     <string name="MenuToolbarSupportPaint">Рисовать\nподдержки</string>
     <string name="MenuToolbarSeamPaint">Рисовать\nшов</string>
-    <string name="MenuToolbarFuzzyPaint">Нечёткая\nоболочка</string>
+    <string name="MenuToolbarFuzzyPaint">Нанести\nтекстуру</string>
     <string name="MenuToolbarColorPaint">Рисовать\nцветом</string>
     <string name="MenuToolbarEmboss">Тиснение</string>
     <string name="MenuToolbarMeasure">Измерить</string>
@@ -1276,7 +1276,8 @@
     <string name="PaintWith">Рисовать:</string>
     <string name="PaintColorTitle">Раскраска</string>
     <string name="PaintModeStartFailed">Не удалось начать раскраску этой модели.</string>
-    <string name="PaintFuzzy">Нечётко</string>
+    <string name="PaintOtherPart">Эта часть входит в группу. Рисовать можно только на первой части. Чтобы раскрасить эту часть, сначала разделите группу.</string>
+    <string name="PaintFuzzy">Текстура</string>
     <string name="PaintEnforce">Включить</string>
     <string name="PaintBlock">Блокировать</string>
     <string name="PaintErase">Стереть</string>

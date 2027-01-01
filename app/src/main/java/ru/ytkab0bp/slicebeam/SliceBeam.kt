@@ -531,6 +531,7 @@ open class SliceBeam : Application() {
             } else {
                 buildCurrentConfigObject(model.requiredFilamentCount, model.usedTools)
             }
+            ru.ytkab0bp.slicebeam.config.SurfaceTexture.applyTo(config, model)
             overrides.forEach(config::put)
             if (includePreviewThumbnail) {
                 config.put("thumbnails", "320x320/PNG")
