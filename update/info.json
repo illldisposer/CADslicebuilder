@@ -1,16 +1,16 @@
 {
-  "version": "1.6.28-beta",
+  "version": "1.6.29-beta",
   "bild": "feuerwerk.jpg",
   "title": {
-    "de": "Absturz im Querformat behoben",
-    "en": "Landscape crash fixed",
-    "ru": "Исправлен сбой в альбомном режиме",
-    "tr": "Yatay ekran çökmesi giderildi"
+    "de": "Beste Lage neu, Stützen in eigener Farbe",
+    "en": "New best position, supports in their own colour",
+    "ru": "Новое лучшее положение, поддержки своим цветом",
+    "tr": "Yeni en iyi konum, destekler kendi renginde"
   },
   "text": {
-    "de": "• Die App stürzt beim Drehen ins Querformat nicht mehr ab\n• Modell, Filament, Anpassen, Slicen, Drucken: ein klarer Weg, jedes Werkzeug an einer Stelle\n• Filament-Slots als Spulen, Antippen genügt\n• Online suchen: MakerWorld, Printables und Thingiverse in der App, Download direkt auf die Platte\n• Druckeinstellungen, Drucker und App jetzt oben links im Menü\n• Feuerwerk bis 7. Januar",
-    "en": "• The app no longer crashes when turned to landscape\n• Model, filament, edit, slice, print: one clear path, every tool in one place\n• Filament slots as spools, one tap is enough\n• Search online: MakerWorld, Printables and Thingiverse in the app, downloads go straight to the plate\n• Print settings, printer and app are now in the menu at the top left\n• Fireworks until 7 January",
-    "ru": "• Приложение больше не закрывается при повороте в альбомный режим\n• Модель, филамент, правка, нарезка, печать: понятный путь, каждый инструмент в одном месте\n• Слоты филамента в виде катушек, достаточно одного касания\n• Поиск в сети: MakerWorld, Printables и Thingiverse в приложении, загрузка сразу на стол\n• Настройки печати, принтер и приложение теперь в меню слева вверху\n• Фейерверк до 7 января",
-    "tr": "• Uygulama yatay konuma çevrilince artık çökmüyor\n• Model, filament, düzenle, dilimle, yazdır: tek net yol, her araç tek yerde\n• Filament yuvaları makara olarak, tek dokunuş yeter\n• Çevrimiçi ara: MakerWorld, Printables ve Thingiverse uygulamada, indirilenler doğrudan tablaya\n• Baskı ayarları, yazıcı ve uygulama artık sol üstteki menüde\n• 7 Ocak’a kadar havai fişek"
+    "de": "• Beste Lage: wenigstes Filament samt Stützen und Brim, passend zum Druckraum und immer auf der Platte\n• Stützen und Baumstützen nach dem Slicen in eigener Farbe\n• Modell, Filament, Anpassen, Slicen, Drucken: ein klarer Weg, jedes Werkzeug an einer Stelle\n• Filament-Slots als Spulen, Antippen genügt\n• Online suchen: MakerWorld, Printables und Thingiverse in der App, Download direkt auf die Platte\n• Druckeinstellungen, Drucker und App jetzt oben links im Menü\n• Feuerwerk bis 7. Januar",
+    "en": "• Best position: least filament including supports and brim, fits the printer and always stands on the plate\n• Supports and tree supports in their own colour after slicing\n• Model, filament, edit, slice, print: one clear path, every tool in one place\n• Filament slots as spools, one tap is enough\n• Search online: MakerWorld, Printables and Thingiverse in the app, downloads go straight to the plate\n• Print settings, printer and app are now in the menu at the top left\n• Fireworks until 7 January",
+    "ru": "• Лучшее положение: меньше всего филамента с учётом поддержек и каймы, помещается в принтер и всегда стоит на столе\n• Поддержки и древовидные поддержки после нарезки своим цветом\n• Модель, филамент, правка, нарезка, печать: понятный путь, каждый инструмент в одном месте\n• Слоты филамента в виде катушек, достаточно одного касания\n• Поиск в сети: MakerWorld, Printables и Thingiverse в приложении, загрузка сразу на стол\n• Настройки печати, принтер и приложение теперь в меню слева вверху\n• Фейерверк до 7 января",
+    "tr": "• En iyi konum: destek ve kenarlık dahil en az filament, yazıcıya sığar ve hep tablada durur\n• Destekler ve ağaç destekler dilimlemeden sonra kendi renginde\n• Model, filament, düzenle, dilimle, yazdır: tek net yol, her araç tek yerde\n• Filament yuvaları makara olarak, tek dokunuş yeter\n• Çevrimiçi ara: MakerWorld, Printables ve Thingiverse uygulamada, indirilenler doğrudan tablaya\n• Baskı ayarları, yazıcı ve uygulama artık sol üstteki menüde\n• 7 Ocak’a kadar havai fişek"
   }
 }

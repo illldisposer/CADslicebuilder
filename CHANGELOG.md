@@ -1,5 +1,12 @@
 # Changelog
 
+## CADslicebuilder 1.6.29-beta – 2027-01-02
+
+- **„Beste Lage“ neu.** Die App vergleicht viele Lagen und nimmt die mit dem wenigsten zusätzlichen Filament für Stützen und Brim. Sie muss in den Druckraum passen, auch in der Höhe, und sicher stehen. Skaliert wird nie. Gilt auch beim langen Drücken auf ein Modell, beim Ausrichten nach dem Import und für alle Objekte.
+- **Fix: Das Modell landete unter der Druckplatte.** Es steht danach immer auf der Platte und wird hineingeschoben, wenn es über den Rand ragt. Kombinierte Modelle bleiben dabei zusammen.
+- **Stützen in eigener Farbe nach dem Slicen,** auch Baumstützen. Die Kontaktschichten zum Modell haben eine zweite Farbe. Beide unterscheiden sich von den Filamenten im Druck.
+- Sehr große Druckdateien zeigen bei knappem Speicher die Farben nach Linientyp, dort sind Stützen ebenfalls abgesetzt.
+
 ## CADslicebuilder 1.6.28-beta – 2027-01-01
 
 - **Fix: Absturz im Querformat.** Die neuen Bedienfelder wurden beim Drehen einmal ohne feste Höhe gemessen, das beendete die App.

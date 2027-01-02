@@ -45,7 +45,62 @@ open class GCodeViewer {
 
     fun load(result: GCodeProcessorResult) = Native.vgcode_load(pointer, result.pointer)
 
-    fun setLayersViewRange(min: Long, max: Long) = Native.vgcode_set_layers_view_range(pointer, min, max)
+    /**
+     * Draws only the supports, on top of the filament view. That view gives every line the colour of
+     * its filament, so supports could not be told from the model there.
+     */
+    private var supports: GCodeViewer? = null
+    private val supportHidden = BooleanArray(EXTRUSION_ROLES_COUNT)
+
+    /** 0xRRGGBB for support and contact layers, null when they have no colours of their own. */
+    var supportColors: IntArray? = null
+        private set
+
+    private val supportsApart: Boolean get() = supports != null && viewType == VIEW_TYPE_TOOL
+
+    fun hasSupports(): Boolean = SUPPORT_ROLES.any { getEstimatedTime(it) > 0f }
+
+    /** Call on the GL thread after [load]. */
+    fun showSupportsApart(result: GCodeProcessorResult, colors: IntArray) {
+        if (supports != null) return
+        val extra = GCodeViewer()
+        extra.initGL()
+        val (body, contact) = colors.map { it or 0xFF000000.toInt() }
+        extra.setColors(body, body, body, contact, body, body, body)
+        extra.applyPerformanceMode(false)
+        extra.load(result)
+        for (role in 0 until EXTRUSION_ROLES_COUNT) {
+            if (role !in SUPPORT_ROLES && extra.isExtrusionRoleVisible(role)) extra.toggleExtrusionRoleVisible(role)
+        }
+        extra.viewType = VIEW_TYPE_FEATURE
+        if (getLayersCount() > 0) {
+            val range = Native.vgcode_get_layers_view_range(pointer)
+            extra.setLayersViewRange(range[0], if (range[1] < 0) getLayersCount() - 1 else range[1])
+        }
+        supports = extra
+        supportColors = colors.copyOf()
+        refreshSupportRoles()
+    }
+
+    /** The main drawing leaves the supports out while they are drawn apart. */
+    private fun refreshSupportRoles() {
+        val apart = supportsApart
+        for (role in SUPPORT_ROLES) {
+            show(pointer, role, !apart && !supportHidden[role])
+            supports?.let { show(it.pointer, role, !supportHidden[role]) }
+        }
+    }
+
+    private fun show(target: Long, role: Int, visible: Boolean) {
+        if (Native.vgcode_is_extrusion_role_visible(target, role) != visible) {
+            Native.vgcode_toggle_extrusion_role_visibility(target, role)
+        }
+    }
+
+    fun setLayersViewRange(min: Long, max: Long) {
+        Native.vgcode_set_layers_view_range(pointer, min, max)
+        supports?.setLayersViewRange(min, max)
+    }
 
     fun setInfillVisibilityDepth(depth: Int) = Native.vgcode_set_infill_visibility_depth(pointer, depth)
 
@@ -55,7 +110,10 @@ open class GCodeViewer {
 
     var viewType: Int
         get() = Native.vgcode_get_view_type(pointer)
-        set(value) = Native.vgcode_set_view_type(pointer, value)
+        set(value) {
+            Native.vgcode_set_view_type(pointer, value)
+            if (supports != null) refreshSupportRoles()
+        }
 
     /** Per-filament colors used by the Tool (filament) view; each int is 0xRRGGBB. */
     fun setToolColors(colors: IntArray) = Native.vgcode_set_tool_colors(pointer, colors)
@@ -84,10 +142,17 @@ open class GCodeViewer {
         Native.vgcode_get_estimated_time_role(pointer, extrusionRole)
 
     fun isExtrusionRoleVisible(@ExtrusionRole extrusionRole: Int): Boolean =
-        Native.vgcode_is_extrusion_role_visible(pointer, extrusionRole)
+        if (supports != null && extrusionRole in SUPPORT_ROLES) !supportHidden[extrusionRole]
+        else Native.vgcode_is_extrusion_role_visible(pointer, extrusionRole)
 
-    fun toggleExtrusionRoleVisible(@ExtrusionRole extrusionRole: Int) =
-        Native.vgcode_toggle_extrusion_role_visibility(pointer, extrusionRole)
+    fun toggleExtrusionRoleVisible(@ExtrusionRole extrusionRole: Int) {
+        if (supports != null && extrusionRole in SUPPORT_ROLES) {
+            supportHidden[extrusionRole] = !supportHidden[extrusionRole]
+            refreshSupportRoles()
+        } else {
+            Native.vgcode_toggle_extrusion_role_visibility(pointer, extrusionRole)
+        }
+    }
 
     fun render(viewMatrix: DoubleArray, projectionMatrix: DoubleArray) {
         DebugUtils.assertTrue(viewMatrix.size == 16)
@@ -98,6 +163,7 @@ open class GCodeViewer {
         val projectionFloats = projectionMatrixBuffer.get()
         for (index in projectionMatrix.indices) projectionFloats[index] = projectionMatrix[index].toFloat()
         Native.vgcode_render(pointer, viewFloats, projectionFloats)
+        if (supportsApart) supports?.render(viewMatrix, projectionMatrix)
     }
 
     fun setThemeColors() {
@@ -138,6 +204,8 @@ open class GCodeViewer {
     fun reset() = Native.vgcode_reset(pointer)
 
     fun release() {
+        supports?.release()
+        supports = null
         if (pointer != 0L) {
             Native.vgcode_release(pointer)
             pointer = 0L
@@ -167,6 +235,8 @@ open class GCodeViewer {
         const val EXTRUSION_ROLE_WIPE_TOWER = 13
         const val EXTRUSION_ROLE_CUSTOM = 14
         const val EXTRUSION_ROLES_COUNT = 15
+
+        private val SUPPORT_ROLES = intArrayOf(EXTRUSION_ROLE_SUPPORT_MATERIAL, EXTRUSION_ROLE_SUPPORT_MATERIAL_INTERFACE)
 
         // gcode preview color modes (see libvgcode EViewType)
         const val VIEW_TYPE_FEATURE = 0

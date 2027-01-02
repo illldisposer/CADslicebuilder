@@ -200,7 +200,9 @@ private class SliceInfoWorkspaceController(private val bed: BedFragment, private
                         roleTimes[role],
                     ),
                     visible = visibleRoles[role],
-                    color = SegmentsView.mapColor(role),
+                    color = viewer.supportColors?.takeIf { viewer.viewType == GCodeViewer.VIEW_TYPE_TOOL }
+                        ?.getOrNull(role - GCodeViewer.EXTRUSION_ROLE_SUPPORT_MATERIAL)?.let { it or 0xFF000000.toInt() }
+                        ?: SegmentsView.mapColor(role),
                 )
             }
 
@@ -333,12 +335,15 @@ private class SliceInfoWorkspaceController(private val bed: BedFragment, private
 @Composable
 private fun SliceInfoTimeline(
     segmentValues: FloatArray,
+    roles: List<SliceRoleSummary>,
     visible: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val themeRevision = LocalBeamThemeRevision.current
-    val roleColors = remember(themeRevision) {
-        List(GCodeViewer.EXTRUSION_ROLES_COUNT + 1) { role -> Color(SegmentsView.mapColor(role)) }
+    val roleColors = remember(themeRevision, roles) {
+        List(GCodeViewer.EXTRUSION_ROLES_COUNT + 1) { role ->
+            Color(roles.firstOrNull { it.role == role }?.color ?: SegmentsView.mapColor(role))
+        }
     }
     val revealProgress by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
@@ -517,6 +522,7 @@ private fun SliceInfoContent(
         )
         SliceInfoTimeline(
             segmentValues = state.segmentValues,
+            roles = state.roles,
             visible = timelineVisible,
             modifier = Modifier.fillMaxWidth().height(28.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         )

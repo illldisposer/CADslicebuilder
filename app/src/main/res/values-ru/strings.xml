@@ -180,7 +180,6 @@
     <string name="MenuOrientationArrangeFinished">Модели расставлены.</string>
     <string name="MenuOrientationFlatten">Поверхн.</string>
     <string name="MenuOrientationAutoOrient">Автомат.\nОриент.</string>
-    <string name="MenuOrientationAutoOrientDone">Выровнено автоматически.</string>
     <string name="ModelMenuPlaceOnObjectDone">Размещено на цели и объединено в печатаемую сборку.</string>
     <string name="ModelMenuCombineFailed">Не удалось объединить объекты. Исходные объекты сохранены.</string>
     <string name="ModelMenuPlaceFailed">Не удалось разместить объекты. Проверьте их положение перед продолжением.</string>
@@ -636,7 +635,6 @@
     <string name="WorkspaceArrange">Авторасстановка</string>
     <string name="MenuArrangeAllObjects">Расставить все объекты</string>
     <string name="MenuOrientAllObjects">Ориентировать все объекты</string>
-    <string name="MenuOrientAllObjectsDone">Все объекты ориентированы.</string>
     <string name="OwnFilamentSlotHelp">Выберите T0, T1 … Профиль ниже относится к этому слоту. Для отдельных настроек скопируйте или выберите профиль.</string>
     <string name="OwnFilamentMaterialNotice">Слот %1$s ≠ профиль %2$s – проверьте температуры</string>
     <string name="WorkspaceMore">Ещё</string>
@@ -1041,7 +1039,6 @@
     <string name="ModelContextCenterOnBed">По центру стола</string>
     <string name="ModelContextCentered">Модель выровнена по центру.</string>
     <string name="ModelContextAutoOrient">Автоориентация</string>
-    <string name="ModelContextAutoOriented">Модель автоматически ориентирована.</string>
     <string name="ModelContextResetRotation">Сбросить поворот</string>
     <string name="ModelContextResetRotationDone">Поворот сброшен.</string>
     <string name="ModelContextResetScale">Сбросить масштаб</string>
@@ -1063,7 +1060,6 @@
     <string name="SettingsCameraProjection">Проекция камеры</string>
     <string name="SettingsCameraOrthographic">Ортографическая</string>
     <string name="SettingsCameraPerspective">Перспектива</string>
-    <string name="ModelMenuAutoOrientGroupDone">Выбранные модели ориентированы; положение сохранено.</string>
     <string name="MenuToolbar">Правка</string>
     <string name="MenuToolbarNavigation">Правка</string>
     <string name="MenuOptions">Параметры</string>

@@ -24,8 +24,8 @@ android {
         applicationId "com.illldisposer.cadslicebuilder"
         minSdk 24
         targetSdk 36
-        versionCode 506
-        versionName "1.6.28-beta"
+        versionCode 507
+        versionName "1.6.29-beta"
         buildConfigField "boolean", "USE_PREBUILT_NATIVE", usePrebuiltNative.toString()
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

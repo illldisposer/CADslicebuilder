@@ -1832,5 +1832,11 @@ internal object Texts {
         into["App"] = arrayOf("App", "Приложение", "Uygulama")
         into["Rückgängig"] = arrayOf("Undo", "Отменить", "Geri al")
         into["Wiederholen"] = arrayOf("Redo", "Повторить", "Yinele")
+        into["Suche die beste Lage …"] = arrayOf("Looking for the best position …", "Поиск лучшего положения …", "En iyi konum aranıyor …")
+        into["Beste Lage gefunden."] = arrayOf("Best position found.", "Лучшее положение найдено.", "En iyi konum bulundu.")
+        into["Beste Lage gefunden. Sie braucht Stützen, die sind gerade ausgeschaltet."] = arrayOf("Best position found. It needs supports, which are switched off right now.", "Лучшее положение найдено. Нужны поддержки, сейчас они выключены.", "En iyi konum bulundu. Destek gerekiyor, şu anda kapalı.")
+        into["Das Modell ist in jeder Lage zu groß für den Druckraum."] = arrayOf("The model is too large for the printer in any position.", "Модель слишком велика для принтера в любом положении.", "Model her konumda yazıcı için çok büyük.")
+        into["{0} von {1} Modellen sind in jeder Lage zu groß für den Druckraum."] = arrayOf("{0} of {1} models are too large for the printer in any position.", "{0} из {1} моделей слишком велики для принтера в любом положении.", "{1} modelden {0} tanesi her konumda yazıcı için çok büyük.")
+        into["Das Modell steht auf der Platte, ließ sich aber nicht drehen."] = arrayOf("The model stands on the plate but could not be turned.", "Модель стоит на столе, но повернуть её не удалось.", "Model tablada duruyor ama döndürülemedi.")
     }
 }

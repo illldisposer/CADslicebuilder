@@ -313,7 +313,6 @@
     <string name="WorkspaceArrange">Auto arrange</string>
     <string name="MenuArrangeAllObjects">Arrange all objects</string>
     <string name="MenuOrientAllObjects">Orient all objects</string>
-    <string name="MenuOrientAllObjectsDone">All objects oriented.</string>
     <string name="OwnFilamentSlotHelp">Choose T0, T1 … The profile below applies to that slot. Copy or choose a profile for independent settings.</string>
     <string name="OwnFilamentMaterialNotice">Slot %1$s ≠ profile %2$s – check temperatures</string>
     <string name="WorkspaceMore">More</string>
@@ -754,7 +753,6 @@
     <string name="ModelContextCenterOnBed">Center on bed</string>
     <string name="ModelContextCentered">Model centered.</string>
     <string name="ModelContextAutoOrient">Auto-orient</string>
-    <string name="ModelContextAutoOriented">Model auto-oriented.</string>
     <string name="ModelContextResetRotation">Reset rotation</string>
     <string name="ModelContextResetRotationDone">Rotation reset.</string>
     <string name="ModelContextResetScale">Reset scale</string>
@@ -872,8 +870,6 @@
     <string name="MenuOrientationArrangeFinished">Models arranged.</string>
     <string name="MenuOrientationFlatten">On face</string>
     <string name="MenuOrientationAutoOrient">Auto\nOrient.</string>
-    <string name="MenuOrientationAutoOrientDone">Aligned automatically.</string>
-    <string name="ModelMenuAutoOrientGroupDone">Selected models auto-oriented; positions preserved.</string>
     <string name="MenuOrientationPosition">Position</string>
     <string name="MenuOrientationPositionX">X</string>
     <string name="MenuOrientationPositionY">Y</string>

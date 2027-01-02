@@ -169,10 +169,11 @@ internal class ModelMenuItems(
             }, enabled = availability.canArrange),
             BedComposeMenuAction(R.string.ModelMenuOrientAll, R.drawable.menu_orientation_auto_28, {
                 val activeGlView = fragment.glView ?: return@BedComposeMenuAction
+                announceOrientation(activeGlView)
                 activeGlView.autoOrientAllObjects { orientedCount ->
                     if (orientedCount > 0) {
                         fragment.updateModel()
-                        SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.MenuOrientAllObjectsDone))
+                        showOrientationResult(activeGlView)
                     }
                 }
             }, enabled = availability.canArrange),
@@ -181,15 +182,13 @@ internal class ModelMenuItems(
             }, enabled = availability.canArrange),
             BedComposeMenuAction(R.string.ModelMenuAutoOrientSelected, R.drawable.menu_orientation_auto_28, {
                 val activeGlView = fragment.glView ?: return@BedComposeMenuAction
+                announceOrientation(activeGlView)
                 captureSelectionSnapshot(activeGlView) { snapshot ->
                     activeGlView.autoOrientSelectedObjects(snapshot) { orientedCount ->
                         when {
                             orientedCount > 0 -> {
                                 fragment.updateModel()
-                                SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(
-                                    if (orientedCount == 1) R.string.MenuOrientationAutoOrientDone
-                                    else R.string.ModelMenuAutoOrientGroupDone,
-                                ))
+                                showOrientationResult(activeGlView)
                             }
                             orientedCount == MODEL_EDIT_STALE_SELECTION ->
                                 SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(R.string.ModelSelectionChanged))
@@ -615,5 +614,14 @@ internal class ModelMenuItems(
                 }
             }
         }
+    }
+
+    private fun announceOrientation(view: android.view.View) {
+        Toast.makeText(view.context, ru.ytkab0bp.slicebeam.utils.tr("Suche die beste Lage …"), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showOrientationResult(view: ru.ytkab0bp.slicebeam.view.GLView) {
+        val message = view.renderer.orientationReport?.message() ?: return
+        SliceBeam.EVENT_BUS.fireEvent(NeedSnackbarEvent(message))
     }
 }

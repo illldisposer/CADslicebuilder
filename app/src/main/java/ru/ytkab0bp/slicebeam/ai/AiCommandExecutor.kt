@@ -387,7 +387,7 @@ object AiCommandExecutor {
                 is AiCommand.Mirror -> ok(renderer.mirrorSelectedObjects(ModelMirrorAxis.valueOf(command.axis.name)))
                 AiCommand.Center -> { renderer.centerSelectionOnBed(); null }
                 AiCommand.AutoOrient -> {
-                    for (i in selected) { model.autoOrient(i); model.ensureOnBed(i) }
+                    renderer.orientObjects(model, selected)
                     renderer.resetGlModels(); null
                 }
                 AiCommand.Delete -> { ok(renderer.deleteSelectedObjects() > 0).also { order.replaceAll { -1 }; primary = -1 } }

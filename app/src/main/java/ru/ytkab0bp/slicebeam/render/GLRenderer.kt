@@ -478,30 +478,25 @@ internal fun distributeSelectedObjects(axis: ObjectDistributionAxis, expectedSel
 }
 
 /** Auto-orient the given objects individually while keeping each object's center fixed. GL-thread only. */
-private fun autoOrientObjectsAtFixedCenters(activeModel: Model, indices: List<Int>): Int {
+/** What the last automatic orientation found, for the message afterwards. */
+@Volatile internal var orientationReport: ru.ytkab0bp.slicebeam.slic3r.BestOrientation.Report? = null
+    private set
+
+/** Turns each object into the pose with the least extra filament that fits the printer, standing on the plate. */
+internal fun orientObjects(activeModel: Model, indices: List<Int>, seconds: Double = 4.0): Int {
+    orientationReport = null
+    val bedMin = bed?.getVolumeMin() ?: return 0
+    val bedMax = bed?.getVolumeMax() ?: return 0
     if (indices.isEmpty()) return 0
-    indices.forEach { index ->
-        activeModel.getBoundingBoxExact(index, bbMin, bbMax)
-        val centerX = (bbMin.x + bbMax.x) / 2.0
-        val centerY = (bbMin.y + bbMax.y) / 2.0
-        val centerZ = (bbMin.z + bbMax.z) / 2.0
-        activeModel.autoOrient(index)
-        activeModel.getBoundingBoxExact(index, bbMin, bbMax)
-        activeModel.translate(
-            index,
-            centerX - (bbMin.x + bbMax.x) / 2.0,
-            centerY - (bbMin.y + bbMax.y) / 2.0,
-            centerZ - (bbMin.z + bbMax.z) / 2.0,
-        )
-        invalidateGlModel(index)
-    }
+    orientationReport = ru.ytkab0bp.slicebeam.slic3r.BestOrientation.applyAll(activeModel, indices, bedMin, bedMax, seconds)
+    indices.forEach { invalidateGlModel(it) }
     activeModel.resetBoundingBox()
     prepareSelectionTransformPreview()
     glView.requestRender()
     return indices.size
 }
 
-/** Auto-orient every selected object individually while keeping each object's position fixed. GL-thread only. */
+/** Auto-orient every selected object individually. GL-thread only. */
 fun autoOrientSelectedObjects(): Int = autoOrientSelectedObjects(null)
 
 /** Keep delayed UI actions bound to the selection they were opened for. GL-thread only. */
@@ -510,13 +505,13 @@ internal fun autoOrientSelectedObjects(expectedSelection: ModelSelectionSnapshot
     val activeModel = model ?: return 0
     val indices = (expectedSelection?.selectedIndices?.toList() ?: selectedObjectIndices().toList())
         .filter { it in 0 until activeModel.objectsCount }
-    return autoOrientObjectsAtFixedCenters(activeModel, indices)
+    return orientObjects(activeModel, indices)
 }
 
-/** Auto-orient every workspace object individually without changing their placement. GL-thread only. */
+/** Auto-orient every workspace object individually. GL-thread only. */
 fun autoOrientAllObjects(): Int {
     val activeModel = model ?: return 0
-    return autoOrientObjectsAtFixedCenters(activeModel, (0 until activeModel.objectsCount).toList())
+    return orientObjects(activeModel, (0 until activeModel.objectsCount).toList())
 }
 
 private data class SelectionBounds(val min: Vec3d, val max: Vec3d) {
@@ -1215,6 +1210,11 @@ return true
 private val afterFrameActions = ArrayList<Runnable>()
 /** Register on the GL thread; delivered on the UI thread after the frame is drawn. */
 fun afterNextFrame(action: Runnable) { afterFrameActions.add(action) }
+private fun availableMemoryBytes(): Long {
+    val manager = SliceBeam.INSTANCE?.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+        ?: return 0
+    return android.app.ActivityManager.MemoryInfo().also(manager::getMemoryInfo).availMem
+}
 private fun initViewer() {
 if (gcodeResult == null) return
 viewer = GCodeViewer()
@@ -1244,6 +1244,14 @@ val rgb = ru.ytkab0bp.slicebeam.utils.SliceFilamentColorResolver.previewColors(
 )
 viewer!!.setToolColors(rgb)
 viewer!!.viewType = GCodeViewer.VIEW_TYPE_TOOL
+if (viewer!!.hasSupports())
+{
+val gcodeBytes = ru.ytkab0bp.slicebeam.fragment.BedFragment.tempGCodePath.length()
+if (!Prefs.isLowRamDevice() && ru.ytkab0bp.slicebeam.slic3r.SupportPreviewPolicy.fits(gcodeBytes, availableMemoryBytes()))
+    viewer!!.showSupportsApart(gcodeResult!!, ru.ytkab0bp.slicebeam.slic3r.SupportPreviewColors.pick(rgb))
+// Without room for the separate drawing the view by line type still tells supports from the model.
+else viewer!!.viewType = GCodeViewer.VIEW_TYPE_FEATURE
+}
 }
 else
 {

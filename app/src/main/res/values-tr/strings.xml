@@ -311,7 +311,6 @@
     <string name="WorkspaceArrange">Otomatik diz</string>
     <string name="MenuArrangeAllObjects">Tüm nesneleri diz</string>
     <string name="MenuOrientAllObjects">Tüm nesneleri yönlendir</string>
-    <string name="MenuOrientAllObjectsDone">Tüm nesneler yönlendirildi.</string>
     <string name="OwnFilamentSlotHelp">T0, T1 … seçin. Aşağıdaki profil o yuva için geçerlidir. Bağımsız ayarlar için profili kopyalayın veya seçin.</string>
     <string name="OwnFilamentMaterialNotice">Yuva %1$s ≠ profil %2$s – sıcaklıkları kontrol edin</string>
     <string name="WorkspaceMore">Diğer</string>
@@ -743,7 +742,6 @@
     <string name="ModelContextCenterOnBed">Tablada ortala</string>
     <string name="ModelContextCentered">Model ortalandı.</string>
     <string name="ModelContextAutoOrient">Otomatik yönlendir</string>
-    <string name="ModelContextAutoOriented">Model otomatik yönlendirildi.</string>
     <string name="ModelContextResetRotation">Dönüşü sıfırla</string>
     <string name="ModelContextResetRotationDone">Dönüş sıfırlandı.</string>
     <string name="ModelContextResetScale">Ölçeği sıfırla</string>
@@ -850,8 +848,6 @@
     <string name="MenuOrientationArrangeFinished">Modeller dizildi.</string>
     <string name="MenuOrientationFlatten">Yüze</string>
     <string name="MenuOrientationAutoOrient">Oto\nyönlen.</string>
-    <string name="MenuOrientationAutoOrientDone">Otomatik hizalandı.</string>
-    <string name="ModelMenuAutoOrientGroupDone">Seçili modeller otomatik yönlendirildi; konumlar korundu.</string>
     <string name="MenuOrientationPosition">Konum</string>
     <string name="MenuOrientationRotation">Dönüş</string>
     <string name="MenuOrientationRotationApply">Uygula</string>

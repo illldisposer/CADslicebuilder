@@ -1740,8 +1740,7 @@ for (i in firstNewObject until firstNewObject + addedObjects)
 {
 if (autoorient && !project3mf)
 {
-model.autoOrient(i)
-fragment.glView!!.renderer.invalidateGlModel(i)
+fragment.glView!!.renderer.orientObjects(model, listOf(i), 1.5 / addedObjects)
 }
 if (model.isBigObject(i))
 {

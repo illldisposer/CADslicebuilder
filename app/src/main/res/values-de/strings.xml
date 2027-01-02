@@ -310,7 +310,6 @@
     <string name="WorkspaceArrange">Anordnen</string>
     <string name="MenuArrangeAllObjects">Alle Objekte anordnen</string>
     <string name="MenuOrientAllObjects">Alle Objekte ausrichten</string>
-    <string name="MenuOrientAllObjectsDone">Alle Objekte ausgerichtet.</string>
     <string name="OwnFilamentSlotHelp">T0, T1 … wählen. Das Profil darunter gilt für diesen Slot. Für eigene Werte je Slot ein Profil kopieren oder wählen.</string>
     <string name="OwnFilamentMaterialNotice">Slot %1$s ≠ Profil %2$s – Temperaturen prüfen</string>
     <string name="WorkspaceMore">Mehr</string>
@@ -745,7 +744,6 @@
     <string name="ModelContextCenterOnBed">Auf Druckplatte zentrieren</string>
     <string name="ModelContextCentered">Modell zentriert.</string>
     <string name="ModelContextAutoOrient">Automatisch ausrichten</string>
-    <string name="ModelContextAutoOriented">Modell automatisch ausgerichtet.</string>
     <string name="ModelContextResetRotation">Drehung zurücksetzen</string>
     <string name="ModelContextResetRotationDone">Drehung zurückgesetzt.</string>
     <string name="ModelContextResetScale">Skalierung zurücksetzen</string>
@@ -862,8 +860,6 @@
     <string name="MenuOrientationArrangeFinished">Modelle angeordnet.</string>
     <string name="MenuOrientationFlatten">Auf Fläche legen</string>
     <string name="MenuOrientationAutoOrient">Auto-\nausrichten</string>
-    <string name="MenuOrientationAutoOrientDone">Automatisch ausgerichtet.</string>
-    <string name="ModelMenuAutoOrientGroupDone">Ausgewählte Modelle automatisch ausgerichtet; Positionen beibehalten.</string>
     <string name="MenuOrientationPosition">Position</string>
     <string name="MenuOrientationPositionX">X</string>
     <string name="MenuOrientationPositionY">Y</string>

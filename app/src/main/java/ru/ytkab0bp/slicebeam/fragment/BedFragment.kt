@@ -1041,12 +1041,10 @@ Toast.makeText(ctx, R.string.ModelContextCentered, Toast.LENGTH_SHORT).show() })
         val viewport = glView
         if (viewport != null) viewport.queueEvent({
 val model = viewport.renderer.model ?: return@queueEvent
-model.autoOrient(objectIndex)
-model.ensureOnBed(objectIndex)
-viewport.renderer.invalidateGlModel(objectIndex)
-viewport.requestRender()
+viewport.renderer.orientObjects(model, listOf(objectIndex))
+val message = viewport.renderer.orientationReport?.message()
 ViewUtils.postOnMainThread({ updateModel()
-Toast.makeText(ctx, R.string.ModelContextAutoOriented, Toast.LENGTH_SHORT).show() }) })
+if (message != null) Toast.makeText(ctx, message, Toast.LENGTH_LONG).show() }) })
     },
     {
         resetModelRotation(objectIndex) {
